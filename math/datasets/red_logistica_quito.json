@@ -1,0 +1,43 @@
+{
+  "descripcion": "Grafo dirigido de capacidades logísticas para el flujo de RAEE en el Distrito Metropolitano de Quito",
+  "origen_super_fuente": "ORIGEN_CENTRAL",
+  "sumidero_super_destino": "SUMIDERO_CIRCULAR",
+  "unidad_capacidad": "kg/semana",
+  "nodos": [
+    {"id": "ORIGEN_CENTRAL", "nombre": "Super-Fuente de Generación Quito", "tipo": "Fuente"},
+    {"id": "CR_NORTE", "nombre": "Centro de Acopio y Recepción Norte (Calderón)", "tipo": "Centro Recolección", "capacidad_max": 1800},
+    {"id": "CR_SUR", "nombre": "Centro de Acopio y Recepción Sur (Guamaní)", "tipo": "Centro Recolección", "capacidad_max": 2000},
+    {"id": "CR_CENTRO", "nombre": "Centro de Acopio y Recepción Centro (UIDE)", "tipo": "Centro Recolección", "capacidad_max": 1500},
+    {"id": "CT_INTERMEDIO", "nombre": "Estación de Clasificación Intermedia (Cumbayá)", "tipo": "Clasificación", "capacidad_max": 1600},
+    {"id": "PL_REACONDICIONAMIENTO", "nombre": "Taller Central de Reacondicionamiento", "tipo": "Reacondicionamiento", "capacidad_max": 1200},
+    {"id": "GESTOR_RECICLAJE", "nombre": "Planta de Reciclaje y Separación de Metales", "tipo": "Reciclaje", "capacidad_max": 1500},
+    {"id": "DISPOSICION_SEGURA", "nombre": "Celda de Seguridad para No Recuperables", "tipo": "Disposición", "capacidad_max": 600},
+    {"id": "SUMIDERO_CIRCULAR", "nombre": "Super-Sumidero Ecosistema Circular", "tipo": "Destino Final"}
+  ],
+  "aristas": [
+    {"origen": "ORIGEN_CENTRAL", "destino": "CR_NORTE", "capacidad": 1200},
+    {"origen": "ORIGEN_CENTRAL", "destino": "CR_SUR", "capacidad": 1500},
+    {"origen": "ORIGEN_CENTRAL", "destino": "CR_CENTRO", "capacidad": 1000},
+    {"origen": "CR_NORTE", "destino": "CT_INTERMEDIO", "capacidad": 700},
+    {"origen": "CR_NORTE", "destino": "PL_REACONDICIONAMIENTO", "capacidad": 500},
+    {"origen": "CR_SUR", "destino": "CT_INTERMEDIO", "capacidad": 800},
+    {"origen": "CR_SUR", "destino": "GESTOR_RECICLAJE", "capacidad": 700},
+    {"origen": "CR_CENTRO", "destino": "PL_REACONDICIONAMIENTO", "capacidad": 600},
+    {"origen": "CR_CENTRO", "destino": "CT_INTERMEDIO", "capacidad": 400},
+    {"origen": "CT_INTERMEDIO", "destino": "PL_REACONDICIONAMIENTO", "capacidad": 500},
+    {"origen": "CT_INTERMEDIO", "destino": "GESTOR_RECICLAJE", "capacidad": 800},
+    {"origen": "CT_INTERMEDIO", "destino": "DISPOSICION_SEGURA", "capacidad": 300},
+    {"origen": "PL_REACONDICIONAMIENTO", "destino": "SUMIDERO_CIRCULAR", "capacidad": 1400},
+    {"origen": "GESTOR_RECICLAJE", "destino": "SUMIDERO_CIRCULAR", "capacidad": 1300},
+    {"origen": "DISPOSICION_SEGURA", "destino": "SUMIDERO_CIRCULAR", "capacidad": 400}
+  ],
+  "resultados_esperados": {
+    "flujo_maximo": 3100.0,
+    "cuellos_de_botella_corte_minimo": [
+      ("ORIGEN_CENTRAL", "CR_NORTE"),
+      ("ORIGEN_CENTRAL", "CR_SUR"),
+      ("CR_CENTRO", "PL_REACONDICIONAMIENTO"),
+      ("CR_CENTRO", "CT_INTERMEDIO")
+    ]
+  }
+}

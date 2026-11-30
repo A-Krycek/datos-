@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador y Laboratorio de Downtime AWS</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    // Detección y fallback de variables para funcionamiento en móviles / navegadores externos
+    (function() {
+      const root = document.documentElement;
+      const test = getComputedStyle(root).getPropertyValue('--background').trim();
+      if (!test) {
+        root.style.setProperty('--background', '#0f172a');
+        root.style.setProperty('--card', '#1e293b');
+        root.style.setProperty('--sidebar', '#111827');
+        root.style.setProperty('--border', '#334155');
+        root.style.setProperty('--foreground', '#f8fafc');
+        root.style.setProperty('--muted-foreground', '#94a3b8');
+        root.style.setProperty('--placeholder', '#64748b');
+        root.style.setProperty('--primary', '#ea580c');
+        root.style.setProperty('--primary-foreground', '#ffffff');
+      }
+    })();
+  </script>
+  <style>
+    /* Transiciones suaves */
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 min-h-screen">
+
+  <!-- ENCABEZADO PRINCIPAL -->
+  <header class="max-w-6xl mx-auto mb-6">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 md:p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-500 text-xs font-semibold mb-2">
+            <span>☁️ AWS High Availability Lab</span>
+            <span>•</span>
+            <span>30 Arquitecturas Prácticas</span>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-[var(--foreground)]">
+            Laboratorio Dinámico de Downtime Anual en AWS
+          </h1>
+          <p class="text-[var(--muted-foreground)] text-sm mt-1 max-w-3xl">
+            Aprende y practica exactamente cuánto tiempo pasará caído un servicio o arquitectura al año 
+            (<span class="font-mono font-semibold text-[var(--foreground)]">525,600 minutos</span>). 
+            Pon a prueba tus cálculos, recibe validación instantánea y diseña arquitecturas resilientes.
+          </p>
+        </div>
+        
+        <!-- Tarjeta Rápida de la Regla de Oro -->
+        <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-3 md:p-4 text-xs shrink-0 md:min-w-[260px]">
+          <div class="font-semibold text-orange-400 mb-1 flex items-center gap-1.5">
+            <span>⚡ Regla de Oro del Downtime</span>
+          </div>
+          <div class="font-mono text-[var(--foreground)] font-bold text-sm">
+            Downtime = (1 - A) × 525,600 min
+          </div>
+          <div class="text-[var(--muted-foreground)] text-[11px] mt-1 leading-tight">
+            1 año = 365 días × 24 h × 60 min = 525,600 min
+          </div>
+        </div>
+      </div>
+
+      <!-- TABS DE NAVEGACIÓN -->
+      <nav class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-[var(--border)]">
+        <button id="tab-btn-practice" onclick="switchTab('practice')" 
+                class="tab-btn px-4 py-2 rounded-lg font-medium text-xs md:text-sm transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+          🎯 Modo Práctica (30 Retos)
+        </button>
+        <button id="tab-btn-express" onclick="switchTab('express')" 
+                class="tab-btn px-4 py-2 rounded-lg font-medium text-xs md:text-sm transition-colors bg-[var(--card)] hover:bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+          ⚡ Calculadora Express (Ej: EC2 99.99%)
+        </button>
+        <button id="tab-btn-builder" onclick="switchTab('builder')" 
+                class="tab-btn px-4 py-2 rounded-lg font-medium text-xs md:text-sm transition-colors bg-[var(--card)] hover:bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+          🛠️ Constructor Libre
+        </button>
+        <button id="tab-btn-cheatsheet" onclick="switchTab('cheatsheet')" 
+                class="tab-btn px-4 py-2 rounded-lg font-medium text-xs md:text-sm transition-colors bg-[var(--card)] hover:bg-[var(--sidebar)] text-[var(--muted-foreground)]">
+          📖 Tabla de SLAs y Fórmulas
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-6xl mx-auto space-y-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: MODO PRÁCTICA (30 EJERCICIOS)        -->
+    <!-- ========================================== -->
+    <section id="tab-practice" class="tab-pane space-y-6 fade-in">
+      
+      <!-- Barra de Filtros y Selección de Ejercicio -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">Filtrar por tipo:</span>
+            <div class="flex flex-wrap gap-1.5" id="category-filters">
+              <button onclick="filterExercises('all')" class="cat-btn active text-xs px-2.5 py-1 rounded-md bg-orange-500 text-white font-medium">Todos (30)</button>
+              <button onclick="filterExercises('serie')" class="cat-btn text-xs px-2.5 py-1 rounded-md bg-[var(--sidebar)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">Serie</button>
+              <button onclick="filterExercises('paralelo')" class="cat-btn text-xs px-2.5 py-1 rounded-md bg-[var(--sidebar)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">Paralelo</button>
+              <button onclick="filterExercises('hibrido')" class="cat-btn text-xs px-2.5 py-1 rounded-md bg-[var(--sidebar)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">Híbridos</button>
+              <button onclick="filterExercises('nuevos')" class="cat-btn text-xs px-2.5 py-1 rounded-md bg-[var(--sidebar)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">Nuevos 21-30 🚀</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="exercise-select" class="text-xs text-[var(--muted-foreground)] shrink-0">Ejercicio:</label>
+            <select id="exercise-select" onchange="loadExercise(this.value)" 
+                    class="bg-[var(--sidebar)] text-[var(--foreground)] text-xs border border-[var(--border)] rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-orange-500 w-full md:w-72">
+              <!-- Opciones generadas por JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Botones de Navegación Rápida Anterior/Siguiente -->
+        <div class="flex items-center justify-between pt-3 border-t border-[var(--border)] text-xs">
+          <button onclick="prevExercise()" class="flex items-center gap-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">
+            <span>←</span> Anterior
+          </button>
+          <span id="exercise-counter" class="text-[var(--muted-foreground)] font-mono">Ejercicio 1 de 30</span>
+          <button onclick="nextExercise()" class="flex items-center gap-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">
+            Siguiente <span>→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta del Ejercicio Activo -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Columna Izquierda: Arquitectura y Enunciado (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-4">
+            
+            <!-- Badges e Identificador -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="ex-badge-id" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-500/10 text-orange-400">
+                  #1
+                </span>
+                <span id="ex-badge-type" class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-500/10 text-blue-400">
+                  Serie
+                </span>
+              </div>
+              <span id="ex-difficulty" class="text-xs text-[var(--muted-foreground)]">Nivel Básico</span>
+            </div>
+
+            <!-- Título y Enunciado -->
+            <div>
+              <h2 id="ex-title" class="text-lg md:text-xl font-bold text-[var(--foreground)]">
+                Arquitectura Serverless Básica
+              </h2>
+              <p id="ex-description" class="text-[var(--muted-foreground)] text-sm mt-2 leading-relaxed">
+                Una petición pasa obligatoriamente por Amazon API Gateway, AWS Lambda y Amazon DynamoDB (Región única). Calcula la disponibilidad global y el downtime.
+              </p>
+            </div>
+
+            <!-- Diagrama Visual Interactivo de Arquitectura -->
+            <div class="mt-4 pt-4 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">
+                  Diagrama de Flujo del Sistema
+                </span>
+                <span id="ex-pattern-formula-tag" class="text-xs font-mono text-orange-400">
+                  A_total = A1 × A2 × A3
+                </span>
+              </div>
+              <div id="architecture-diagram" class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4 min-h-[120px] flex items-center justify-center overflow-x-auto">
+                <!-- Nodos generados dinámicamente -->
+              </div>
+            </div>
+
+            <!-- Tabla de Componentes y SLAs del ejercicio -->
+            <div>
+              <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider block mb-2">
+                Valores de Disponibilidad (SLA Oficial)
+              </span>
+              <div id="ex-components-table" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+                <!-- Componentes generados por JS -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Zona de Práctica y Validación (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-4">
+            
+            <h3 class="text-base font-bold text-[var(--foreground)] flex items-center gap-2">
+              <span>✍️</span> Tu Solución
+            </h3>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Realiza el cálculo en tu calculadora y escribe tus resultados para verificar si están correctos.
+            </p>
+
+            <form id="practice-form" onsubmit="event.preventDefault(); checkAnswer();" class="space-y-4">
+              <!-- Input Disponibilidad -->
+              <div>
+                <label for="input-avail" class="block text-xs font-medium text-[var(--foreground)] mb-1">
+                  1. Disponibilidad Total Compuesta (%)
+                </label>
+                <div class="relative">
+                  <input type="number" step="any" id="input-avail" placeholder="Ej: 99.89 o 0.9989" required
+                         class="w-full bg-[var(--sidebar)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono">
+                  <span class="absolute right-3 top-2 text-xs text-[var(--muted-foreground)] font-mono">%</span>
+                </div>
+                <span class="text-[11px] text-[var(--muted-foreground)]">Puedes ingresar en % (ej. 99.89) o en decimal (0.9989).</span>
+              </div>
+
+              <!-- Input Downtime -->
+              <div>
+                <label for="input-downtime" class="block text-xs font-medium text-[var(--foreground)] mb-1">
+                  2. Downtime Anual (Minutos al año)
+                </label>
+                <div class="relative">
+                  <input type="number" step="any" id="input-downtime" placeholder="Ej: 578.1" required
+                         class="w-full bg-[var(--sidebar)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono">
+                  <span class="absolute right-3 top-2 text-xs text-[var(--muted-foreground)] font-mono">min</span>
+                </div>
+                <span class="text-[11px] text-[var(--muted-foreground)]">Fórmula: (1 - A) × 525,600 minutos.</span>
+              </div>
+
+              <!-- Botones de Acción -->
+              <div class="flex items-center gap-2 pt-2">
+                <button type="submit" 
+                        class="flex-1 bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs md:text-sm py-2.5 px-4 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                  <span>Comprobar Respuesta</span>
+                </button>
+                <button type="button" onclick="toggleHint()" 
+                        class="bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] text-xs font-medium py-2.5 px-3 rounded-lg border border-[var(--border)] transition-colors">
+                  💡 Pista
+                </button>
+              </div>
+            </form>
+
+            <!-- Caja de Pista (Oculta por defecto) -->
+            <div id="hint-box" class="hidden bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-xl p-3 text-xs fade-in">
+              <span class="font-bold block mb-1">💡 Pista de Resolución:</span>
+              <span id="hint-text"></span>
+            </div>
+
+            <!-- Feedback de Resultado (Correcto / Incorrecto) -->
+            <div id="result-feedback" class="hidden rounded-xl p-4 text-xs fade-in">
+              <!-- Contenido dinámico inyectado por JS -->
+            </div>
+
+            <!-- Botón para ver solución explicada paso a paso -->
+            <button id="btn-show-solution" onclick="toggleSolution()" 
+                    class="w-full text-center text-xs text-orange-400 hover:text-orange-300 font-medium py-1.5 border border-dashed border-orange-500/30 rounded-lg transition-colors">
+              🔍 Ver Procedimiento Detallado Paso a Paso
+            </button>
+
+            <!-- Panel de Solución Paso a Paso -->
+            <div id="solution-box" class="hidden bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs fade-in">
+              <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                <span class="font-bold text-[var(--foreground)]">Procedimiento Matemático:</span>
+                <span class="font-mono text-orange-400" id="sol-formula-header"></span>
+              </div>
+
+              <div class="space-y-2 font-mono">
+                <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]">
+                  <span class="text-[var(--muted-foreground)] block text-[11px]">Paso 1: Cálculo de Disponibilidad Compuesta</span>
+                  <span class="text-[var(--foreground)] font-semibold" id="sol-step1"></span>
+                </div>
+
+                <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)]">
+                  <span class="text-[var(--muted-foreground)] block text-[11px]">Paso 2: Cálculo del Downtime Anual</span>
+                  <span class="text-[var(--foreground)] font-semibold" id="sol-step2"></span>
+                </div>
+              </div>
+
+              <!-- Ecuación Directa para Calculadora (1 sola línea) -->
+              <div class="p-2.5 rounded bg-orange-500/10 border border-orange-500/30">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-orange-400 font-bold text-[11px] flex items-center gap-1">
+                    <span>⚡</span> Ecuación Directa en 1 Sola Línea (Para Calculadora):
+                  </span>
+                  <button type="button" onclick="copyDirectFormula()" class="text-[10px] bg-orange-500/20 text-orange-300 hover:text-white px-2 py-0.5 rounded transition-colors font-mono">
+                    📋 Copiar
+                  </button>
+                </div>
+                <code id="sol-direct-formula" class="text-xs text-[var(--foreground)] font-bold font-mono block break-all py-1 bg-[var(--card)] px-2 rounded border border-[var(--border)]"></code>
+                <span class="text-[10px] text-[var(--muted-foreground)] block mt-1">Pega esta ecuación tal cual en Google o tu calculadora para obtener los minutos caídos de golpe.</span>
+              </div>
+
+              <!-- Conversiones de Tiempo Caído -->
+              <div class="pt-2 border-t border-[var(--border)]">
+                <span class="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wider block mb-1.5">
+                  Equivalencias de Downtime:
+                </span>
+                <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div class="bg-[var(--card)] p-2 rounded border border-[var(--border)]">
+                    <span class="text-[var(--muted-foreground)] block">En Horas:</span>
+                    <span id="sol-hours" class="font-bold text-orange-400"></span>
+                  </div>
+                  <div class="bg-[var(--card)] p-2 rounded border border-[var(--border)]">
+                    <span class="text-[var(--muted-foreground)] block">Desglose Exacto:</span>
+                    <span id="sol-friendly" class="font-bold text-[var(--foreground)]"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CALCULADORA EXPRESS (EC2 99.99%)   -->
+    <!-- ========================================== -->
+    <section id="tab-express" class="tab-pane hidden space-y-6 fade-in">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm">
+        
+        <div class="max-w-2xl">
+          <span class="text-xs font-semibold text-orange-400 uppercase tracking-wider">Cálculo Inmediato</span>
+          <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">
+            Calculadora Instantánea de Downtime por SLA
+          </h2>
+          <p class="text-[var(--muted-foreground)] text-sm mt-1">
+            Responde exactamente preguntas como: <em>"¿Cuánto tiempo al año se caerá una instancia EC2 con 99.99%?"</em> 
+            Selecciona un servicio común o escribe cualquier porcentaje.
+          </p>
+        </div>
+
+        <!-- Presets rápidos de servicios de AWS -->
+        <div class="mt-5">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)] block mb-2">Servicios AWS de Referencia:</span>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setExpressPreset(99.0025, 'Stack Básico: EC2 Single + RDS Single (99.00%)')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-semibold transition-colors">
+              EC2 + RDS Single (99.00%)
+            </button>
+            <button onclick="setExpressPreset(99.940005, 'Stack Multi-AZ: EC2 Multi + RDS Multi (99.94%)')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold transition-colors">
+              EC2 + RDS Multi-AZ (99.94%)
+            </button>
+            <button onclick="setExpressPreset(99.5, 'EC2 Instancia Individual (Single)')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] font-medium border border-[var(--border)] transition-colors">
+              EC2 Single (99.5%)
+            </button>
+            <button onclick="setExpressPreset(99.9, 'S3 Standard / CloudFront')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] font-medium border border-[var(--border)] transition-colors">
+              S3 / CloudFront (99.9%)
+            </button>
+            <button onclick="setExpressPreset(99.95, 'Lambda / API Gateway / RDS Multi-AZ')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] font-medium border border-[var(--border)] transition-colors">
+              Lambda / RDS Multi-AZ (99.95%)
+            </button>
+            <button onclick="setExpressPreset(99.99, 'EC2 Multi-AZ / ALB / DynamoDB')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-orange-500/20 text-orange-400 border border-orange-500/40 font-bold transition-colors">
+              EC2 Multi-AZ / ALB (99.99%) 🔥
+            </button>
+            <button onclick="setExpressPreset(99.999, 'DynamoDB Global Tables')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] font-medium border border-[var(--border)] transition-colors">
+              DynamoDB Global (99.999% - 5 Nueves)
+            </button>
+            <button onclick="setExpressPreset(99.9999, 'Cluster Redundante Triple')" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-[var(--sidebar)] hover:bg-[var(--border)] text-[var(--foreground)] font-medium border border-[var(--border)] transition-colors">
+              Redundante (99.9999% - 6 Nueves)
+            </button>
+          </div>
+        </div>
+
+        <!-- Input Slider y Porcentaje -->
+        <div class="mt-6 p-4 rounded-xl bg-[var(--sidebar)] border border-[var(--border)] max-w-xl">
+          <label for="express-input-sla" class="block text-xs font-semibold text-[var(--foreground)] mb-1">
+            Porcentaje de Disponibilidad (SLA):
+          </label>
+          <div class="flex items-center gap-3">
+            <input type="number" id="express-input-sla" value="99.99" step="0.0001" min="90" max="100" 
+                   oninput="calculateExpress(this.value)"
+                   class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-base font-bold font-mono text-[var(--foreground)] w-36 focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <span class="text-sm font-bold font-mono text-[var(--foreground)]">%</span>
+            <span id="express-service-label" class="text-xs text-orange-400 font-medium">EC2 Multi-AZ / ALB (99.99%)</span>
+          </div>
+
+          <!-- Slider -->
+          <input type="range" id="express-slider" min="99" max="99.9999" step="0.0001" value="99.99"
+                 oninput="document.getElementById('express-input-sla').value = this.value; calculateExpress(this.value)"
+                 class="w-full mt-3 accent-orange-500">
+        </div>
+
+        <!-- Resultados en Vivo en Diferentes Métricas de Tiempo -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          
+          <div class="bg-[var(--sidebar)] border border-orange-500/30 rounded-xl p-4 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-orange-500/10 rounded-bl-full pointer-events-none"></div>
+            <span class="text-xs text-orange-400 font-semibold block uppercase tracking-wider">Downtime Anual (365 d)</span>
+            <div class="mt-2">
+              <span id="res-year-min" class="text-2xl font-bold font-mono text-[var(--foreground)]">52.56</span>
+              <span class="text-xs text-[var(--muted-foreground)] font-mono ml-1">minutos</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono mt-1">
+              ≈ <span id="res-year-hr" class="text-[var(--foreground)] font-semibold">0.876</span> horas al año
+            </div>
+            <div id="res-year-friendly" class="text-[11px] text-orange-300 font-mono mt-2 pt-2 border-t border-[var(--border)]">
+              52 min 33 s
+            </div>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+            <span class="text-xs text-[var(--muted-foreground)] font-semibold block uppercase tracking-wider">Downtime Mensual (30 d)</span>
+            <div class="mt-2">
+              <span id="res-month-min" class="text-2xl font-bold font-mono text-[var(--foreground)]">4.38</span>
+              <span class="text-xs text-[var(--muted-foreground)] font-mono ml-1">minutos</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono mt-1">
+              ≈ <span id="res-month-hr" class="text-[var(--foreground)] font-semibold">0.073</span> horas al mes
+            </div>
+            <div id="res-month-friendly" class="text-[11px] text-[var(--muted-foreground)] font-mono mt-2 pt-2 border-t border-[var(--border)]">
+              4 min 22 s
+            </div>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+            <span class="text-xs text-[var(--muted-foreground)] font-semibold block uppercase tracking-wider">Downtime Semanal (7 d)</span>
+            <div class="mt-2">
+              <span id="res-week-min" class="text-2xl font-bold font-mono text-[var(--foreground)]">1.01</span>
+              <span class="text-xs text-[var(--muted-foreground)] font-mono ml-1">minutos</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono mt-1">
+              ≈ <span id="res-week-sec" class="text-[var(--foreground)] font-semibold">60.5</span> segundos/sem
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] font-mono mt-2 pt-2 border-t border-[var(--border)]">
+              1 min 0 s
+            </div>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+            <span class="text-xs text-[var(--muted-foreground)] font-semibold block uppercase tracking-wider">Downtime Diario (24 h)</span>
+            <div class="mt-2">
+              <span id="res-day-sec" class="text-2xl font-bold font-mono text-[var(--foreground)]">8.64</span>
+              <span class="text-xs text-[var(--muted-foreground)] font-mono ml-1">segundos</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono mt-1">
+              ≈ <span id="res-day-min" class="text-[var(--foreground)] font-semibold">0.144</span> minutos/día
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] font-mono mt-2 pt-2 border-t border-[var(--border)]">
+              8 segundos al día
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Procedimiento detallado del valor seleccionado -->
+        <div class="mt-6 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <span class="text-xs font-semibold text-[var(--foreground)] block mb-1">
+            Fórmula explicada para este valor:
+          </span>
+          <p id="express-math-breakdown" class="text-xs font-mono text-[var(--muted-foreground)] leading-relaxed">
+            Downtime Anual = (1 - 0.9999) × 525,600 = 0.0001 × 525,600 = 52.56 minutos (0.876 horas).
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CONSTRUCTOR LIBRE DE ARQUITECTURAS -->
+    <!-- ========================================== -->
+    <section id="tab-builder" class="tab-pane hidden space-y-6 fade-in">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm">
+        <div>
+          <span class="text-xs font-semibold text-orange-400 uppercase tracking-wider">Laboratorio Experimental</span>
+          <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">
+            Diseña tu Propia Arquitectura y Calcula su Downtime
+          </h2>
+          <p class="text-[var(--muted-foreground)] text-sm mt-1">
+            Agrega bloques en serie o en paralelo, selecciona servicios reales de AWS y observa en tiempo real cómo impacta cada componente en el tiempo caído al año.
+          </p>
+        </div>
+
+        <!-- Selector de Modo de Conexión y Botones para Añadir -->
+        <div class="mt-6 flex flex-wrap items-center gap-3 p-4 bg-[var(--sidebar)] border border-[var(--border)] rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Tipo de Conexión:</span>
+            <select id="builder-connection-type" class="bg-[var(--card)] text-[var(--foreground)] text-xs border border-[var(--border)] rounded-lg px-2.5 py-1.5 font-semibold focus:outline-none">
+              <option value="serie">En Serie (Si uno falla, todo falla)</option>
+              <option value="paralelo">En Paralelo (Redundancia / Alta Disponibilidad)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Servicio AWS:</span>
+            <select id="builder-service-select" class="bg-[var(--card)] text-[var(--foreground)] text-xs border border-[var(--border)] rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="1.0|Route 53">Amazon Route 53 (100%)</option>
+              <option value="0.9999|ALB">Application Load Balancer - ALB (99.99%)</option>
+              <option value="0.995|EC2 Single">Amazon EC2 Single Instance (99.5%)</option>
+              <option value="0.9999|EC2 Multi-AZ">Amazon EC2 Multi-AZ (99.99%)</option>
+              <option value="0.9995|Lambda">AWS Lambda (99.95%)</option>
+              <option value="0.9995|API Gateway">Amazon API Gateway (99.95%)</option>
+              <option value="0.999|S3 Standard">Amazon S3 Standard (99.9%)</option>
+              <option value="0.999|CloudFront">Amazon CloudFront (99.9%)</option>
+              <option value="0.995|RDS Single">Amazon RDS Single-AZ (99.5%)</option>
+              <option value="0.9995|RDS Multi-AZ">Amazon RDS Multi-AZ (99.95%)</option>
+              <option value="0.9999|DynamoDB Single">Amazon DynamoDB Región Única (99.99%)</option>
+              <option value="0.99999|DynamoDB Global">Amazon DynamoDB Global Tables (99.999%)</option>
+            </select>
+          </div>
+
+          <button onclick="addBuilderComponent()" class="bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors flex items-center gap-1">
+            <span>+ Agregar Componente</span>
+          </button>
+          <button onclick="resetBuilder()" class="bg-[var(--card)] hover:bg-[var(--border)] text-[var(--muted-foreground)] text-xs font-medium px-3 py-2 rounded-lg border border-[var(--border)] transition-colors">
+            Reiniciar
+          </button>
+        </div>
+
+        <!-- Lista de Componentes Añadidos -->
+        <div class="mt-6">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider block mb-2">
+            Componentes en tu Arquitectura (<span id="builder-mode-label" class="text-orange-400 font-mono">Modo Serie</span>):
+          </span>
+          <div id="builder-components-list" class="flex flex-wrap gap-2 min-h-[50px] p-4 bg-[var(--sidebar)] border border-dashed border-[var(--border)] rounded-xl items-center">
+            <!-- Inyectados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Resultados en Vivo del Constructor -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4">
+            <span class="text-xs text-[var(--muted-foreground)] uppercase font-semibold">Disponibilidad Compuesta</span>
+            <div class="mt-2 text-2xl font-bold font-mono text-[var(--foreground)]" id="builder-res-avail">100.00%</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] font-mono mt-1" id="builder-res-decimal">A = 1.0</div>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-orange-500/30 rounded-xl p-4">
+            <span class="text-xs text-orange-400 uppercase font-semibold">Downtime Anual (Minutos)</span>
+            <div class="mt-2 text-2xl font-bold font-mono text-orange-400" id="builder-res-min">0.00 min</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] font-mono mt-1" id="builder-res-hr">≈ 0.00 horas</div>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4">
+            <span class="text-xs text-[var(--muted-foreground)] uppercase font-semibold">Desglose Exacto</span>
+            <div class="mt-2 text-base font-bold font-mono text-[var(--foreground)]" id="builder-res-friendly">0 s al año</div>
+            <div class="text-[11px] text-green-400 font-mono mt-1">Disponibilidad Perfecta</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: TABLA DE SLAs Y FÓRMULAS           -->
+    <!-- ========================================== -->
+    <section id="tab-cheatsheet" class="tab-pane hidden space-y-6 fade-in">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-6">
+        
+        <div>
+          <span class="text-xs font-semibold text-orange-400 uppercase tracking-wider">Referencia Teórica Rápida</span>
+          <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">
+            Fórmulas Canónicas y SLAs Oficiales de AWS
+          </h2>
+          <p class="text-[var(--muted-foreground)] text-sm mt-1">
+            Todo lo que necesitas saber para resolver cualquier ejercicio de disponibilidad y downtime sin rodeos.
+          </p>
+        </div>
+
+        <!-- Grid de Fórmulas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs font-bold text-blue-400 mb-1">🔗 Sistema en Serie</div>
+            <div class="font-mono text-xs font-bold text-[var(--foreground)] bg-[var(--card)] p-2 rounded border border-[var(--border)] mb-2">
+              A_total = A1 × A2 × ... × An
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Regla:</strong> Si un componente falla, todo el sistema falla. La disponibilidad total siempre es <em>menor</em> que la del componente más débil.
+            </p>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs font-bold text-green-400 mb-1">⚡ Sistema en Paralelo (Redundante)</div>
+            <div class="font-mono text-xs font-bold text-[var(--foreground)] bg-[var(--card)] p-2 rounded border border-[var(--border)] mb-2">
+              A_total = 1 - ((1 - A1) × (1 - A2))
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Regla:</strong> El sistema sigue operativo si al menos uno funciona. Para n componentes idénticos: <code>1 - (1 - A)^n</code>.
+            </p>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-orange-500/30 rounded-xl p-4">
+            <div class="text-xs font-bold text-orange-400 mb-1">⏱️ Downtime Anual</div>
+            <div class="font-mono text-xs font-bold text-[var(--foreground)] bg-[var(--card)] p-2 rounded border border-[var(--border)] mb-2">
+              Downtime = (1 - A_total) × 525,600
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Constante 525,600:</strong> Minutos en 1 año (365 días × 24 horas × 60 min). Para horas, divide entre 60.
+            </p>
+          </div>
+
+          <div class="bg-[var(--sidebar)] border border-amber-500/30 rounded-xl p-4">
+            <div class="text-xs font-bold text-amber-400 mb-1">🔥 Ecuación Directa (Calculadora)</div>
+            <div class="font-mono text-[11px] font-bold text-[var(--foreground)] bg-[var(--card)] p-2 rounded border border-[var(--border)] mb-2 break-all">
+              (1 - ((1 - (0.0001²)) × 0.9999)) × 525600
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+              <strong>1 Sola Línea:</strong> Junta el bloque paralelo <code>(1 - (falla × falla))</code> y multiplica por la serie. Se mete directo a Google o tu calculadora.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabla Canónica de SLAs de AWS -->
+        <div>
+          <h3 class="text-sm font-bold text-[var(--foreground)] mb-3">Tabla Oficial de SLAs en AWS</h3>
+          <div class="overflow-x-auto border border-[var(--border)] rounded-xl">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-[var(--sidebar)] text-[var(--muted-foreground)] border-b border-[var(--border)] uppercase text-[11px]">
+                <tr>
+                  <th class="p-3">Servicio AWS</th>
+                  <th class="p-3">SLA (%)</th>
+                  <th class="p-3">Decimal (A)</th>
+                  <th class="p-3">Downtime Anual (Min)</th>
+                  <th class="p-3">Downtime Anual (Horas)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)] text-[var(--foreground)]">
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-blue-400">Amazon Route 53</td>
+                  <td class="p-3">100%</td>
+                  <td class="p-3">1.0</td>
+                  <td class="p-3">0.00 min</td>
+                  <td class="p-3">0 horas</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-purple-400">DynamoDB Global Tables</td>
+                  <td class="p-3">99.999%</td>
+                  <td class="p-3">0.99999</td>
+                  <td class="p-3">5.26 min</td>
+                  <td class="p-3">0.088 horas (5 min 15 s)</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-emerald-400">Application Load Balancer (ALB)</td>
+                  <td class="p-3">99.99%</td>
+                  <td class="p-3">0.9999</td>
+                  <td class="p-3">52.56 min</td>
+                  <td class="p-3">0.876 horas (52 min 34 s)</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-emerald-400">Amazon EC2 (Multi-AZ)</td>
+                  <td class="p-3">99.99%</td>
+                  <td class="p-3">0.9999</td>
+                  <td class="p-3">52.56 min</td>
+                  <td class="p-3">0.876 horas</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-emerald-400">Amazon DynamoDB (Región Única)</td>
+                  <td class="p-3">99.99%</td>
+                  <td class="p-3">0.9999</td>
+                  <td class="p-3">52.56 min</td>
+                  <td class="p-3">0.876 horas</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-amber-400">AWS Lambda / Amazon API Gateway</td>
+                  <td class="p-3">99.95%</td>
+                  <td class="p-3">0.9995</td>
+                  <td class="p-3">262.80 min</td>
+                  <td class="p-3">4.38 horas (4 h 22 min)</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-amber-400">Amazon RDS (Multi-AZ)</td>
+                  <td class="p-3">99.95%</td>
+                  <td class="p-3">0.9995</td>
+                  <td class="p-3">262.80 min</td>
+                  <td class="p-3">4.38 horas</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-cyan-400">Amazon S3 Standard / CloudFront</td>
+                  <td class="p-3">99.9%</td>
+                  <td class="p-3">0.999</td>
+                  <td class="p-3">1,051.20 min</td>
+                  <td class="p-3">17.52 horas (17 h 31 min)</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-rose-400">Amazon EC2 (Instancia Individual Single)</td>
+                  <td class="p-3">99.5%</td>
+                  <td class="p-3">0.995</td>
+                  <td class="p-3">2,628.00 min</td>
+                  <td class="p-3">43.80 horas (1 d 19 h 48 min)</td>
+                </tr>
+                <tr class="hover:bg-[var(--sidebar)]/50">
+                  <td class="p-3 font-semibold text-rose-400">Amazon RDS (Single-AZ)</td>
+                  <td class="p-3">99.5%</td>
+                  <td class="p-3">0.995</td>
+                  <td class="p-3">2,628.00 min</td>
+                  <td class="p-3">43.80 horas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JAVASCRIPT DEL SIMULADOR -->
+  <script>
+    const MINUTES_PER_YEAR = 525600;
+
+    // BASE DE DATOS DE LOS 30 EJERCICIOS (20 ORIGINALES + 10 NUEVOS)
+    const EXERCISES = [
+      {
+        id: 1,
+        title: "Arquitectura Serverless Básica",
+        category: "serie",
+        difficulty: "Básico",
+        description: "Una petición pasa obligatoriamente por Amazon API Gateway, AWS Lambda y Amazon DynamoDB (Región única). Calcula la disponibilidad global y el downtime anual.",
+        components: [
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "AWS Lambda", sla: "99.95%", val: 0.9995 },
+          { name: "DynamoDB (Región única)", sla: "99.99%", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "DynamoDB Única (99.99%)" }
+        ],
+        formulaHeader: "A_total = A_API × A_Lambda × A_DynamoDB",
+        step1: "A_total = 0.9995 × 0.9995 × 0.9999 = 0.99890025 (99.89%)",
+        step2: "Downtime = (1 - 0.99890025) × 525,600 = 0.00109975 × 525,600 = 578.03 min (≈ 578.1 min)",
+        targetAvailPercent: 99.89,
+        targetDowntimeMin: 578.1,
+        hint: "Todos los componentes están en SERIE. Multiplica sus disponibilidades decimales: 0.9995 × 0.9995 × 0.9999. Luego calcula (1 - A) × 525,600."
+      },
+      {
+        id: 2,
+        title: "Alta Disponibilidad Pura",
+        category: "paralelo",
+        difficulty: "Básico",
+        description: "Dos instancias Amazon EC2 (Instancia individual) operan bajo redundancia activa. ¿Cuál es su disponibilidad combinada y downtime anual?",
+        components: [
+          { name: "EC2 Single #1", sla: "99.5%", val: 0.995 },
+          { name: "EC2 Single #2", sla: "99.5%", val: 0.995 }
+        ],
+        diagram: [
+          { type: "parallel", label: "2x EC2 Single en Paralelo", items: ["EC2 A (99.5%)", "EC2 B (99.5%)"] }
+        ],
+        formulaHeader: "A_total = 1 - ((1 - A1) × (1 - A2))",
+        step1: "A_total = 1 - ((1 - 0.995) × (1 - 0.995)) = 1 - (0.005)^2 = 1 - 0.000025 = 0.999975 (99.9975%)",
+        step2: "Downtime = (1 - 0.999975) × 525,600 = 0.000025 × 525,600 = 13.14 min (≈ 13.1 min)",
+        targetAvailPercent: 99.9975,
+        targetDowntimeMin: 13.1,
+        hint: "Es PARALELO puro: 1 - ((1 - 0.995) × (1 - 0.995)) = 1 - 0.005^2 = 0.999975."
+      },
+      {
+        id: 3,
+        title: "Arquitectura Híbrida con Cuello de Botella",
+        category: "hibrido",
+        difficulty: "Intermedio",
+        description: "Un Application Load Balancer (ALB) distribuye a 2 instancias EC2 (Single) en paralelo, conectadas a una sola base de datos Amazon RDS (Single-AZ). Calcula el porcentaje total y downtime.",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "2x EC2 Single (Paralelo)", sla: "99.9975%", val: 0.999975 },
+          { name: "RDS Single-AZ", sla: "99.5%", val: 0.995 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "Capa Web Paralelo", items: ["EC2 Single 1", "EC2 Single 2"] },
+          { type: "arrow" },
+          { type: "node", label: "RDS Single (99.5%)" }
+        ],
+        formulaHeader: "A_total = A_ALB × A_EC2_paralelo × A_RDS",
+        step1: "A_EC2 = 1 - (0.005)^2 = 0.999975. Total = 0.9999 × 0.999975 × 0.995 = 0.9948756 (99.488%)",
+        step2: "Downtime = (1 - 0.9948756) × 525,600 = 2,693.4 min (o 2,696.3 min con redondeo intermedio a 0.99487)",
+        targetAvailPercent: 99.487,
+        targetDowntimeMin: 2696.3,
+        hint: "Calcula primero el bloque paralelo de las 2 EC2 (0.999975). Luego multiplica en serie: ALB (0.9999) × EC2_paralelo (0.999975) × RDS Single (0.995)."
+      },
+      {
+        id: 4,
+        title: "Distribución de Contenido Estático Global",
+        category: "serie",
+        difficulty: "Básico",
+        description: "Sitio web en serie con Amazon Route 53, Amazon CloudFront y Amazon S3 (Standard). ¿Cuál es la disponibilidad compuesta y el downtime?",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "CloudFront", sla: "99.9%", val: 0.999 },
+          { name: "S3 Standard", sla: "99.9%", val: 0.999 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53 (100%)" },
+          { type: "arrow" },
+          { type: "node", label: "CloudFront (99.9%)" },
+          { type: "arrow" },
+          { type: "node", label: "S3 Standard (99.9%)" }
+        ],
+        formulaHeader: "A_total = A_R53 × A_CF × A_S3",
+        step1: "A_total = 1.0 × 0.999 × 0.999 = 0.998001 (99.8001%)",
+        step2: "Downtime = (1 - 0.998001) × 525,600 = 0.001999 × 525,600 = 1,050.67 min (≈ 1,050.6 min)",
+        targetAvailPercent: 99.80,
+        targetDowntimeMin: 1050.6,
+        hint: "Route 53 tiene SLA del 100% (1.0). Multiplica: 1.0 × 0.999 × 0.999."
+      },
+      {
+        id: 5,
+        title: "Arquitectura Web Monolítica Básica",
+        category: "serie",
+        difficulty: "Básico",
+        description: "Sistema en serie usando ALB, una instancia EC2 (Single) y Amazon RDS (Single-AZ).",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "EC2 Single", sla: "99.5%", val: 0.995 },
+          { name: "RDS Single", sla: "99.5%", val: 0.995 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "EC2 Single (99.5%)" },
+          { type: "arrow" },
+          { type: "node", label: "RDS Single (99.5%)" }
+        ],
+        formulaHeader: "A_total = A_ALB × A_EC2 × A_RDS",
+        step1: "A_total = 0.9999 × 0.995 × 0.995 = 0.989926 (98.9926%)",
+        step2: "Downtime = (1 - 0.989926) × 525,600 = 5,294.9 min (≈ 5,295.4 min)",
+        targetAvailPercent: 98.99,
+        targetDowntimeMin: 5295.4,
+        hint: "Tres componentes en serie. Multiplica: 0.9999 × 0.995 × 0.995."
+      },
+      {
+        id: 6,
+        title: "Evolución a Multi-AZ",
+        category: "serie",
+        difficulty: "Intermedio",
+        description: "Para mejorar el monolito, ahora usamos ALB, EC2 (Multi-AZ) y RDS (Multi-AZ) todos en serie.",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "EC2 Multi-AZ", sla: "99.99%", val: 0.9999 },
+          { name: "RDS Multi-AZ", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "EC2 Multi-AZ (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "RDS Multi-AZ (99.95%)" }
+        ],
+        formulaHeader: "A_total = A_ALB × A_EC2_Multi × A_RDS_Multi",
+        step1: "A_total = 0.9999 × 0.9999 × 0.9995 = 0.9993001 (99.93%)",
+        step2: "Downtime = (1 - 0.9993001) × 525,600 = 367.86 min (≈ 367.9 min)",
+        targetAvailPercent: 99.93,
+        targetDowntimeMin: 367.9,
+        hint: "EC2 Multi-AZ es 0.9999 y RDS Multi-AZ es 0.9995. Multiplica los tres componentes en serie."
+      },
+      {
+        id: 7,
+        title: "Serverless Global de Alta Resiliencia",
+        category: "serie",
+        difficulty: "Intermedio",
+        description: "Flujo en serie: Route 53, API Gateway, AWS Lambda y DynamoDB (Global Tables).",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "Lambda", sla: "99.95%", val: 0.9995 },
+          { name: "DynamoDB Global", sla: "99.999%", val: 0.99999 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53 (100%)" },
+          { type: "arrow" },
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "DynamoDB Global (99.999%)" }
+        ],
+        formulaHeader: "A_total = 1.0 × A_API × A_Lambda × A_DDB_Global",
+        step1: "A_total = 1.0 × 0.9995 × 0.9995 × 0.99999 = 0.99899026 (99.899%)",
+        step2: "Downtime = (1 - 0.99899026) × 525,600 = 530.72 min (≈ 530.8 min)",
+        targetAvailPercent: 99.899,
+        targetDowntimeMin: 530.8,
+        hint: "DynamoDB Global Tables tiene 5 nueves (0.99999). Multiplica 1.0 × 0.9995 × 0.9995 × 0.99999."
+      },
+      {
+        id: 8,
+        title: "Redundancia Extrema de Cómputo (Paralelo Triple)",
+        category: "paralelo",
+        difficulty: "Intermedio",
+        description: "Tres instancias EC2 (Instancia individual) operando de forma activa en paralelo.",
+        components: [
+          { name: "3x EC2 Single", sla: "99.5% c/u", val: 0.995 }
+        ],
+        diagram: [
+          { type: "parallel", label: "Triple Paralelo", items: ["EC2 1 (99.5%)", "EC2 2 (99.5%)", "EC2 3 (99.5%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - A)^3 = 1 - (0.005)^3",
+        step1: "A_total = 1 - (0.005)^3 = 1 - 0.000000125 = 0.999999875 (99.9999%)",
+        step2: "Downtime = 0.000000125 × 525,600 = 0.0657 min (≈ 3.94 segundos al año)",
+        targetAvailPercent: 99.9999,
+        targetDowntimeMin: 0.065,
+        hint: "Fórmula para 3 componentes idénticos en paralelo: 1 - (1 - 0.995)^3 = 1 - 0.005^3."
+      },
+      {
+        id: 9,
+        title: "Redundancia de Bases de Datos",
+        category: "paralelo",
+        difficulty: "Básico",
+        description: "Dos instancias RDS (Single-AZ) operando como clúster activo-activo (en paralelo).",
+        components: [
+          { name: "2x RDS Single", sla: "99.5% c/u", val: 0.995 }
+        ],
+        diagram: [
+          { type: "parallel", label: "RDS Dual Paralelo", items: ["RDS Single A (99.5%)", "RDS Single B (99.5%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - 0.995)^2",
+        step1: "A_total = 1 - (0.005)^2 = 0.999975 (99.9975%)",
+        step2: "Downtime = 0.000025 × 525,600 = 13.14 min (≈ 13.1 min)",
+        targetAvailPercent: 99.9975,
+        targetDowntimeMin: 13.1,
+        hint: "Paralelo de dos instancias al 99.5%: 1 - (0.005)^2 = 0.999975."
+      },
+      {
+        id: 10,
+        title: "Backend Complejo",
+        category: "hibrido",
+        difficulty: "Intermedio",
+        description: "ALB en serie con un grupo de 3 instancias EC2 (Single) en paralelo, todo conectado en serie a un RDS (Multi-AZ).",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "3x EC2 Single (Paralelo)", sla: "99.999987%", val: 0.999999875 },
+          { name: "RDS Multi-AZ", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "3x EC2 Paralelo", items: ["EC2 1", "EC2 2", "EC2 3"] },
+          { type: "arrow" },
+          { type: "node", label: "RDS Multi-AZ (99.95%)" }
+        ],
+        formulaHeader: "A_total = A_ALB × A_EC2_3x × A_RDS_Multi",
+        step1: "A_total = 0.9999 × 0.999999875 × 0.9995 = 0.9993999 (99.94%)",
+        step2: "Downtime = (1 - 0.9993999) × 525,600 = 315.4 min (≈ 315.8 min con redondeo intermedio a 0.99939)",
+        targetAvailPercent: 99.94,
+        targetDowntimeMin: 315.8,
+        hint: "El bloque de 3 EC2 da 0.999999875. Multiplícalo con ALB (0.9999) y RDS Multi-AZ (0.9995)."
+      },
+      {
+        id: 11,
+        title: "Almacenamiento Redundante",
+        category: "paralelo",
+        difficulty: "Básico",
+        description: "Dos buckets de Amazon S3 (Standard) operando de manera independiente en paralelo para entregar un mismo archivo.",
+        components: [
+          { name: "2x S3 Standard", sla: "99.9% c/u", val: 0.999 }
+        ],
+        diagram: [
+          { type: "parallel", label: "S3 Dual Paralelo", items: ["Bucket Principal (99.9%)", "Bucket Réplica (99.9%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - 0.999)^2",
+        step1: "A_total = 1 - (0.001)^2 = 1 - 0.000001 = 0.999999 (6 nueves)",
+        step2: "Downtime = 0.000001 × 525,600 = 0.5256 min (≈ 31.5 segundos al año)",
+        targetAvailPercent: 99.9999,
+        targetDowntimeMin: 0.52,
+        hint: "Paralelo de dos elementos al 99.9%: 1 - (0.001)^2 = 0.999999."
+      },
+      {
+        id: 12,
+        title: "Microservicios en Cadena",
+        category: "serie",
+        difficulty: "Intermedio",
+        description: "Petición en serie a través de: API Gateway, luego Función Lambda 1, Lambda 2, Lambda 3, y finalmente DynamoDB (Región única).",
+        components: [
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "3x Lambda en serie", sla: "99.95% c/u", val: 0.9995 },
+          { name: "DynamoDB Única", sla: "99.99%", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "node", label: "API GW" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda 1" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda 2" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda 3" },
+          { type: "arrow" },
+          { type: "node", label: "DynamoDB" }
+        ],
+        formulaHeader: "A_total = (0.9995)^4 × 0.9999",
+        step1: "A_total = (0.9995)^4 × 0.9999 = 0.9980015 × 0.9999 = 0.9979017 (99.79%)",
+        step2: "Downtime = (1 - 0.9979017) × 525,600 = 1,102.87 min (≈ 1,103.7 min)",
+        targetAvailPercent: 99.79,
+        targetDowntimeMin: 1103.7,
+        hint: "Son 4 componentes al 99.95% (API + 3 Lambdas) y uno al 99.99%. Multiplica: (0.9995)^4 × 0.9999."
+      },
+      {
+        id: 13,
+        title: "Clúster Multi-AZ de Máxima Resiliencia",
+        category: "paralelo",
+        difficulty: "Básico",
+        description: "Dos instancias EC2 (Multi-AZ) operando en paralelo con redundancia activa.",
+        components: [
+          { name: "2x EC2 Multi-AZ", sla: "99.99% c/u", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "parallel", label: "EC2 Multi-AZ Dual", items: ["EC2 Multi-AZ A (99.99%)", "EC2 Multi-AZ B (99.99%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - 0.9999)^2",
+        step1: "A_total = 1 - (0.0001)^2 = 1 - 0.00000001 = 0.99999999 (8 nueves)",
+        step2: "Downtime = 0.00000001 × 525,600 = 0.005256 min (≈ 0.315 segundos al año)",
+        targetAvailPercent: 99.999999,
+        targetDowntimeMin: 0.005,
+        hint: "1 - (0.0001)^2 = 0.99999999. El downtime resultante es de apenas 0.3 segundos al año."
+      },
+      {
+        id: 14,
+        title: "Frontend Estático y Backend Serverless",
+        category: "serie",
+        difficulty: "Intermedio",
+        description: "Arquitectura en serie estricta: CloudFront, S3 (Standard), API Gateway y Lambda.",
+        components: [
+          { name: "CloudFront", sla: "99.9%", val: 0.999 },
+          { name: "S3 Standard", sla: "99.9%", val: 0.999 },
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "AWS Lambda", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "CloudFront" },
+          { type: "arrow" },
+          { type: "node", label: "S3 Standard" },
+          { type: "arrow" },
+          { type: "node", label: "API Gateway" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda" }
+        ],
+        formulaHeader: "A_total = 0.999^2 × 0.9995^2",
+        step1: "A_total = (0.999)^2 × (0.9995)^2 = 0.998001 × 0.99900025 = 0.997003 (99.70%)",
+        step2: "Downtime = (1 - 0.997003) × 525,600 = 1,575.09 min (≈ 1,576.8 min)",
+        targetAvailPercent: 99.70,
+        targetDowntimeMin: 1576.8,
+        hint: "Todos en serie: 0.999 × 0.999 × 0.9995 × 0.9995 = 0.9970."
+      },
+      {
+        id: 15,
+        title: "Híbrida Avanzada Multi-AZ",
+        category: "hibrido",
+        difficulty: "Avanzado",
+        description: "Route 53 apunta a un ALB, que balancea a 2 instancias EC2 (Multi-AZ) en paralelo, que guardan datos en un RDS (Multi-AZ).",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "2x EC2 Multi-AZ (Paralelo)", sla: "99.999999%", val: 0.99999999 },
+          { name: "RDS Multi-AZ", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53" },
+          { type: "arrow" },
+          { type: "node", label: "ALB" },
+          { type: "arrow" },
+          { type: "parallel", label: "2x EC2 Multi-AZ", items: ["EC2 Multi 1", "EC2 Multi 2"] },
+          { type: "arrow" },
+          { type: "node", label: "RDS Multi-AZ" }
+        ],
+        formulaHeader: "A_total = 1.0 × A_ALB × A_EC2_Multi_paralelo × A_RDS_Multi",
+        step1: "A_total = 1.0 × 0.9999 × 0.99999999 × 0.9995 = 0.99940004 (99.94%)",
+        step2: "Downtime = (1 - 0.9994) × 525,600 = 315.34 min (≈ 315.3 min)",
+        targetAvailPercent: 99.94,
+        targetDowntimeMin: 315.3,
+        hint: "El bloque paralelo da 0.99999999. Multiplícalo con Route 53 (1.0), ALB (0.9999) y RDS Multi-AZ (0.9995)."
+      },
+      {
+        id: 16,
+        title: "Cómputo Serverless hacia Servidores Tradicionales",
+        category: "hibrido",
+        difficulty: "Intermedio",
+        description: "API Gateway en serie con 2 instancias EC2 (Single) en paralelo.",
+        components: [
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "2x EC2 Single (Paralelo)", sla: "99.9975%", val: 0.999975 }
+        ],
+        diagram: [
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "2x EC2 Single", items: ["EC2 1 (99.5%)", "EC2 2 (99.5%)"] }
+        ],
+        formulaHeader: "A_total = 0.9995 × (1 - 0.005^2)",
+        step1: "A_total = 0.9995 × 0.999975 = 0.999475 (99.9475%)",
+        step2: "Downtime = (1 - 0.999475) × 525,600 = 275.93 min (≈ 278.5 min con redondeo a 0.99947)",
+        targetAvailPercent: 99.947,
+        targetDowntimeMin: 278.5,
+        hint: "Multiplica API Gateway (0.9995) por el resultado paralelo de las dos EC2 Single (0.999975)."
+      },
+      {
+        id: 17,
+        title: "Caché Dinámico en Serie",
+        category: "serie",
+        difficulty: "Intermedio",
+        description: "CloudFront seguido de un ALB, hacia una instancia EC2 (Multi-AZ). Todo en serie.",
+        components: [
+          { name: "CloudFront", sla: "99.9%", val: 0.999 },
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "EC2 Multi-AZ", sla: "99.99%", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "node", label: "CloudFront" },
+          { type: "arrow" },
+          { type: "node", label: "ALB" },
+          { type: "arrow" },
+          { type: "node", label: "EC2 Multi-AZ" }
+        ],
+        formulaHeader: "A_total = 0.999 × 0.9999 × 0.9999",
+        step1: "A_total = 0.999 × 0.9999 × 0.9999 = 0.9988002 (99.88%)",
+        step2: "Downtime = (1 - 0.9988002) × 525,600 = 630.61 min (≈ 630.7 min)",
+        targetAvailPercent: 99.88,
+        targetDowntimeMin: 630.7,
+        hint: "Multiplica en serie: 0.999 × 0.9999 × 0.9999."
+      },
+      {
+        id: 18,
+        title: "Balanceo Global Redundante",
+        category: "hibrido",
+        difficulty: "Intermedio",
+        description: "Route 53 enrutando tráfico de forma paralela hacia 2 Application Load Balancers (ALB) independientes.",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "2x ALB en Paralelo", sla: "99.999999%", val: 0.99999999 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53 (100%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "2x ALB Paralelo", items: ["ALB Primario (99.99%)", "ALB Secundario (99.99%)"] }
+        ],
+        formulaHeader: "A_total = 1.0 × (1 - (1 - 0.9999)^2)",
+        step1: "A_total = 1.0 × (1 - 0.0001^2) = 1.0 × 0.99999999 = 0.99999999 (99.999999%)",
+        step2: "Downtime = 0.00000001 × 525,600 = 0.005256 min (≈ 0.005 min / 0.315 segundos)",
+        targetAvailPercent: 99.999999,
+        targetDowntimeMin: 0.005,
+        hint: "Dos ALBs en paralelo dan 8 nueves (0.99999999), multiplicado por Route 53 (1.0)."
+      },
+      {
+        id: 19,
+        title: "Bases de Datos Distribuidas Redundantes",
+        category: "paralelo",
+        difficulty: "Básico",
+        description: "Dos tablas de DynamoDB (Región única) en paralelo (escritura/lectura dual concurrente).",
+        components: [
+          { name: "2x DynamoDB Región Única", sla: "99.99% c/u", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "parallel", label: "DynamoDB Dual Paralelo", items: ["Tabla A (99.99%)", "Tabla B (99.99%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - 0.9999)^2",
+        step1: "A_total = 1 - (0.0001)^2 = 0.99999999 (99.999999%)",
+        step2: "Downtime = 0.00000001 × 525,600 = 0.005256 min (≈ 0.005 min)",
+        targetAvailPercent: 99.999999,
+        targetDowntimeMin: 0.005,
+        hint: "Paralelo de dos servicios al 99.99%: 1 - (0.0001)^2 = 0.99999999."
+      },
+      {
+        id: 20,
+        title: "Arquitectura Empresarial 'Todo en Uno'",
+        category: "hibrido",
+        difficulty: "Avanzado",
+        description: "Route 53 -> CloudFront -> ALB -> [2x EC2 Instancia individual en paralelo] -> RDS (Multi-AZ).",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "CloudFront", sla: "99.9%", val: 0.999 },
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "2x EC2 Single Paralelo", sla: "99.9975%", val: 0.999975 },
+          { name: "RDS Multi-AZ", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53" },
+          { type: "arrow" },
+          { type: "node", label: "CloudFront" },
+          { type: "arrow" },
+          { type: "node", label: "ALB" },
+          { type: "arrow" },
+          { type: "parallel", label: "2x EC2 Single", items: ["EC2 1", "EC2 2"] },
+          { type: "arrow" },
+          { type: "node", label: "RDS Multi-AZ" }
+        ],
+        formulaHeader: "A_total = 1.0 × 0.999 × 0.9999 × 0.999975 × 0.9995",
+        step1: "A_total = 1.0 × 0.999 × 0.9999 × 0.999975 × 0.9995 = 0.9983757 (99.837%)",
+        step2: "Downtime = (1 - 0.9983757) × 525,600 = 853.74 min (≈ 856.7 min con redondeo a 0.99837)",
+        targetAvailPercent: 99.837,
+        targetDowntimeMin: 856.7,
+        hint: "Calcula el bloque paralelo de las EC2 (0.999975) y multiplica en serie con Route 53 (1.0), CF (0.999), ALB (0.9999) y RDS Multi-AZ (0.9995)."
+      },
+
+      // ==========================================
+      // 10 NUEVOS EJERCICIOS ADICIONALES (21 al 30)
+      // ==========================================
+      {
+        id: 21,
+        title: "Pipeline Asíncrono Desacoplado con Amazon SQS",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "Arquitectura basada en eventos en serie: Amazon API Gateway recibe el webhook, lo encola en Amazon SQS Standard (99.9%), y una función AWS Lambda lo procesa. Calcula el downtime del pipeline.",
+        components: [
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "Amazon SQS Standard", sla: "99.9%", val: 0.999 },
+          { name: "AWS Lambda Worker", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "Amazon SQS (99.9%)" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda Worker (99.95%)" }
+        ],
+        formulaHeader: "A_total = A_API × A_SQS × A_Lambda",
+        step1: "A_total = 0.9995 × 0.999 × 0.9995 = 0.99800125 (99.8001%)",
+        step2: "Downtime = (1 - 0.99800125) × 525,600 = 0.00199875 × 525,600 = 1,050.54 min (≈ 17.51 horas)",
+        targetAvailPercent: 99.80,
+        targetDowntimeMin: 1050.5,
+        hint: "Todos los elementos están en serie. SQS Standard tiene SLA de 99.9% (0.999). Multiplica: 0.9995 × 0.999 × 0.9995."
+      },
+      {
+        id: 22,
+        title: "Caché en Memoria ElastiCache Redis Multi-AZ + RDS",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "Cadena en serie de alta velocidad: ALB -> EC2 Multi-AZ -> ElastiCache Redis (Multi-AZ, 99.99%) -> Amazon RDS (Multi-AZ, 99.95%). ¿Cuánto tiempo al año estará caído este backend?",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "EC2 Multi-AZ", sla: "99.99%", val: 0.9999 },
+          { name: "ElastiCache Redis Multi-AZ", sla: "99.99%", val: 0.9999 },
+          { name: "RDS Multi-AZ", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "EC2 Multi-AZ (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "ElastiCache (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "RDS Multi-AZ (99.95%)" }
+        ],
+        formulaHeader: "A_total = (0.9999)^3 × 0.9995",
+        step1: "A_total = 0.9999 × 0.9999 × 0.9999 × 0.9995 = 0.9992002 (99.92%)",
+        step2: "Downtime = (1 - 0.9992002) × 525,600 = 420.39 min (≈ 7.01 horas al año)",
+        targetAvailPercent: 99.92,
+        targetDowntimeMin: 420.4,
+        hint: "Tres componentes tienen 99.99% (ALB, EC2 Multi-AZ, ElastiCache Multi-AZ) y RDS Multi-AZ tiene 99.95%. Multiplica: 0.9999^3 × 0.9995."
+      },
+      {
+        id: 23,
+        title: "Origen S3 con Failover Automático (CloudFront Origin Group)",
+        category: "nuevos",
+        difficulty: "Avanzado",
+        description: "CloudFront (99.9%) configurado con un Origin Group que tiene un Bucket S3 Primario (99.9%) y conmuta a un Bucket S3 Secundario en otra región (99.9%) en caso de error. Calcula la disponibilidad total y el downtime anual.",
+        components: [
+          { name: "CloudFront", sla: "99.9%", val: 0.999 },
+          { name: "2x S3 Buckets en Failover (Paralelo)", sla: "99.9999%", val: 0.999999 }
+        ],
+        diagram: [
+          { type: "node", label: "CloudFront (99.9%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "Origin Group (Failover)", items: ["S3 Primario (99.9%)", "S3 Secundario (99.9%)"] }
+        ],
+        formulaHeader: "A_total = A_CF × (1 - (1 - A_S3)^2)",
+        step1: "S3_failover = 1 - (0.001)^2 = 0.999999. Total = 0.999 × 0.999999 = 0.998999 (99.90%)",
+        step2: "Downtime = (1 - 0.998999) × 525,600 = 0.001001 × 525,600 = 526.13 min (≈ 8.77 horas)",
+        targetAvailPercent: 99.90,
+        targetDowntimeMin: 526.1,
+        hint: "El Origin Group actúa como redundancia en paralelo entre los dos buckets S3: 1 - (0.001)^2 = 0.999999. Luego multiplica por CloudFront (0.999)."
+      },
+      {
+        id: 24,
+        title: "Contenedores ECS Fargate en 3 Zonas de Disponibilidad",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "Un Application Load Balancer (ALB, 99.99%) balancea el tráfico hacia 3 tareas independientes de Amazon ECS Fargate (99.99% c/u) distribuidas en paralelo a través de 3 AZs. ¿Cuál es el downtime anual?",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "3x ECS Fargate Multi-AZ (Paralelo)", sla: "99.9999999999%", val: 1.0 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "3x Fargate en 3 AZs", items: ["Fargate AZ-a (99.99%)", "Fargate AZ-b (99.99%)", "Fargate AZ-c (99.99%)"] }
+        ],
+        formulaHeader: "A_total = A_ALB × (1 - (1 - 0.9999)^3)",
+        step1: "Fargate_3x = 1 - (0.0001)^3 = 1 - 10^-12 ≈ 0.999999999999. Total = 0.9999 × 1.0 = 0.9999 (99.99%)",
+        step2: "Downtime = (1 - 0.9999) × 525,600 = 0.0001 × 525,600 = 52.56 min (≈ 52.6 minutos)",
+        targetAvailPercent: 99.99,
+        targetDowntimeMin: 52.56,
+        hint: "3 tareas Fargate en paralelo dan una disponibilidad virtualmente perfecta (12 nueves). El cuello de botella es el ALB (99.99%), por lo que el downtime total es exactamente 52.56 minutos."
+      },
+      {
+        id: 25,
+        title: "Conexión Híbrida Direct Connect Redundante Activo/Pasivo",
+        category: "nuevos",
+        difficulty: "Básico",
+        description: "Una empresa conecta su centro de datos local a AWS mediante 2 conexiones dedicadas AWS Direct Connect (99.9% c/u) configuradas en paralelo para failover. ¿Cuál es el downtime anual de la conectividad?",
+        components: [
+          { name: "2x AWS Direct Connect", sla: "99.9% c/u", val: 0.999 }
+        ],
+        diagram: [
+          { type: "parallel", label: "Direct Connect Dual", items: ["DX Enlace 1 (99.9%)", "DX Enlace 2 (99.9%)"] }
+        ],
+        formulaHeader: "A_total = 1 - (1 - 0.999)^2",
+        step1: "A_total = 1 - (0.001)^2 = 1 - 0.000001 = 0.999999 (99.9999%)",
+        step2: "Downtime = 0.000001 × 525,600 = 0.5256 min (≈ 31.5 segundos al año)",
+        targetAvailPercent: 99.9999,
+        targetDowntimeMin: 0.5256,
+        hint: "Paralelo de dos enlaces Direct Connect: 1 - (0.001)^2 = 0.999999. El downtime cae a solo medio minuto al año."
+      },
+      {
+        id: 26,
+        title: "Serverless con Doble Función Lambda en Paralelo",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "API Gateway (99.95%) distribuye a 2 funciones Lambda redundantes en paralelo (99.95% c/u) que escriben en Amazon DynamoDB Global Tables (99.999%). Calcula la disponibilidad y downtime anual.",
+        components: [
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "2x Lambda en Paralelo", sla: "99.999975%", val: 0.99999975 },
+          { name: "DynamoDB Global", sla: "99.999%", val: 0.99999 }
+        ],
+        diagram: [
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "2x Lambda Paralelo", items: ["Lambda A (99.95%)", "Lambda B (99.95%)"] },
+          { type: "arrow" },
+          { type: "node", label: "DynamoDB Global (99.999%)" }
+        ],
+        formulaHeader: "A_total = A_API × (1 - (1 - A_Lambda)^2) × A_DDB_Global",
+        step1: "Lambda_paralelo = 1 - (0.0005)^2 = 0.99999975. Total = 0.9995 × 0.99999975 × 0.99999 = 0.99948976 (99.949%)",
+        step2: "Downtime = (1 - 0.99948976) × 525,600 = 268.18 min (≈ 4.47 horas al año)",
+        targetAvailPercent: 99.949,
+        targetDowntimeMin: 268.2,
+        hint: "Calcula el bloque paralelo de las dos Lambdas: 1 - (0.0005)^2 = 0.99999975. Multiplica por API Gateway (0.9995) y DynamoDB Global (0.99999)."
+      },
+      {
+        id: 27,
+        title: "Clúster Amazon Aurora Multi-AZ con Réplica de Lectura",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "Application Load Balancer (99.99%) en serie con EC2 Multi-AZ (99.99%), conectado a un clúster de Amazon Aurora MySQL Multi-AZ (SLA oficial 99.99%). Calcula el tiempo caído al año.",
+        components: [
+          { name: "ALB", sla: "99.99%", val: 0.9999 },
+          { name: "EC2 Multi-AZ", sla: "99.99%", val: 0.9999 },
+          { name: "Aurora Multi-AZ", sla: "99.99%", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "node", label: "ALB (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "EC2 Multi-AZ (99.99%)" },
+          { type: "arrow" },
+          { type: "node", label: "Aurora Multi-AZ (99.99%)" }
+        ],
+        formulaHeader: "A_total = (0.9999)^3",
+        step1: "A_total = 0.9999 × 0.9999 × 0.9999 = 0.99970003 (99.97%)",
+        step2: "Downtime = (1 - 0.99970003) × 525,600 = 157.66 min (≈ 2.63 horas al año)",
+        targetAvailPercent: 99.97,
+        targetDowntimeMin: 157.7,
+        hint: "Los 3 componentes en serie tienen SLA del 99.99% (0.9999). Eleva 0.9999 al cubo."
+      },
+      {
+        id: 28,
+        title: "Autenticación Cognito + Microservicio Serverless",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "El usuario se autentica en Amazon Cognito User Pools (99.9%), accede mediante Route 53 (100%), consulta API Gateway (99.95%) y ejecuta AWS Lambda (99.95%). Todo en serie obligatoria.",
+        components: [
+          { name: "Amazon Cognito", sla: "99.9%", val: 0.999 },
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "API Gateway", sla: "99.95%", val: 0.9995 },
+          { name: "AWS Lambda", sla: "99.95%", val: 0.9995 }
+        ],
+        diagram: [
+          { type: "node", label: "Cognito (99.9%)" },
+          { type: "arrow" },
+          { type: "node", label: "Route 53 (100%)" },
+          { type: "arrow" },
+          { type: "node", label: "API Gateway (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda (99.95%)" }
+        ],
+        formulaHeader: "A_total = A_Cognito × 1.0 × A_API × A_Lambda",
+        step1: "A_total = 0.999 × 1.0 × 0.9995 × 0.9995 = 0.99800125 (99.80%)",
+        step2: "Downtime = (1 - 0.99800125) × 525,600 = 1,050.54 min (≈ 17.51 horas)",
+        targetAvailPercent: 99.80,
+        targetDowntimeMin: 1050.5,
+        hint: "Cognito tiene 99.9% (0.999). Multiplica: 0.999 × 1.0 × 0.9995 × 0.9995."
+      },
+      {
+        id: 29,
+        title: "Pipeline de Analítica en Streaming (Kinesis + OpenSearch)",
+        category: "nuevos",
+        difficulty: "Intermedio",
+        description: "Datos ingresan a Amazon Kinesis Data Streams (99.9%), se transforman con AWS Lambda (99.95%) y se indexan en Amazon OpenSearch Service Multi-AZ (99.99%). Todo en serie.",
+        components: [
+          { name: "Kinesis Streams", sla: "99.9%", val: 0.999 },
+          { name: "AWS Lambda", sla: "99.95%", val: 0.9995 },
+          { name: "OpenSearch Multi-AZ", sla: "99.99%", val: 0.9999 }
+        ],
+        diagram: [
+          { type: "node", label: "Kinesis (99.9%)" },
+          { type: "arrow" },
+          { type: "node", label: "Lambda (99.95%)" },
+          { type: "arrow" },
+          { type: "node", label: "OpenSearch Multi-AZ (99.99%)" }
+        ],
+        formulaHeader: "A_total = 0.999 × 0.9995 × 0.9999",
+        step1: "A_total = 0.999 × 0.9995 × 0.9999 = 0.99840065 (99.84%)",
+        step2: "Downtime = (1 - 0.99840065) × 525,600 = 840.62 min (≈ 14.01 horas al año)",
+        targetAvailPercent: 99.84,
+        targetDowntimeMin: 840.6,
+        hint: "Flujo en serie: Kinesis (0.999) × Lambda (0.9995) × OpenSearch Multi-AZ (0.9999)."
+      },
+      {
+        id: 30,
+        title: "Arquitectura Multi-Región Activo-Activo Total",
+        category: "nuevos",
+        difficulty: "Avanzado",
+        description: "Route 53 (100%) balancea tráfico entre 2 Regiones completas e independientes en paralelo. Cada región tiene [ALB (99.99%) * EC2 Multi-AZ (99.99%)]. Ambas regiones sincronizan datos contra DynamoDB Global Tables (99.999%). ¿Cuál es el downtime anual de esta infraestructura de misión crítica?",
+        components: [
+          { name: "Route 53", sla: "100%", val: 1.0 },
+          { name: "Región A [ALB * EC2 Multi]", sla: "99.980001%", val: 0.99980001 },
+          { name: "Región B [ALB * EC2 Multi]", sla: "99.980001%", val: 0.99980001 },
+          { name: "DynamoDB Global Tables", sla: "99.999%", val: 0.99999 }
+        ],
+        diagram: [
+          { type: "node", label: "Route 53 (100%)" },
+          { type: "arrow" },
+          { type: "parallel", label: "Multi-Región Activo-Activo", items: ["Región us-east-1 (ALB + EC2)", "Región us-west-2 (ALB + EC2)"] },
+          { type: "arrow" },
+          { type: "node", label: "DynamoDB Global (99.999%)" }
+        ],
+        formulaHeader: "A_total = 1.0 × (1 - (1 - A_region)^2) × A_DDB_Global",
+        step1: "A_region = 0.9999 × 0.9999 = 0.99980001. Paralelo Regiones = 1 - (0.00019999)^2 = 0.99999996. Total = 1.0 × 0.99999996 × 0.99999 = 0.99998996 (99.999%)",
+        step2: "Downtime = (1 - 0.99998996) × 525,600 = 0.00001004 × 525,600 = 5.28 minutos al año",
+        targetAvailPercent: 99.999,
+        targetDowntimeMin: 5.28,
+        hint: "Primero calcula cada región en serie: 0.9999 × 0.9999 = 0.99980001. Luego pon las dos regiones en paralelo: 1 - (1 - 0.99980001)^2. Finalmente multiplica por Route 53 (1.0) y DynamoDB Global (0.99999)."
+      }
+    ];
+
+    let currentExIndex = 0;
+    let filteredExercises = [...EXERCISES];
+
+    // INICIALIZACIÓN AL CARGAR LA PÁGINA
+    window.addEventListener('DOMContentLoaded', () => {
+      populateExerciseSelect();
+      loadExercise(1);
+      calculateExpress(99.99);
+    });
+
+    // POBLAR EL SELECTOR DE EJERCICIOS
+    function populateExerciseSelect() {
+      const select = document.getElementById('exercise-select');
+      select.innerHTML = '';
+      filteredExercises.forEach(ex => {
+        const opt = document.createElement('option');
+        opt.value = ex.id;
+        opt.textContent = `${ex.id}. ${ex.title}`;
+        select.appendChild(opt);
+      });
+    }
+
+    // FILTRAR EJERCICIOS POR CATEGORÍA
+    function filterExercises(category) {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-orange-500', 'text-white');
+        btn.classList.add('bg-[var(--sidebar)]', 'text-[var(--muted-foreground)]');
+      });
+      event.target.classList.add('active', 'bg-orange-500', 'text-white');
+      event.target.classList.remove('bg-[var(--sidebar)]', 'text-[var(--muted-foreground)]');
+
+      if (category === 'all') {
+        filteredExercises = [...EXERCISES];
+      } else if (category === 'nuevos') {
+        filteredExercises = EXERCISES.filter(ex => ex.id >= 21);
+      } else {
+        filteredExercises = EXERCISES.filter(ex => ex.category === category);
+      }
+
+      populateExerciseSelect();
+      if (filteredExercises.length > 0) {
+        loadExercise(filteredExercises[0].id);
+      }
+    }
+
+    // CARGAR UN EJERCICIO ESPECÍFICO
+    function loadExercise(id) {
+      id = parseInt(id, 10);
+      const ex = EXERCISES.find(e => e.id === id);
+      if (!ex) return;
+
+      currentExIndex = EXERCISES.findIndex(e => e.id === id);
+      document.getElementById('exercise-select').value = id;
+      document.getElementById('exercise-counter').textContent = `Ejercicio ${ex.id} de 30`;
+
+      // Cargar Enunciado y Datos
+      document.getElementById('ex-badge-id').textContent = `#${ex.id}`;
+      document.getElementById('ex-badge-type').textContent = ex.category.toUpperCase();
+      document.getElementById('ex-difficulty').textContent = `Dificultad: ${ex.difficulty}`;
+      document.getElementById('ex-title').textContent = ex.title;
+      document.getElementById('ex-description').textContent = ex.description;
+      document.getElementById('ex-pattern-formula-tag').textContent = ex.formulaHeader;
+
+      // Renderizar Diagrama Visual
+      renderDiagram(ex.diagram);
+
+      // Renderizar Componentes y SLAs
+      renderComponentsTable(ex.components);
+
+      // Limpiar Formulario y Feedback
+      document.getElementById('input-avail').value = '';
+      document.getElementById('input-downtime').value = '';
+      document.getElementById('result-feedback').className = 'hidden';
+      document.getElementById('hint-box').className = 'hidden';
+      document.getElementById('hint-text').textContent = ex.hint;
+      document.getElementById('solution-box').className = 'hidden';
+      document.getElementById('btn-show-solution').textContent = '🔍 Ver Procedimiento Detallado Paso a Paso';
+
+      // Preparar Datos de Solución
+      document.getElementById('sol-formula-header').textContent = ex.formulaHeader;
+      document.getElementById('sol-step1').textContent = ex.step1;
+      document.getElementById('sol-step2').textContent = ex.step2;
+      document.getElementById('sol-direct-formula').textContent = getDirectFormula(ex);
+
+      const hrs = (ex.targetDowntimeMin / 60).toFixed(2);
+      document.getElementById('sol-hours').textContent = `${hrs} horas`;
+      document.getElementById('sol-friendly').textContent = formatMinutesFriendly(ex.targetDowntimeMin);
+    }
+
+    // RETORNAR FÓRMULA DIRECTA PARA CADA EJERCICIO
+    function getDirectFormula(ex) {
+      const directMap = {
+        1: "(1 - (0.9995 * 0.9995 * 0.9999)) * 525600",
+        2: "(1 - (1 - (0.005 * 0.005))) * 525600",
+        3: "(1 - (0.9999 * (1 - (0.005 * 0.005)) * 0.995)) * 525600",
+        4: "(1 - (1.0 * 0.999 * 0.999)) * 525600",
+        5: "(1 - (0.9999 * 0.995 * 0.995)) * 525600",
+        6: "(1 - (0.9999 * 0.9999 * 0.9995)) * 525600",
+        7: "(1 - (1.0 * 0.9995 * 0.9995 * 0.99999)) * 525600",
+        8: "(1 - (1 - (0.005 * 0.005 * 0.005))) * 525600",
+        9: "(1 - (1 - (0.005 * 0.005))) * 525600",
+        10: "(1 - (0.9999 * (1 - (0.005^3)) * 0.9995)) * 525600",
+        11: "(1 - (1 - (0.001 * 0.001))) * 525600",
+        12: "(1 - ((0.9995^4) * 0.9999)) * 525600",
+        13: "(1 - (1 - (0.0001 * 0.0001))) * 525600",
+        14: "(1 - ((0.999^2) * (0.9995^2))) * 525600",
+        15: "(1 - (1.0 * 0.9999 * (1 - (0.0001 * 0.0001)) * 0.9995)) * 525600",
+        16: "(1 - (0.9995 * (1 - (0.005 * 0.005)))) * 525600",
+        17: "(1 - (0.999 * 0.9999 * 0.9999)) * 525600",
+        18: "(1 - (1.0 * (1 - (0.0001 * 0.0001)))) * 525600",
+        19: "(1 - (1 - (0.0001 * 0.0001))) * 525600",
+        20: "(1 - (1.0 * 0.999 * 0.9999 * (1 - (0.005 * 0.005)) * 0.9995)) * 525600",
+        21: "(1 - (0.9995 * 0.999 * 0.9995)) * 525600",
+        22: "(1 - ((0.9999^3) * 0.9995)) * 525600",
+        23: "(1 - (0.999 * (1 - (0.001 * 0.001)))) * 525600",
+        24: "(1 - (0.9999 * (1 - (0.0001^3)))) * 525600",
+        25: "(1 - (1 - (0.001 * 0.001))) * 525600",
+        26: "(1 - (0.9995 * (1 - (0.0005 * 0.0005)) * 0.99999)) * 525600",
+        27: "(1 - (0.9999^3)) * 525600",
+        28: "(1 - (0.999 * 1.0 * 0.9995 * 0.9995)) * 525600",
+        29: "(1 - (0.999 * 0.9995 * 0.9999)) * 525600",
+        30: "(1 - (1.0 * (1 - (0.00019999^2)) * 0.99999)) * 525600"
+      };
+      return directMap[ex.id] || `(1 - A) * 525600`;
+    }
+
+    // COPIAR FÓRMULA DIRECTA AL PORTAPAPELES
+    function copyDirectFormula() {
+      const code = document.getElementById('sol-direct-formula').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = event.target;
+        const oldText = btn.textContent;
+        btn.textContent = '✅ ¡Copiado!';
+        setTimeout(() => { btn.textContent = oldText; }, 1500);
+      });
+    }
+
+    // RENDERIZAR DIAGRAMA DE FLUJO INTERACTIVO
+    function renderDiagram(items) {
+      const container = document.getElementById('architecture-diagram');
+      container.innerHTML = '';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'flex items-center gap-2 flex-nowrap py-2';
+
+      items.forEach(item => {
+        if (item.type === 'node') {
+          const node = document.createElement('div');
+          node.className = 'bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-semibold text-[var(--foreground)] shadow-sm shrink-0 flex items-center gap-1.5';
+          node.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-400"></span> ${item.label}`;
+          wrap.appendChild(node);
+        } else if (item.type === 'arrow') {
+          const arrow = document.createElement('div');
+          arrow.className = 'text-[var(--muted-foreground)] font-bold text-sm shrink-0 px-1';
+          arrow.textContent = '➔';
+          wrap.appendChild(arrow);
+        } else if (item.type === 'parallel') {
+          const pBox = document.createElement('div');
+          pBox.className = 'bg-orange-500/10 border border-orange-500/30 rounded-lg p-2.5 shrink-0';
+          pBox.innerHTML = `
+            <div class="text-[10px] uppercase font-bold text-orange-400 mb-1.5 flex items-center gap-1">
+              <span>⚡</span> ${item.label}
+            </div>
+            <div class="flex flex-col gap-1">
+              ${item.items.map(sub => `<div class="bg-[var(--card)] px-2 py-1 rounded text-[11px] font-mono text-[var(--foreground)] border border-[var(--border)]">${sub}</div>`).join('')}
+            </div>
+          `;
+          wrap.appendChild(pBox);
+        }
+      });
+
+      container.appendChild(wrap);
+    }
+
+    // RENDERIZAR TABLA DE COMPONENTES
+    function renderComponentsTable(components) {
+      const container = document.getElementById('ex-components-table');
+      container.innerHTML = '';
+      components.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'bg-[var(--sidebar)] border border-[var(--border)] p-2 rounded-lg flex items-center justify-between';
+        card.innerHTML = `
+          <span class="text-[var(--muted-foreground)] truncate mr-2">${c.name}</span>
+          <span class="font-mono font-bold text-orange-400">${c.sla}</span>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // NAVEGACIÓN ANTERIOR / SIGUIENTE
+    function prevExercise() {
+      if (currentExIndex > 0) {
+        loadExercise(EXERCISES[currentExIndex - 1].id);
+      } else {
+        loadExercise(EXERCISES[EXERCISES.length - 1].id);
+      }
+    }
+
+    function nextExercise() {
+      if (currentExIndex < EXERCISES.length - 1) {
+        loadExercise(EXERCISES[currentExIndex + 1].id);
+      } else {
+        loadExercise(EXERCISES[0].id);
+      }
+    }
+
+    // VALIDACIÓN DE RESPUESTAS DEL USUARIO
+    function checkAnswer() {
+      const ex = EXERCISES[currentExIndex];
+      const userAvailRaw = parseFloat(document.getElementById('input-avail').value);
+      const userDt = parseFloat(document.getElementById('input-downtime').value);
+
+      if (isNaN(userAvailRaw) || isNaN(userDt)) return;
+
+      // Normalizar porcentaje: si ingresó decimal (ej 0.9989), convertir a 99.89
+      let userAvail = userAvailRaw;
+      if (userAvail <= 1.0) {
+        userAvail = userAvail * 100;
+      }
+
+      // Tolerancia: permitir diferencia leve por redondeos decimales (±0.05% o ±4 minutos)
+      const availDiff = Math.abs(userAvail - ex.targetAvailPercent);
+      const dtDiff = Math.abs(userDt - ex.targetDowntimeMin);
+
+      const isAvailCorrect = availDiff < 0.05 || Math.abs(userAvail - (ex.targetAvailPercent)) <= 0.01;
+      const isDtCorrect = dtDiff <= 4.0 || (dtDiff / ex.targetDowntimeMin) < 0.02;
+
+      const feedback = document.getElementById('result-feedback');
+      feedback.className = 'rounded-xl p-4 text-xs fade-in block';
+
+      if (isAvailCorrect && isDtCorrect) {
+        feedback.className += ' bg-emerald-500/10 border border-emerald-500/30 text-emerald-300';
+        feedback.innerHTML = `
+          <div class="flex items-center gap-2 font-bold text-emerald-400 text-sm mb-1">
+            <span>🎉 ¡Excelente! Respuesta Correcta</span>
+          </div>
+          <p class="leading-relaxed">
+            Has calculado con precisión la disponibilidad (<strong>${ex.targetAvailPercent}%</strong>) 
+            y el tiempo caído al año (<strong>${ex.targetDowntimeMin} min</strong> / ≈ ${(ex.targetDowntimeMin / 60).toFixed(2)} horas).
+          </p>
+        `;
+      } else {
+        feedback.className += ' bg-rose-500/10 border border-rose-500/30 text-rose-300';
+        feedback.innerHTML = `
+          <div class="flex items-center gap-2 font-bold text-rose-400 text-sm mb-1">
+            <span>⚠️ Aún no coincide del todo</span>
+          </div>
+          <p class="leading-relaxed">
+            ${!isAvailCorrect ? `Tu disponibilidad calculada (${userAvail.toFixed(4)}%) difiere del valor esperado (≈ ${ex.targetAvailPercent}%). ` : 'La disponibilidad es correcta. '}
+            ${!isDtCorrect ? `El downtime ingresado (${userDt} min) difiere del valor esperado (≈ ${ex.targetDowntimeMin} min).` : 'El downtime es correcto.'}
+          </p>
+          <p class="mt-2 text-[11px] text-[var(--muted-foreground)]">
+            Presiona el botón <strong>"💡 Pista"</strong> o despliega el <strong>"Procedimiento Detallado"</strong> para revisar la fórmula paso a paso.
+          </p>
+        `;
+      }
+    }
+
+    // ALTERNAR PISTA Y SOLUCIÓN
+    function toggleHint() {
+      const box = document.getElementById('hint-box');
+      box.classList.toggle('hidden');
+    }
+
+    function toggleSolution() {
+      const box = document.getElementById('solution-box');
+      const btn = document.getElementById('btn-show-solution');
+      if (box.classList.contains('hidden')) {
+        box.classList.remove('hidden');
+        btn.textContent = '🔼 Ocultar Procedimiento Detallado';
+      } else {
+        box.classList.add('hidden');
+        btn.textContent = '🔍 Ver Procedimiento Detallado Paso a Paso';
+      }
+    }
+
+    // ==========================================
+    // TAB 2: CALCULADORA EXPRESS
+    // ==========================================
+    function setExpressPreset(slaVal, label) {
+      document.getElementById('express-input-sla').value = slaVal;
+      document.getElementById('express-slider').value = slaVal;
+      document.getElementById('express-service-label').textContent = label;
+      calculateExpress(slaVal);
+    }
+
+    function calculateExpress(slaVal) {
+      slaVal = parseFloat(slaVal);
+      if (isNaN(slaVal) || slaVal <= 0 || slaVal > 100) return;
+
+      const availDecimal = slaVal / 100;
+      const unavail = 1 - availDecimal;
+
+      const yearMin = unavail * MINUTES_PER_YEAR;
+      const yearHr = yearMin / 60;
+      const monthMin = yearMin / 12;
+      const monthHr = monthMin / 60;
+      const weekMin = yearMin / 52.1429;
+      const weekSec = weekMin * 60;
+      const dayMin = yearMin / 365;
+      const daySec = dayMin * 60;
+
+      document.getElementById('res-year-min').textContent = yearMin.toFixed(2);
+      document.getElementById('res-year-hr').textContent = yearHr.toFixed(3);
+      document.getElementById('res-year-friendly').textContent = formatMinutesFriendly(yearMin);
+
+      document.getElementById('res-month-min').textContent = monthMin.toFixed(2);
+      document.getElementById('res-month-hr').textContent = monthHr.toFixed(3);
+      document.getElementById('res-month-friendly').textContent = formatMinutesFriendly(monthMin);
+
+      document.getElementById('res-week-min').textContent = weekMin.toFixed(2);
+      document.getElementById('res-week-sec').textContent = weekSec.toFixed(1);
+
+      document.getElementById('res-day-sec').textContent = daySec.toFixed(2);
+      document.getElementById('res-day-min').textContent = dayMin.toFixed(3);
+
+      document.getElementById('express-math-breakdown').innerHTML = `
+        <strong>Cálculo:</strong> Downtime Anual = (1 - ${availDecimal.toFixed(6)}) × 525,600 = 
+        <strong>${unavail.toFixed(7)}</strong> × 525,600 = 
+        <span class="text-orange-400 font-bold">${yearMin.toFixed(2)} minutos</span> 
+        (o <span class="text-orange-400 font-bold">${yearHr.toFixed(3)} horas</span> al año).
+      `;
+    }
+
+    // ==========================================
+    // TAB 3: CONSTRUCTOR LIBRE DE ARQUITECTURAS
+    // ==========================================
+    let builderComponents = [];
+
+    function addBuilderComponent() {
+      const select = document.getElementById('builder-service-select');
+      const [slaVal, name] = select.value.split('|');
+      builderComponents.push({ name, sla: parseFloat(slaVal) });
+      renderBuilder();
+    }
+
+    function removeBuilderComponent(index) {
+      builderComponents.splice(index, 1);
+      renderBuilder();
+    }
+
+    function resetBuilder() {
+      builderComponents = [];
+      renderBuilder();
+    }
+
+    function renderBuilder() {
+      const list = document.getElementById('builder-components-list');
+      const connType = document.getElementById('builder-connection-type').value;
+      document.getElementById('builder-mode-label').textContent = connType === 'serie' ? 'Modo Serie (Multiplicación directa)' : 'Modo Paralelo (Redundancia activa)';
+
+      list.innerHTML = '';
+      if (builderComponents.length === 0) {
+        list.innerHTML = `<span class="text-xs text-[var(--muted-foreground)] italic">No has agregado componentes aún. Selecciona un servicio arriba y haz clic en '+ Agregar Componente'.</span>`;
+        updateBuilderResults(1.0);
+        return;
+      }
+
+      builderComponents.forEach((c, idx) => {
+        const item = document.createElement('div');
+        item.className = 'bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs flex items-center gap-2 shadow-sm';
+        item.innerHTML = `
+          <span class="font-semibold text-[var(--foreground)]">${c.name}</span>
+          <span class="text-orange-400 font-mono text-[11px]">(${(c.sla * 100).toFixed(3)}%)</span>
+          <button onclick="removeBuilderComponent(${idx})" class="text-rose-400 hover:text-rose-300 ml-1 font-bold text-sm">×</button>
+        `;
+        list.appendChild(item);
+      });
+
+      // Calcular Disponibilidad Compuesta
+      let composite = 1.0;
+      if (connType === 'serie') {
+        composite = builderComponents.reduce((acc, curr) => acc * curr.sla, 1.0);
+      } else {
+        // Paralelo: 1 - product(1 - A_i)
+        const unavailProduct = builderComponents.reduce((acc, curr) => acc * (1 - curr.sla), 1.0);
+        composite = 1.0 - unavailProduct;
+      }
+
+      updateBuilderResults(composite);
+    }
+
+    function updateBuilderResults(avail) {
+      const pct = (avail * 100).toFixed(6);
+      const dtMin = (1 - avail) * MINUTES_PER_YEAR;
+      const dtHr = dtMin / 60;
+
+      document.getElementById('builder-res-avail').textContent = `${pct}%`;
+      document.getElementById('builder-res-decimal').textContent = `A = ${avail.toFixed(8)}`;
+      document.getElementById('builder-res-min').textContent = `${dtMin.toFixed(2)} min`;
+      document.getElementById('builder-res-hr').textContent = `≈ ${dtHr.toFixed(3)} horas`;
+      document.getElementById('builder-res-friendly').textContent = formatMinutesFriendly(dtMin);
+    }
+
+    // Escuchar cambios en el selector de tipo de conexión
+    document.getElementById('builder-connection-type').addEventListener('change', renderBuilder);
+
+    // ==========================================
+    // CAMBIO DE TABS
+    // ==========================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        btn.classList.add('bg-[var(--card)]', 'text-[var(--muted-foreground)]');
+      });
+
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      activeBtn.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+      activeBtn.classList.remove('bg-[var(--card)]', 'text-[var(--muted-foreground)]');
+    }
+
+    // FORMATEAR MINUTOS A FORMATO AMIGABLE (DÍAS, HORAS, MIN, SEG)
+    function formatMinutesFriendly(totalMinutes) {
+      if (totalMinutes <= 0.00001) return "0 s al año";
+
+      const totalSec = Math.round(totalMinutes * 60);
+      const days = Math.floor(totalSec / 86400);
+      const remSecAfterDays = totalSec % 86400;
+      const hours = Math.floor(remSecAfterDays / 3600);
+      const remSecAfterHours = remSecAfterDays % 3600;
+      const mins = Math.floor(remSecAfterHours / 60);
+      const secs = remSecAfterHours % 60;
+
+      const parts = [];
+      if (days > 0) parts.push(`${days} d`);
+      if (hours > 0 || days > 0) parts.push(`${hours} h`);
+      if (mins > 0 || hours > 0 || days > 0) parts.push(`${mins} min`);
+      if (secs > 0 || parts.length === 0) parts.push(`${secs} s`);
+
+      return parts.join(' ');
+    }
+  </script>
+</body>
+</html>

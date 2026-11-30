@@ -1,0 +1,30 @@
+﻿===============================================================
+ GUÍA PARA USAR EL SIMULADOR Y LA GUÍA EN TU TELÉFONO (MÓVIL)
+===============================================================
+
+1. ¿QUÉ CONTIENE ESTA CARPETA?
+---------------------------------------------------------------
+- 'simulador_downtime_aws.html' : La aplicación web interactiva completa (los 30 ejercicios, validador en tiempo real, calculadora express y fórmulas directas). Funciona de forma 100% nativa en cualquier teléfono (Android o iPhone).
+- 'guia_practica_downtime_aws.md' : El documento de lectura y estudio detallado con diagramas, tablas de SLAs y fórmulas paso a paso.
+
+2. CÓMO PASARLO A TU TELÉFONO EN 1 MINUTO:
+---------------------------------------------------------------
+OPCIÓN A (La más rápida - WhatsApp / Telegram):
+1. Abre WhatsApp Web o Telegram Web en tu computadora.
+2. Envíate a tu propio chat (o a 'Mensajes guardados') el archivo 'simulador_downtime_aws.html' o el archivo comprimido 'Guia_Downtime_AWS.zip'.
+3. En tu teléfono, abre el archivo descargado. ¡Listo! Se abrirá en Chrome, Safari o tu navegador predeterminado y podrás interactuar con él exactamente igual que en la PC.
+
+OPCIÓN B (Google Drive / OneDrive / iCloud):
+1. Sube el archivo 'simulador_downtime_aws.html' a tu nube.
+2. En tu celular, abre Google Drive o iCloud y toca el archivo para abrirlo con el navegador.
+
+OPCIÓN C (Cable USB):
+1. Conecta tu teléfono a la computadora.
+2. Copia la carpeta 'Guia_Downtime_AWS' a la carpeta 'Descargas' (Download) de tu teléfono.
+3. Abre el explorador de archivos de tu celular y toca 'simulador_downtime_aws.html'.
+
+3. VENTAJAS:
+---------------------------------------------------------------
+- No requiere instalar ninguna app adicional.
+- Es 100% interactivo: puedes seleccionar ejercicios, validar tus respuestas, calcular downtime y copiar las fórmulas de una sola línea directamente desde la pantalla táctil de tu móvil.
+===============================================================

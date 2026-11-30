@@ -1,39 +1,82 @@
-# EcoRAEE Cloud - Repositorio Oficial
-Plataforma Cloud de Gestión, Trazabilidad y Optimización de RAEE (Residuos de Aparatos Eléctricos y Electrónicos) bajo Modelo de Economía Circular en Quito, Ecuador.
+# EcoRAEE Cloud — Plataforma de Gestión y Trazabilidad de Residuos Electrónicos
+
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
+[![AWS Cloud](https://img.shields.io/badge/AWS-EC2%20%7C%20RDS%20%7C%20S3-FF9900.svg)](https://aws.amazon.com/)
+[![PM2 Process Manager](https://img.shields.io/badge/PM2-Daemon%20Active-2B037A.svg)](https://pm2.keymetrics.io/)
+[![Tests Pass](https://img.shields.io/badge/Tests-16%2F16%20Pass%20(100%25)-brightgreen.svg)]()
+[![UIDE Official Branding](https://img.shields.io/badge/UIDE-Vino%20Tinto%20%26%20Oro-920049.svg)](https://www.uide.edu.ec/)
+
+Plataforma Cloud para la gestión, trazabilidad inmutable y optimización matemática de residuos de aparatos eléctricos y electrónicos (RAEE) en un ecosistema de economía circular para el Distrito Metropolitano de Quito, Ecuador.
 
 ---
 
-## 👥 Equipo de Trabajo (UIDE / ASU)
-* **Daniel Pazmiño**
-* **Matias Herrera**
-* **Ihair Llamuca**
-
-**Docente:** Ing. María del Carmen Salazar Torres  
-**Semestre:** Quinto Semestre – Período Académico 2026  
-**Carrera:** Ingeniería en Tecnologías de la Información / Sistemas  
-
----
-
-## 📁 Estructura del Repositorio
-
-* **`00_INSTRUCCIONES_Y_PLAN_DE_TRABAJO/`**: Plan de trabajo colaborativo para 3 integrantes (`PLAN_TRABAJO_3_INTEGRANTES_ECORAEE.md`) y retroalimentación docente del 19 de octubre.
-* **`01_ENTREGA_FASE2_SQL_SERVER/`**: Scripts T-SQL oficiales (`01_DDL.sql`, `02_DML.sql`, `03_pruebas.sql`, `04_consultas.sql`), diccionario de datos y documento de entrega formal (`DOCUMENTO_ENTREGA_FASE2_BDD.docx`).
-* **`02_MODELO_CONCEPTUAL_Y_EER_APROBADO/`**: Diagrama Entidad-Relación extendido (EER) corregido y aprobado.
-* **`03_MATEMATICA_Y_OPTIMIZACION_RED_LOGISTICA/`**: Formalización matemática del problema de flujo en redes y script ejecutable del algoritmo de Edmonds-Karp (`edmonds_karp.py`).
-* **`04_ARQUITECTURA_CLOUD_AWS/`**: Blueprint de arquitectura en la nube para cuenta personal económica, plantilla CloudFormation (`02_cloudformation_ecoraee.yaml`) y reporte de despliegue y gestión con PM2 en EC2 (`03_REPORTE_DESPLIEGUE_PROCESOS_BACKEND_EC2.md`).
-* **`05_PROTOTIPO_SOFTWARE_ECORAEE/`**:
-  * `backend/`: API REST modular desarrollada en FastAPI con autenticación JWT, registro de dispositivos QR y endpoint de optimización de red.
-  * `frontend/`: Aplicación web SPA con panel de control, escáner, línea de tiempo y visualización del grafo de transporte.
+## 👥 Equipo de Trabajo e Institución
+* **Universidad:** Universidad Internacional del Ecuador (UIDE) / Arizona State University (ASU)
+* **Carrera:** Ingeniería en Sistemas de Información
+* **Nivel:** Quinto Semestre — Período Académico 2026
+* **Integrantes del Equipo:**
+  * Daniel Pazmiño
+  * Matias Herrera
+  * Ihair Llamuca
+* **Docente Titular / Tutora:** Ing. María del Carmen Salazar Torres
+* **Docente Arquitectura Empresarial:** Ing. Iván Galo Reyes Chacón
 
 ---
 
-* **`06_ARQUITECTURA_EMPRESARIAL_TO-BE/`**:
-  * Documento oficial de entrega: `Grupo_Pazmino_Herrera_Llamuca_AEI02_EcoRAEE_TO-BE.docx` (AEI-02 para Ing. Iván Galo Reyes Chacón).
-  * `diagramas_fuentes_y_renders/`: Diagramas editables BPMN 2.0 XML, Mermaid (.mmd) y renders en alta resolución (.png) para las 6 vistas arquitectónicas (D1 a D6: Capacidades, Procesos, Información, Aplicaciones, Tecnología y Vista Integrada).
+## 🏛️ Articulación Curricular de las 5 Asignaturas
 
-## 🚀 Puesta en Marcha Rápida (Base de Datos)
-1. Abrir **SQL Server Management Studio (SSMS)** o **Azure Data Studio**.
-2. Ejecutar `01_ENTREGA_FASE2_SQL_SERVER/01_DDL.sql` para crear la base de datos `BD_ECORAEE_CLOUD` y las 30 tablas con sus restricciones.
-3. Ejecutar `01_ENTREGA_FASE2_SQL_SERVER/02_DML.sql` para poblar los 32 dispositivos y los 4 ciclos completos de economía circular.
-4. Ejecutar `01_ENTREGA_FASE2_SQL_SERVER/03_pruebas.sql` para verificar el rechazo de las 5 violaciones de integridad relacional.
-5. Ejecutar `01_ENTREGA_FASE2_SQL_SERVER/04_consultas.sql` para visualizar los reportes analíticos avanzados.
+| Asignatura | Aporte Principal al Proyecto EcoRAEE | Entregables y Ubicación |
+| :--- | :--- | :--- |
+| **Arquitectura Empresarial** | Modelo AS-IS, TO-BE, vistas TOGAF, BPMN de procesos y hoja de ruta. | [`docs/arquitectura_empresarial/`](docs/arquitectura_empresarial/) |
+| **Sistemas de Gestión de Bases de Datos** | Modelo EER, 30 tablas, DDL/DML, transacciones ACID y soporte dual PostgreSQL RDS / SQLite. | [`database/`](database/) |
+| **Estructuras Matemáticas Discretas** | Formalización lógica de reglas y algoritmo Edmonds-Karp para flujo máximo en la red. | [`math/`](math/) |
+| **Arquitectura en la Nube (AWS)** | Arquitectura de costo cero ($0/mes), VPC, EC2 Ubuntu, S3 evidencias y PM2. | [`infrastructure/`](infrastructure/) |
+| **Innovación en la Sociedad** | Análisis ético, inclusión de recicladores de base, sanitización de datos y pitch en inglés. | [`innovation/`](innovation/) |
+
+---
+
+## 📁 Estructura del Repositorio (Estándar Internacional)
+
+```text
+├── .github/workflows/ci.yml       # Integración continua automatizada (CI)
+├── docs/                          # Memoria técnica, AS-IS/TO-BE, TOGAF y ADRs
+├── frontend/                      # SPA Vanilla con identidad UIDE y evidencias S3
+├── backend/                       # API REST FastAPI modular y suite de pruebas
+├── database/                      # Scripts SQL Server, PostgreSQL RDS y diagramas EER
+├── math/                          # Algoritmo de flujo Edmonds-Karp y datasets JSON
+├── infrastructure/                # Plantillas CloudFormation, blueprint AWS y reportes EC2
+├── innovation/                    # Evaluación ética, social y pitch en inglés
+├── evidence/                      # Reportes de pruebas automatizadas y logs de producción
+├── DOCUMENTACION_GENERAL_ECORAEE_MASTER.md # Memoria técnica integral y bitácora de correcciones
+├── README.md                      # Presentación general del proyecto
+└── CONTRIBUTING.md                # Directrices de desarrollo y pruebas
+```
+
+---
+
+## 🚀 Inicio Rápido (Desarrollo Local)
+
+### 1. Backend API (FastAPI)
+```bash
+cd backend
+python -m venv venv
+# Activar entorno (Windows: .\venv\Scripts\activate | Linux: source venv/bin/activate)
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+* **Swagger UI / Documentación:** [http://localhost:8000/docs](http://localhost:8000/docs)
+* **Frontend SPA montado:** [http://localhost:8000/app](http://localhost:8000/app)
+
+### 2. Ejecución de Pruebas Automatizadas
+```bash
+cd backend
+python tests/test_api_plan.py
+```
+*(Verifica los 16 casos de prueba del plan de mejora API REST con 100% de éxito).*
+
+---
+
+## 📖 Documentación Completa
+Para consultar el detalle exhaustivo de todas las correcciones técnicas realizadas, decisiones arquitectónicas (ADRs), modelado matemático y matrices de casos de prueba, consulte el documento:
+👉 **[DOCUMENTACION_GENERAL_ECORAEE_MASTER.md](DOCUMENTACION_GENERAL_ECORAEE_MASTER.md)**
