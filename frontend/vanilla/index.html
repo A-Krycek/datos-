@@ -519,7 +519,7 @@
                                 <div class="evidence-header flex-between">
                                     <div>
                                         <h4 style="margin: 0; font-size: 0.95rem;">Evidencias Digitales en Amazon S3</h4>
-                                        <span class="text-muted font-12">Bucket AWS: <code>ecoraee-evidencias-uide-2026</code></span>
+                            <span class="text-muted font-12">Bucket AWS: <code>configurado por entorno</code></span>
                                     </div>
                                     <button type="button" class="btn btn-primary btn-sm" id="btnUploadEvidenceTrigger">
                                         Subir Foto a S3
@@ -959,11 +959,6 @@
                     <div class="subcard mt-3">
                         <span class="font-12 text-muted d-block mb-2"><strong>Perfiles institucionales disponibles para evaluación:</strong></span>
                         <div class="d-flex flex-wrap gap-8" style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            <button type="button" class="btn btn-outline btn-sm font-12" onclick="quickFillLogin('carlos.operador', 'password123')">Carlos (Operador)</button>
-                            <button type="button" class="btn btn-outline btn-sm font-12" onclick="quickFillLogin('maria.tecnico', 'password123')">María (Técnico)</button>
-                            <button type="button" class="btn btn-outline btn-sm font-12" onclick="quickFillLogin('diego.logistica', 'password123')">Diego (Logística)</button>
-                            <button type="button" class="btn btn-outline btn-sm font-12" onclick="quickFillLogin('ana.auditora', 'password123')">Ana (Auditora)</button>
-                            <button type="button" class="btn btn-outline btn-sm font-12" onclick="quickFillLogin('admin_sys', 'admin123')">Administrador</button>
                         </div>
                     </div>
                 </div>
@@ -1059,7 +1054,7 @@
                     <div class="form-group">
                         <label for="createDevicePhoto">Fotografía / Evidencia de Recepción (Obligatorio para Amazon S3) *</label>
                         <input type="file" id="createDevicePhoto" accept="image/*" required class="form-control">
-                        <small class="text-muted">Se subirá de forma obligatoria al bucket S3 <code>ecoraee-evidencias-uide-2026</code> con firma inmutable.</small>
+                        <small class="text-muted">Se subirá de forma obligatoria al bucket S3 configurado por entorno con firma inmutable.</small>
                     </div>
 
                     <div class="form-row">
@@ -1345,6 +1340,7 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <!-- Script Principal de la SPA -->
-    <script src="app.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

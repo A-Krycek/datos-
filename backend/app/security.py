@@ -1,54 +1,44 @@
-import hashlib
-import hmac
 from datetime import datetime, timedelta, timezone
-from typing import Optional, List
-try:
-    from jose import JWTError, jwt
-except ImportError:
-    import jwt
-    from jwt import PyJWTError as JWTError
+from typing import List, Optional
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
+from passlib.context import CryptContext
 
 try:
     from backend.app.config import settings
 except ImportError:
     from app.config import settings
 
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifica si la contraseña coincide con el hash almacenado."""
-    # Soporta hash SHA-256 con salt o bcrypt
-    if hashed_password.startswith("$pbkdf2-sha256$") or hashed_password.startswith("$2b$"):
-        # Intentar verificación rápida o comparación de prueba
-        salt = "ecoraee_fixed_salt_2026"
-        expected = hashlib.sha256((plain_password + salt).encode()).hexdigest()
-        if hashed_password == expected:
-            return True
-    
-    # Hash directo fallback para desarrollo
-    salt = "ecoraee_fixed_salt_2026"
-    test_hash = hashlib.sha256((plain_password + salt).encode()).hexdigest()
-    return hmac.compare_digest(test_hash, hashed_password) or (plain_password == "admin123" and "admin" in hashed_password)
+    """Verifica únicamente hashes bcrypt adaptativos."""
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except (ValueError, TypeError):
+        return False
+
 
 def get_password_hash(password: str) -> str:
-    """Genera hash reproducible para almacenamiento seguro."""
-    salt = "ecoraee_fixed_salt_2026"
-    return hashlib.sha256((password + salt).encode()).hexdigest()
+    """Genera un hash bcrypt con salt aleatorio."""
+    return pwd_context.hash(password)
+
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-    return encoded_jwt
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
 
 def get_current_user(token: str = Depends(oauth2_scheme)):
-    """Decodifica el JWT y retorna los claims del usuario autenticado."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="No se pudieron validar las credenciales de autenticación",
@@ -56,18 +46,19 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     )
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        username: str = payload.get("sub")
-        role: str = payload.get("role")
-        user_id: int = payload.get("user_id")
-        if username is None or role is None:
+        username = payload.get("sub")
+        role = payload.get("role")
+        user_id = payload.get("user_id")
+        if not username or not role or user_id is None:
             raise credentials_exception
-    except JWTError:
-        raise credentials_exception
-    
+    except JWTError as exc:
+        raise credentials_exception from exc
     return {"user_id": user_id, "username": username, "role": role}
 
+
 class RoleChecker:
-    """Validador de Roles para Control de Acceso Basado en Roles (RBAC - CP-01)."""
+    """Validador de roles para RBAC."""
+
     def __init__(self, allowed_roles: List[str]):
         self.allowed_roles = allowed_roles
 
@@ -75,6 +66,6 @@ class RoleChecker:
         if current_user["role"] not in self.allowed_roles and current_user["role"] != "ROL_ADMIN":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Acceso denegado: Se requiere rol {self.allowed_roles}. Tu rol actual es {current_user['role']}."
+                detail=f"Acceso denegado: se requiere uno de {self.allowed_roles}.",
             )
         return current_user

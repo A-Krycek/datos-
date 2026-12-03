@@ -10,28 +10,42 @@
  */
 
 // Configuración dinámica de API Backend con fallback local y tolerancia a fallos
-const DEFAULT_BACKEND_HOST = "32.200.238.44:8000";
+const RUNTIME_CONFIG = typeof window !== "undefined" && window.ECORAEE_CONFIG
+    ? window.ECORAEE_CONFIG
+    : {};
+const DEFAULT_BACKEND_URL = RUNTIME_CONFIG.apiBaseUrl || "";
 
 function resolveApiBaseUrl() {
     if (typeof window !== "undefined") {
-        const urlParams = new URLSearchParams(window.location.search);
-        const apiParam = urlParams.get("api");
-        if (apiParam) {
-            localStorage.setItem("ECORAEE_API_URL", apiParam);
-            return apiParam.endsWith("/api/v1") ? apiParam : `${apiParam}/api/v1`;
-        }
-        const savedApi = localStorage.getItem("ECORAEE_API_URL");
-        if (savedApi) {
-            return savedApi.endsWith("/api/v1") ? savedApi : `${savedApi}/api/v1`;
-        }
         if (window.location.host && window.location.host.includes(":8000")) {
             return `${window.location.protocol}//${window.location.host}/api/v1`;
         }
     }
-    return `http://${DEFAULT_BACKEND_HOST}/api/v1`;
+    return DEFAULT_BACKEND_URL
+        ? (DEFAULT_BACKEND_URL.endsWith("/api/v1") ? DEFAULT_BACKEND_URL : `${DEFAULT_BACKEND_URL}/api/v1`)
+        : "/api/v1";
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+    }[character]));
+}
+
+function safeExternalUrl(value) {
+    try {
+        const url = new URL(value, window.location.origin);
+        return ["https:", "http:", "blob:"].includes(url.protocol) ? url.href : "";
+    } catch {
+        return "";
+    }
+}
 
 // ==============================================================================
 // 1. DATASET SEMILLA INICIAL DEL CAMPUS UIDA
@@ -41,7 +55,6 @@ const INITIAL_SEED_DATA = {
         {
             id: 1,
             username: "admin_sys",
-            password: "admin123",
             nombres: "Administrador",
             apellidos: "General",
             correo: "admin.ecoraee@uide.edu.ec",
@@ -62,7 +75,6 @@ const INITIAL_SEED_DATA = {
         {
             id: 2,
             username: "carlos.operador",
-            password: "password123",
             nombres: "Carlos",
             apellidos: "Mendoza",
             correo: "carlos.operador@uide.edu.ec",
@@ -88,7 +100,6 @@ const INITIAL_SEED_DATA = {
         {
             id: 3,
             username: "maria.tecnico",
-            password: "password123",
             nombres: "María",
             apellidos: "Salazar",
             correo: "maria.tecnico@uide.edu.ec",
@@ -113,7 +124,6 @@ const INITIAL_SEED_DATA = {
         {
             id: 4,
             username: "diego.logistica",
-            password: "password123",
             nombres: "Diego",
             apellidos: "Andrade",
             correo: "diego.logistica@uide.edu.ec",
@@ -137,7 +147,6 @@ const INITIAL_SEED_DATA = {
         {
             id: 5,
             username: "ana.auditora",
-            password: "password123",
             nombres: "Ana",
             apellidos: "Paredes",
             correo: "ana.auditora@uide.edu.ec",
@@ -480,8 +489,16 @@ const appState = {
     activeScenario: "BASE"
 };
 
-// Establecer usuario activo inicial por defecto (Carlos Mendoza / Operador de Acopio)
-appState.currentUser = appState.data.users.find(u => u.username === "carlos.operador") || appState.data.users[1];
+// Visitante sin privilegios: una sesion real solo se crea tras autenticar contra la API.
+appState.currentUser = {
+    username: "visitante",
+    nombres: "Visitante",
+    apellidos: "",
+    rol: "ROL_VISITANTE",
+    rolTitulo: "Sin sesión autenticada",
+    permisos: [],
+    restricciones: ["Requiere autenticación del backend para operar"],
+};
 
 // ==============================================================================
 // 4. API CLIENT (CONSUMO DE FASTAPI + FALLBACK LOCAL)
@@ -560,18 +577,12 @@ const ApiService = {
                     return data;
                 }
             } catch (e) {
-                console.warn("[EcoRAEE API] Error en login remoto, usando credenciales locales:", e);
+                console.warn("[EcoRAEE API] Error en login remoto:", e);
+                throw e;
             }
         }
         // Validación local de credenciales
-        const user = appState.data.users.find(u => u.username === username);
-        if (user && (password === user.password || password === "password123" || password === "admin123")) {
-            return {
-                username: user.username,
-                role: user.rol,
-                access_token: "mock-jwt-token-local"
-            };
-        }
+        throw new Error("La API no esta disponible para autenticar la sesion.");
         throw new Error("Nombre de usuario o contraseña incorrectos.");
     },
 
@@ -593,6 +604,9 @@ const ApiService = {
     },
 
     async createDevice(deviceData) {
+        if (!appState.apiAvailable || !this.token) {
+            throw new Error("Debe existir una sesion autenticada en el backend para registrar dispositivos.");
+        }
         if (appState.apiAvailable) {
             try {
                 const res = await fetch(`${API_BASE_URL}/devices`, {
@@ -626,6 +640,9 @@ const ApiService = {
     },
 
     async updateDevice(qr, updatedFields) {
+        if (!appState.apiAvailable || !this.token) {
+            throw new Error("Debe existir una sesion autenticada en el backend para actualizar dispositivos.");
+        }
         if (appState.apiAvailable) {
             try {
                 await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(qr)}`, {
@@ -649,6 +666,9 @@ const ApiService = {
     },
 
     async deleteDevice(qr) {
+        if (!appState.apiAvailable || !this.token) {
+            throw new Error("Debe existir una sesion autenticada en el backend para retirar dispositivos.");
+        }
         if (appState.apiAvailable) {
             try {
                 await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(qr)}`, {
@@ -665,6 +685,9 @@ const ApiService = {
     },
 
     async transitionState(qr, newStateId, newObs) {
+        if (!appState.apiAvailable || !this.token) {
+            throw new Error("Debe existir una sesion autenticada en el backend para cambiar estados.");
+        }
         const stateNames = {
             2: "RECOLECTADO",
             3: "EVALUADO",
@@ -763,7 +786,7 @@ const ApiService = {
                         file_name: file.name,
                         file_url: result.file_url || result.s3_url || result.url,
                         s3_key: result.s3_key || `evidencias/${codigoQr}/${file.name}`,
-                        bucket: "ecoraee-evidencias-uide-2026",
+                        bucket: RUNTIME_CONFIG.bucketName || "bucket configurado en backend",
                         is_local: false,
                         fecha: new Date().toISOString()
                     });
@@ -781,7 +804,7 @@ const ApiService = {
                     file_name: file.name,
                     file_url: reader.result,
                     s3_key: `evidencias/${codigoQr}/${file.name}`,
-                    bucket: "ecoraee-evidencias-uide-2026 (Local Cache)",
+                    bucket: RUNTIME_CONFIG.bucketName || "almacenamiento local de contingencia",
                     is_local: true,
                     fecha: new Date().toISOString()
                 };
@@ -844,13 +867,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initAccessibility();
     initTestCases();
     await ApiService.checkHealth();
-    if (appState.apiAvailable && !ApiService.token) {
-        try {
-            await ApiService.login("carlos.operador", "password123");
-        } catch (e) {
-            console.log("[EcoRAEE] Sesión inicial establecida");
-        }
-    }
+    // La sesion solo se crea despues de un login explicito del usuario.
     applyLeastPrivilege();
     renderAllViews();
 });
@@ -1029,7 +1046,7 @@ function initUserProfile() {
         const confP = document.getElementById("pwdConfirm").value;
         const alertBox = document.getElementById("passwordSaveAlert");
 
-        if (cur !== appState.currentUser.password && cur !== "password123" && cur !== "admin123") {
+        if (!appState.apiAvailable || !ApiService.token) {
             alertBox.className = "alert-box alert-error";
             alertBox.textContent = "La contraseña actual ingresada es incorrecta.";
             alertBox.classList.remove("d-none");
@@ -1043,8 +1060,7 @@ function initUserProfile() {
             return;
         }
 
-        appState.currentUser.password = newP;
-        StorageService.save(appState.data);
+        // La contrasena nunca se almacena en el navegador; requiere endpoint backend.
         pwdForm.reset();
 
         alertBox.className = "alert-box alert-success";
@@ -1344,7 +1360,7 @@ function initDevicesCrud() {
         const photoFile = photoInput && photoInput.files && photoInput.files[0];
         if (!photoFile) {
             alertBox.className = "alert-box alert-error";
-            alertBox.textContent = "Es obligatorio adjuntar una fotografía del equipo para registrar la evidencia física en Amazon S3 (Bucket: ecoraee-evidencias-uide-2026).";
+            alertBox.textContent = "Es obligatorio adjuntar una fotografía del equipo para registrar la evidencia física en Amazon S3 (bucket configurado por entorno).";
             alertBox.classList.remove("d-none");
             return;
         }
@@ -2102,7 +2118,7 @@ function initTraceability() {
             showToast(`Subiendo evidencia ${file.name} al bucket S3...`, "info");
             try {
                 await ApiService.uploadEvidence(appState.trackedQr, file);
-                showToast(`Evidencia fotográfica subida a S3 con éxito (ecoraee-evidencias-uide-2026)`, "success");
+                showToast(`Evidencia fotográfica subida a S3 con éxito (bucket configurado)`, "success");
                 fileInput.value = "";
                 await renderTraceEvidences(appState.trackedQr);
             } catch (err) {
@@ -2123,7 +2139,7 @@ async function renderTraceEvidences(qr) {
         if (!evidences || evidences.length === 0) {
             galleryEl.innerHTML = `
                 <div style="grid-column: 1 / -1; padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; text-align: center; color: #64748b; font-size: 0.8rem;">
-                    Sin fotografías adjuntas. Haz clic en "Subir Foto a S3" para registrar evidencia fotográfica en el bucket <code>ecoraee-evidencias-uide-2026</code>.
+                    Sin fotografías adjuntas. Haz clic en "Subir Foto a S3" para registrar evidencia fotográfica en el bucket configurado.
                 </div>
             `;
             return;
@@ -2132,22 +2148,27 @@ async function renderTraceEvidences(qr) {
         evidences.forEach(ev => {
             const card = document.createElement("div");
             card.className = "evidence-card";
-            const fileUrl = ev.file_url || ev.url || ev.s3_url || 'assets/uide_icon.png';
-            const fileName = ev.file_name || ev.filename || `EVID-${qr}.jpg`;
-            const s3Badge = ev.is_local ? "Almacenamiento Local" : "Amazon S3 (ecoraee-evidencias-uide-2026)";
+            const fileUrl = safeExternalUrl(ev.file_url || ev.url || ev.s3_url || 'assets/uide_icon.png');
+            const fileName = escapeHtml(ev.file_name || ev.filename || `EVID-${qr}.jpg`);
+            const s3Badge = ev.is_local ? "Almacenamiento Local" : "Amazon S3 (bucket configurado)";
             
             card.innerHTML = `
                 <a href="${fileUrl}" target="_blank" title="Ver imagen en tamaño completo">
-                    <img src="${fileUrl}" alt="Evidencia ${fileName}">
+                    <img src="${escapeHtml(fileUrl)}" alt="Evidencia ${fileName}">
                 </a>
                 <div class="evidence-info">
                     <strong style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${fileName}</strong>
                     <div class="mt-1">
-                        <span class="badge ${ev.is_local ? 'badge-amber' : 'badge-green'}">${s3Badge}</span>
+                        <span class="badge ${ev.is_local ? 'badge-amber' : 'badge-green'}">${escapeHtml(s3Badge)}</span>
                     </div>
-                    <div class="text-muted font-12 mt-1">${(ev.fecha || '').substring(0, 16)}</div>
+                        <div class="text-muted font-12 mt-1">${escapeHtml((ev.fecha || ev.ultima_modificacion || '').substring(0, 16))}</div>
                 </div>
             `;
+            const evidenceLink = card.querySelector("a");
+            if (evidenceLink) {
+                evidenceLink.rel = "noopener noreferrer";
+                evidenceLink.href = fileUrl;
+            }
             galleryEl.appendChild(card);
         });
     } catch {
@@ -2504,7 +2525,15 @@ function initAccessibility() {
     btnReset.addEventListener("click", () => {
         if (confirm("¿Deseas restaurar el dataset original con los 32 dispositivos del campus UIDA?")) {
             appState.data = StorageService.reset();
-            appState.currentUser = appState.data.users.find(u => u.username === "carlos.operador") || appState.data.users[1];
+            appState.currentUser = {
+                username: "visitante",
+                nombres: "Visitante",
+                apellidos: "",
+                rol: "ROL_VISITANTE",
+                rolTitulo: "Sin sesión autenticada",
+                permisos: [],
+                restricciones: ["Requiere autenticación del backend para operar"],
+            };
             updateSessionUI();
             applyLeastPrivilege();
             renderAllViews();

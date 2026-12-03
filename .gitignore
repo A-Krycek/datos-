@@ -54,5 +54,12 @@ npm-debug.log*
 
 # Test & coverage artifacts
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
+
+# Local databases and SQLite sidecar files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

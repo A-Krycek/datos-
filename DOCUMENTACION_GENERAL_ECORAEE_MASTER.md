@@ -112,6 +112,7 @@ ECORAEE_PROYECTO_INTEGRADOR_5TO_SEMESTRE/
 ├── .github/workflows/ci.yml       # Integración continua automatizada (CI)
 ├── docs/                          # Memoria técnica, AS-IS/TO-BE, TOGAF y ADRs
 │   ├── arquitectura_empresarial/  # Documento TO-BE (AEI-02), BPMN y asignación TOGAF
+│   ├── documentacion_por_materia/ # Guías dedicadas por asignatura con preguntas de defensa
 │   ├── memoria_tecnica/           # Plan de trabajo, retroalimentación docente, SRS
 │   └── adr/                       # Registros de decisiones arquitectónicas (ADR 001 - 005)
 ├── frontend/                      # Aplicación cliente web SPA Vanilla
@@ -138,8 +139,9 @@ ECORAEE_PROYECTO_INTEGRADOR_5TO_SEMESTRE/
 │   ├── deployment_logs/           # Logs y estado de PM2 en AWS EC2
 │   └── sample_evidences/          # Actas y certificados fotográficos de prueba
 ├── DOCUMENTACION_GENERAL_ECORAEE_MASTER.md # Esta memoria técnica integral
-├── README.md                      # Portada y presentación del repositorio
-└── CONTRIBUTING.md                # Normas de contribución y trabajo en equipo
+├── HISTORIAL_CAMBIOS_Y_ERRORES.md          # Bitácora cronológica de cambios y fallos resueltos
+├── README.md                               # Portada y presentación del repositorio
+└── CONTRIBUTING.md                         # Normas de contribución y trabajo en equipo
 ```
 
 ---
@@ -188,7 +190,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 
 # 5. Ejecutar suite de pruebas automatizadas
-python tests/test_api_plan.py
+python -m pytest backend/tests -q
 ```
 * **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
 * **Frontend Montado:** [http://localhost:8000/app](http://localhost:8000/app)
@@ -196,7 +198,7 @@ python tests/test_api_plan.py
 ### 5.2 Despliegue en Producción (AWS EC2 & PM2)
 ```bash
 # Conectarse a la instancia EC2
-ssh -i tu-llave.pem ubuntu@32.200.238.44
+ssh -i tu-llave.pem ubuntu@<HOST_PRODUCCION>
 
 # Navegar y actualizar repositorio
 cd ~/datos-
@@ -209,3 +211,13 @@ pm2 restart ecoraee
 pm2 status
 pm2 logs ecoraee
 ```
+
+## 6. Estado técnico vigente después del endurecimiento
+
+- La autenticación productiva usa bcrypt y no contiene credenciales demo ni bypass local.
+- El seed de desarrollo se ejecuta explícitamente con `python -m backend.scripts.seed_dev --password "..."`.
+- La API se valida con `python -m pytest backend/tests -q` y `python -m ruff check backend`.
+- Las evidencias se registran en la tabla MVP `evidencia`, se validan hasta 5 MB y se almacenan con claves UUID en S3.
+- El frontend obtiene la API y el bucket desde `frontend/vanilla/config.js`; no contiene IP ni nombre de bucket productivo.
+- El puerto 8000 queda interno para Uvicorn/PM2. El acceso público debe pasar por HTTPS y el reverse proxy de `infrastructure/aws_cloud/nginx_ecoraee.conf`.
+- Las referencias a IPs, rutas antiguas y artefactos eliminados en las secciones históricas se conservan solo como contexto de errores previos.

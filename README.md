@@ -40,7 +40,7 @@ Plataforma Cloud para la gestión, trazabilidad inmutable y optimización matem�
 
 ```text
 ├── .github/workflows/ci.yml       # Integración continua automatizada (CI)
-├── docs/                          # Memoria técnica, AS-IS/TO-BE, TOGAF y ADRs
+├── docs/                          # Memoria técnica, AS-IS/TO-BE, TOGAF, ADRs y guías por materia
 ├── frontend/                      # SPA Vanilla con identidad UIDE y evidencias S3
 ├── backend/                       # API REST FastAPI modular y suite de pruebas
 ├── database/                      # Scripts SQL Server, PostgreSQL RDS y diagramas EER
@@ -48,7 +48,8 @@ Plataforma Cloud para la gestión, trazabilidad inmutable y optimización matem�
 ├── infrastructure/                # Plantillas CloudFormation, blueprint AWS y reportes EC2
 ├── innovation/                    # Evaluación ética, social y pitch en inglés
 ├── evidence/                      # Reportes de pruebas automatizadas y logs de producción
-├── DOCUMENTACION_GENERAL_ECORAEE_MASTER.md # Memoria técnica integral y bitácora de correcciones
+├── DOCUMENTACION_GENERAL_ECORAEE_MASTER.md # Memoria técnica integral del proyecto
+├── HISTORIAL_CAMBIOS_Y_ERRORES.md # Bitácora cronológica de cambios y errores resueltos
 ├── README.md                      # Presentación general del proyecto
 └── CONTRIBUTING.md                # Directrices de desarrollo y pruebas
 ```
@@ -71,12 +72,13 @@ uvicorn app.main:app --reload --port 8000
 ### 2. Ejecución de Pruebas Automatizadas
 ```bash
 cd backend
-python tests/test_api_plan.py
+python -m pytest backend/tests -q
 ```
 *(Verifica los 16 casos de prueba del plan de mejora API REST con 100% de éxito).*
 
 ---
 
-## 📖 Documentación Completa
-Para consultar el detalle exhaustivo de todas las correcciones técnicas realizadas, decisiones arquitectónicas (ADRs), modelado matemático y matrices de casos de prueba, consulte el documento:
-👉 **[DOCUMENTACION_GENERAL_ECORAEE_MASTER.md](DOCUMENTACION_GENERAL_ECORAEE_MASTER.md)**
+## 📖 Documentación Completa y Defensa por Asignatura
+* **Memoria Técnica Maestra:** [`DOCUMENTACION_GENERAL_ECORAEE_MASTER.md`](DOCUMENTACION_GENERAL_ECORAEE_MASTER.md)
+* **Historial de Cambios y Errores Resueltos:** [`HISTORIAL_CAMBIOS_Y_ERRORES.md`](HISTORIAL_CAMBIOS_Y_ERRORES.md)
+* **Guías Dedicadas por Materia (Decisiones, Ejecución y Preguntas de Profesores):** [`docs/documentacion_por_materia/`](docs/documentacion_por_materia/README.md)

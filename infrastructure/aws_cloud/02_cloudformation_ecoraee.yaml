@@ -148,11 +148,6 @@ Resources:
           ToPort: 443
           CidrIp: 0.0.0.0/0
           Description: Entrada HTTPS cifrada
-        - IpProtocol: tcp
-          FromPort: 8000
-          ToPort: 8000
-          CidrIp: 0.0.0.0/0
-          Description: Puerto nativo de desarrollo FastAPI / Swagger
       Tags:
         - Key: Name
           Value: !Sub ecoraee-backend-sg-${EnvironmentName}

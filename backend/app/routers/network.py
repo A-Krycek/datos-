@@ -1,4 +1,4 @@
-from typing import Optional, Literal
+from typing import Literal
 from fastapi import APIRouter, Depends, Query
 import sqlite3
 

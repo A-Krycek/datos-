@@ -1,13 +1,28 @@
 import os
 import sqlite3
 from pathlib import Path
+from urllib.parse import unquote
+
+try:
+    from backend.app.config import settings
+except ImportError:
+    from app.config import settings
 
 # URL de la base de datos (PostgreSQL RDS o SQLite local)
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./ecoraee_dev.db")
+DATABASE_URL = settings.DATABASE_URL
 
 def is_postgres():
-    url = os.getenv("DATABASE_URL", DATABASE_URL)
+    url = os.getenv("DATABASE_URL", settings.DATABASE_URL)
     return url.startswith("postgresql://") or url.startswith("postgres://")
+
+
+def sqlite_path_from_url(db_url: str) -> Path:
+    """Resuelve SQLite desde DATABASE_URL para permitir bases temporales en tests."""
+    raw_path = unquote(db_url.removeprefix("sqlite:///"))
+    path = Path(raw_path)
+    if raw_path.startswith("./") or not path.is_absolute():
+        return Path(__file__).resolve().parent.parent / raw_path.lstrip("./")
+    return path
 
 class AdaptableCursor:
     """Cursor que adapta transparentemente consultas SQL estándar entre SQLite (?) y PostgreSQL (%s)."""
@@ -62,16 +77,18 @@ class AdaptableConnection:
 
 def get_connection():
     """Retorna una conexión activa a PostgreSQL (RDS) o SQLite nativo."""
-    db_url = os.getenv("DATABASE_URL", DATABASE_URL)
+    db_url = os.getenv("DATABASE_URL", settings.DATABASE_URL)
     if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
         import psycopg2
         from psycopg2.extras import RealDictCursor
         raw = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
         return AdaptableConnection(raw, is_pg=True)
     else:
-        db_path = Path(__file__).resolve().parent.parent / "ecoraee_dev.db"
+        db_path = sqlite_path_from_url(db_url)
+        db_path.parent.mkdir(parents=True, exist_ok=True)
         raw = sqlite3.connect(str(db_path), check_same_thread=False)
         raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA foreign_keys = ON")
         return AdaptableConnection(raw, is_pg=False)
 
 def get_db():
@@ -190,6 +207,19 @@ def init_db():
             certificado_numero VARCHAR(60) NOT NULL,
             fecha_entrega TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             observaciones TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS evidencia (
+            id_evidencia SERIAL PRIMARY KEY,
+            id_dispositivo INT NOT NULL,
+            id_usuario INT NOT NULL,
+            s3_key VARCHAR(500) NOT NULL UNIQUE,
+            nombre_archivo_original VARCHAR(255) NOT NULL,
+            formato_mime VARCHAR(60) NOT NULL,
+            peso_bytes BIGINT NOT NULL,
+            hash_sha256 VARCHAR(64),
+            fecha_subida TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT ck_evidencia_asociacion CHECK (id_dispositivo > 0)
         );
         """
         cursor.executescript(ddl)
@@ -330,6 +360,19 @@ def init_db():
             certificado_numero TEXT NOT NULL,
             fecha_entrega TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             observaciones TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS evidencia (
+            id_evidencia INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_dispositivo INTEGER NOT NULL,
+            id_usuario INTEGER NOT NULL,
+            s3_key TEXT NOT NULL UNIQUE,
+            nombre_archivo_original TEXT NOT NULL,
+            formato_mime TEXT NOT NULL,
+            peso_bytes INTEGER NOT NULL,
+            hash_sha256 TEXT,
+            fecha_subida TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            CHECK (id_dispositivo > 0)
         );
         """)
         try:

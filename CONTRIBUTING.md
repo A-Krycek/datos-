@@ -10,7 +10,7 @@ Esta guía define las pautas de trabajo colaborativo para el equipo de desarroll
 ## Ejecución de Pruebas Obligatoria
 Antes de enviar cambios a GitHub:
 ```bash
-cd backend
-python tests/test_api_plan.py
+python -m ruff check backend
+python -m pytest backend/tests -q
 ```
 Las 16 pruebas automatizadas deben pasar al 100%.
