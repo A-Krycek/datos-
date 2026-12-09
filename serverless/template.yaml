@@ -1,0 +1,281 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  EcoRAEE Cloud Parte III - Capa Serverless (AWS Lambda + API Gateway HTTP API + SQS/DLQ + SNS + DynamoDB)
+  Integrada con los microservicios de EcoRAEE Cloud en Amazon ECS Fargate.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  EvidencesBucketName:
+    Type: String
+    Description: Nombre del bucket S3 de evidencias creado por el stack principal o existente
+    Default: ecoraee-evidencias-storage-dev
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Correo opcional para suscripcion SNS de alertas criticas
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref EnvironmentName
+        AUDIT_TABLE_NAME: !Ref AuditEventsTable
+        EVIDENCES_BUCKET_NAME: !Ref EvidencesBucketName
+        ALERTS_TOPIC_ARN: !Ref EcoRAEEAlertsTopic
+
+Resources:
+  # ============================================================================
+  # 1. MENSAJERIA DESACOPLADA (SQS + DLQ + SNS) Y PERSISTENCIA NOSQL (DYNAMODB)
+  # ============================================================================
+  RAEEEventsDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ecoraee-events-dlq-${EnvironmentName}
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  RAEEEventsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ecoraee-events-queue-${EnvironmentName}
+      VisibilityTimeout: 60
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt RAEEEventsDLQ.Arn
+        maxReceiveCount: 3
+
+  EcoRAEEAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ecoraee-alerts-${EnvironmentName}
+      DisplayName: EcoRAEE Cloud Alerts
+
+  EcoRAEEAlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref EcoRAEEAlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  AuditEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ecoraee-audit-events-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: codigo_qr
+          AttributeType: S
+        - AttributeName: event_timestamp_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: codigo_qr
+          KeyType: HASH
+        - AttributeName: event_timestamp_id
+          KeyType: RANGE
+      Tags:
+        - Key: Project
+          Value: EcoRAEE-Cloud
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  # ============================================================================
+  # 2. AMAZON API GATEWAY HTTP API + LOGS EN CLOUDWATCH
+  # ============================================================================
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/apigateway/ecoraee-serverless-${EnvironmentName}
+      RetentionInDays: 14
+
+  EcoRAEEHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref EnvironmentName
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - X-Request-ID
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency"}'
+
+  # ============================================================================
+  # 3. FUNCIONES AWS LAMBDA (CON IAM DE MINIMO PRIVILEGIO)
+  # ============================================================================
+  TraceabilityAuditLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/ecoraee-traceability-audit-${EnvironmentName}
+      RetentionInDays: 14
+
+  TraceabilityAuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub ecoraee-traceability-audit-${EnvironmentName}
+      CodeUri: functions/traceability_audit/
+      Handler: handler.lambda_handler
+      Description: Consume eventos SQS de microservicios, registra auditoria en DynamoDB y expone consulta HTTP
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditEventsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt EcoRAEEAlertsTopic.TopicName
+      Events:
+        SQSEventsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt RAEEEventsQueue.Arn
+            BatchSize: 10
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+        GetAuditEventsApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref EcoRAEEHttpApi
+            Path: /api/v1/serverless/traceability-audit/{codigo_qr}
+            Method: GET
+
+  ComplianceCertificateLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/ecoraee-compliance-certificate-${EnvironmentName}
+      RetentionInDays: 14
+
+  ComplianceCertificateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub ecoraee-compliance-certificate-${EnvironmentName}
+      CodeUri: functions/compliance_certificate/
+      Handler: handler.lambda_handler
+      Description: Consolida trazabilidad DynamoDB + evidencias S3 y genera reporte de cumplimiento RAEE
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AuditEventsTable
+        - Statement:
+            - Sid: S3ReadEvidencesAndArchiveReports
+              Effect: Allow
+              Action:
+                - s3:ListBucket
+              Resource: !Sub arn:aws:s3:::${EvidencesBucketName}
+            - Sid: S3ObjectReadWriteReports
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+              Resource:
+                - !Sub arn:aws:s3:::${EvidencesBucketName}/evidencias/*
+                - !Sub arn:aws:s3:::${EvidencesBucketName}/reportes/*
+      Events:
+        GetComplianceReportApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref EcoRAEEHttpApi
+            Path: /api/v1/serverless/compliance-report/{codigo_qr}
+            Method: GET
+
+  EvidenceValidatorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/ecoraee-evidence-validator-${EnvironmentName}
+      RetentionInDays: 14
+
+  EvidenceValidatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub ecoraee-evidence-validator-${EnvironmentName}
+      CodeUri: functions/evidence_validator/
+      Handler: handler.lambda_handler
+      Description: Valida integridad SHA-256, extension y tamano de evidencias subidas a S3
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref AuditEventsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt EcoRAEEAlertsTopic.TopicName
+        - Statement:
+            - Sid: S3HeadEvidencesOnly
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:HeadObject
+              Resource: !Sub arn:aws:s3:::${EvidencesBucketName}/evidencias/*
+
+  # ============================================================================
+  # 4. MONITOREO Y ALARMAS EN AMAZON CLOUDWATCH
+  # ============================================================================
+  DLQMessagesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ecoraee-dlq-not-empty-${EnvironmentName}
+      AlarmDescription: Alerta cuando existen eventos fallidos en la Dead Letter Queue de EcoRAEE
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt RAEEEventsDLQ.QueueName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  TraceabilityLambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ecoraee-lambda-audit-errors-${EnvironmentName}
+      AlarmDescription: Detecta errores de ejecucion en TraceabilityAuditFunction
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref TraceabilityAuditFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  ServerlessApiUrl:
+    Description: URL base de Amazon API Gateway HTTP API para la capa Serverless
+    Value: !Sub https://${EcoRAEEHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}
+  RAEEEventsQueueUrl:
+    Description: URL de la cola SQS para inyectar en ECS devices-service y evidences-service
+    Value: !Ref RAEEEventsQueue
+  RAEEEventsQueueArn:
+    Description: ARN de la cola SQS de eventos RAEE
+    Value: !GetAtt RAEEEventsQueue.Arn
+  AuditEventsTableName:
+    Description: Nombre de la tabla DynamoDB de auditoria inmutable
+    Value: !Ref AuditEventsTable
+  AlertsTopicArn:
+    Description: ARN del topico SNS de alertas
+    Value: !Ref EcoRAEEAlertsTopic
+  EvidenceValidatorFunctionArn:
+    Description: ARN de EvidenceValidatorFunction para asociar notificaciones S3
+    Value: !GetAtt EvidenceValidatorFunction.Arn

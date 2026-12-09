@@ -2,5 +2,7 @@
 // sensibles en app.js; el despliegue puede reemplazar estos valores.
 window.ECORAEE_CONFIG = Object.freeze({
     apiBaseUrl: "",
+    serverlessBaseUrl: "",
     bucketName: "",
+    architectureMode: "hybrid-microservices-serverless",
 });

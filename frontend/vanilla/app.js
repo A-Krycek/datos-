@@ -14,10 +14,11 @@ const RUNTIME_CONFIG = typeof window !== "undefined" && window.ECORAEE_CONFIG
     ? window.ECORAEE_CONFIG
     : {};
 const DEFAULT_BACKEND_URL = RUNTIME_CONFIG.apiBaseUrl || "";
+const SERVERLESS_BASE_URL = (RUNTIME_CONFIG.serverlessBaseUrl || "").replace(/\/$/, "");
 
 function resolveApiBaseUrl() {
-    if (typeof window !== "undefined") {
-        if (window.location.host && window.location.host.includes(":8000")) {
+    if (typeof window !== "undefined" && window.location.host) {
+        if (window.location.host.includes(":8000") || window.location.host.includes(":8080")) {
             return `${window.location.protocol}//${window.location.host}/api/v1`;
         }
     }
@@ -846,6 +847,34 @@ const ApiService = {
             dev.evidencias.push(evidenceObj);
             StorageService.save(appState.data);
         }
+    },
+
+    async getFullDossier(codigoQr) {
+        if (!appState.apiAvailable || !this.token) {
+            return null;
+        }
+        try {
+            const res = await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(codigoQr)}/full-dossier`, {
+                headers: { "Authorization": `Bearer ${this.token}` }
+            });
+            if (res.ok) return await res.json();
+        } catch (e) {
+            console.warn("[EcoRAEE API] No se pudo obtener dossier inter-servicios:", e);
+        }
+        return null;
+    },
+
+    async getServerlessComplianceReport(codigoQr) {
+        if (!SERVERLESS_BASE_URL) {
+            return null;
+        }
+        try {
+            const res = await fetch(`${SERVERLESS_BASE_URL}/api/v1/serverless/compliance-report/${encodeURIComponent(codigoQr)}`);
+            if (res.ok) return await res.json();
+        } catch (e) {
+            console.warn("[EcoRAEE Serverless] Reporte Lambda no disponible:", e);
+        }
+        return null;
     }
 };
 
@@ -2226,8 +2255,44 @@ function trackDevice(qr) {
         timeline.appendChild(item);
     });
 
-    // Renderizar evidencias asociadas en S3
+    // Renderizar evidencias asociadas en S3 y estado inter-servicios (Microservicios + Serverless)
     renderTraceEvidences(found.codigo_qr);
+    renderHybridCloudStatus(found.codigo_qr);
+}
+
+async function renderHybridCloudStatus(qr) {
+    const summary = document.getElementById("deviceSummaryBox");
+    if (!summary) return;
+
+    const existing = document.getElementById("hybridCloudStatusBox");
+    if (existing) existing.remove();
+
+    const [dossier, serverlessReport] = await Promise.all([
+        ApiService.getFullDossier(qr),
+        ApiService.getServerlessComplianceReport(qr),
+    ]);
+
+    if (!dossier && !serverlessReport) return;
+
+    const box = document.createElement("div");
+    box.id = "hybridCloudStatusBox";
+    box.className = "subcard mt-3";
+    const statusMap = dossier && dossier.service_status
+        ? Object.entries(dossier.service_status).map(([svc, st]) => `${escapeHtml(svc)}: ${escapeHtml(st)}`).join(" | ")
+        : "Modo local";
+    const netText = dossier && dossier.red_logistica
+        ? `Flujo Base ${Number(dossier.red_logistica.flujo_maximo_base_kg || 0).toFixed(0)} kg/sem`
+        : "N/D";
+    const slsText = serverlessReport
+        ? `${escapeHtml(serverlessReport.estado_cumplimiento || "ACTIVO")} (${Number(serverlessReport.total_eventos_auditados || 0)} eventos DynamoDB)`
+        : "Endpoint Serverless no configurado";
+
+    box.innerHTML = `
+        <p class="font-12"><strong>Integración Microservicios (Dossier):</strong> ${statusMap}</p>
+        <p class="font-12"><strong>Red Logística (network-service):</strong> ${escapeHtml(netText)}</p>
+        <p class="font-12"><strong>Auditoría Serverless (Lambda + DynamoDB):</strong> ${slsText}</p>
+    `;
+    summary.appendChild(box);
 }
 
 window.trackFromAnywhere = function(qr) {
