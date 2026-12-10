@@ -28,8 +28,14 @@ jobs:
 
     - name: Lint backend with Ruff
       run: |
-        ruff check backend
+        ruff check backend microservices serverless
 
     - name: Run automated pytest suite
       run: |
-        python -m pytest backend/tests -q
+        python -m pytest -q
+
+    - name: Validate Compose and build service images
+      run: |
+        export SECRET_KEY="$(openssl rand -hex 32)" POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+        docker compose config --quiet
+        docker compose build

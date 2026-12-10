@@ -971,10 +971,10 @@
     </div>
 
     <!-- Modal 1: Registrar Nuevo Dispositivo (CRUD Create) -->
-    <div class="modal-backdrop d-none" id="modalCreateDevice">
-        <div class="modal-dialog">
+    <div class="modal-backdrop d-none" id="modalCreateDevice" role="dialog" aria-modal="true" aria-labelledby="createDeviceTitle">
+        <div class="modal-dialog modal-lg">
             <div class="modal-header">
-                <h3>Registrar Nuevo Dispositivo RAEE</h3>
+                <h3 id="createDeviceTitle">Registrar equipo RAEE</h3>
                 <button class="modal-close" onclick="closeModal('modalCreateDevice')">&times;</button>
             </div>
             <form id="deviceCreateModalForm">

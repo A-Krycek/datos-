@@ -26,7 +26,7 @@ FRONTEND_URL="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --st
     --region "${AWS_REGION}" \
     --stack-name "${SAM_STACK}" \
     --capabilities CAPABILITY_IAM \
-    --parameter-overrides "EnvironmentName=${ENVIRONMENT_NAME} EvidencesBucketName=${EVIDENCES_BUCKET}"
+    --parameter-overrides "EnvironmentName=${ENVIRONMENT_NAME} EvidencesBucketName=${EVIDENCES_BUCKET} FrontendOrigin=${FRONTEND_URL}"
 )
 
 QUEUE_URL="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${SAM_STACK}" --query "Stacks[0].Outputs[?OutputKey=='RAEEEventsQueueUrl'].OutputValue" --output text)"
@@ -54,14 +54,14 @@ FRONTEND_BUCKET="ecoraee-frontend-spa-${ENVIRONMENT_NAME}-${ACCOUNT_ID}"
 
 cat > frontend/vanilla/config.js <<EOF
 window.ECORAEE_CONFIG = Object.freeze({
-    apiBaseUrl: "${ALB_URL}",
+    apiBaseUrl: "${FRONTEND_URL}",
     serverlessBaseUrl: "${SERVERLESS_API}",
     bucketName: "${EVIDENCES_BUCKET}",
     architectureMode: "hybrid-microservices-serverless"
 });
 EOF
 
-aws s3 sync "frontend/vanilla" "s3://${FRONTEND_BUCKET}/" --delete --region "${AWS_REGION}"
+aws s3 sync "frontend/vanilla" "s3://${FRONTEND_BUCKET}/" --region "${AWS_REGION}"
 
 echo "Despliegue completado:"
 echo "  Frontend URL:   ${FRONTEND_URL}"

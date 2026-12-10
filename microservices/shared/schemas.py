@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class HealthResponse(BaseModel):
@@ -32,8 +32,17 @@ class UserResponse(BaseModel):
     activo: bool
 
 
-class DispositivoCreate(BaseModel):
-    codigo_qr: str = Field(..., json_schema_extra={"example": "QR-UIDA-PC-999"})
+class DeviceInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
+    @field_validator("numero_serie", check_fields=False)
+    @classmethod
+    def normalize_serial(cls, value):
+        return value.upper() if value else None
+
+
+class DispositivoCreate(DeviceInput):
+    codigo_qr: str = Field(..., min_length=1, max_length=50, json_schema_extra={"example": "QR-UIDA-PC-999"})
     numero_serie: Optional[str] = Field(None, json_schema_extra={"example": "SN-DELL-9921"})
     id_modelo: int = Field(..., json_schema_extra={"example": 1})
     id_lote: Optional[int] = Field(None, json_schema_extra={"example": 1})
@@ -43,7 +52,7 @@ class DispositivoCreate(BaseModel):
     id_centro_inicial: int = Field(..., json_schema_extra={"example": 1})
 
 
-class DispositivoUpdate(BaseModel):
+class DispositivoUpdate(DeviceInput):
     numero_serie: Optional[str] = None
     id_modelo: Optional[int] = None
     id_condicion: Optional[int] = None

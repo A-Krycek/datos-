@@ -1,6 +1,15 @@
 import os
-from pydantic import model_validator
+from urllib.parse import quote
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def database_url_default() -> str:
+    if os.getenv("PGHOST"):
+        user = quote(os.environ["PGUSER"], safe="")
+        password = quote(os.environ["PGPASSWORD"], safe="")
+        return f"postgresql://{user}:{password}@{os.environ['PGHOST']}:5432/ecoraee_db?sslmode=require"
+    return "sqlite:///./ecoraee_dev.db"
 
 
 class ServiceSettings(BaseSettings):
@@ -14,8 +23,8 @@ class ServiceSettings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    DATABASE_URL: str = "sqlite:///./ecoraee_dev.db"
-    SECRET_KEY: str = "dev-only-change-me-before-production"
+    DATABASE_URL: str = Field(default_factory=database_url_default)
+    SECRET_KEY: str = Field(min_length=32)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
 

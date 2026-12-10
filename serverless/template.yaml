@@ -5,6 +5,10 @@ Description: >
   Integrada con los microservicios de EcoRAEE Cloud en Amazon ECS Fargate.
 
 Parameters:
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:8080
+    Description: Origen exacto del frontend, sin barra final; usar HTTPS en AWS.
   EnvironmentName:
     Type: String
     Default: dev
@@ -30,6 +34,7 @@ Globals:
     Environment:
       Variables:
         ENVIRONMENT: !Ref EnvironmentName
+        CORS_ALLOW_ORIGIN: !Ref FrontendOrigin
         AUDIT_TABLE_NAME: !Ref AuditEventsTable
         EVIDENCES_BUCKET_NAME: !Ref EvidencesBucketName
         ALERTS_TOPIC_ARN: !Ref EcoRAEEAlertsTopic
@@ -108,7 +113,7 @@ Resources:
       StageName: !Ref EnvironmentName
       CorsConfiguration:
         AllowOrigins:
-          - "*"
+          - !Ref FrontendOrigin
         AllowMethods:
           - GET
           - OPTIONS

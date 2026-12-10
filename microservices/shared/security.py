@@ -17,7 +17,8 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def _get_secret_key() -> str:
-    return os.getenv("SECRET_KEY", "dev-only-change-me-before-production")
+    from microservices.shared.config import load_settings
+    return load_settings().SECRET_KEY
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

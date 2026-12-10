@@ -29,7 +29,7 @@ $FrontendUrl = (aws cloudformation describe-stacks --region $AwsRegion --stack-n
 # 2. Desplegar capa Serverless con AWS SAM
 Push-Location "serverless"
 sam build
-$SamParams = "EnvironmentName=$EnvironmentName EvidencesBucketName=$EvidencesBucket"
+$SamParams = "EnvironmentName=$EnvironmentName EvidencesBucketName=$EvidencesBucket FrontendOrigin=$FrontendUrl"
 if ($AlertEmail) { $SamParams = "$SamParams AlertEmail=$AlertEmail" }
 sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --region $AwsRegion --stack-name $SamStackName --capabilities CAPABILITY_IAM --parameter-overrides $SamParams
 Pop-Location
@@ -64,14 +64,14 @@ $FrontendBucket = "ecoraee-frontend-spa-$EnvironmentName-$AccountId"
 # 5. Generar config.js de produccion y subir frontend SPA a S3
 $ConfigContent = @"
 window.ECORAEE_CONFIG = Object.freeze({
-    apiBaseUrl: "$AlbUrl",
+    apiBaseUrl: "$FrontendUrl",
     serverlessBaseUrl: "$ServerlessApi",
     bucketName: "$EvidencesBucket",
     architectureMode: "hybrid-microservices-serverless"
 });
 "@
 Set-Content -Path "frontend/vanilla/config.js" -Value $ConfigContent -Encoding UTF8
-aws s3 sync "frontend/vanilla" "s3://$FrontendBucket/" --delete --region $AwsRegion
+aws s3 sync "frontend/vanilla" "s3://$FrontendBucket/" --region $AwsRegion
 
 Write-Host "=== DESPLIEGUE COMPLETADO ===" -ForegroundColor Green
 Write-Host "Frontend URL: $FrontendUrl"

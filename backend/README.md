@@ -14,13 +14,13 @@ API REST FastAPI para gestión, trazabilidad y optimización de RAEE.
 ## Desarrollo local
 
 ```bash
-cd backend
+# Desde la raíz del repositorio
 python -m venv .venv
 .\.venv\Scripts\activate       # Windows
-pip install -r requirements.txt
-copy .env.example .env          # ajustar valores locales
+pip install -r backend/requirements.txt
+copy backend\.env.example .env  # completar SECRET_KEY antes de arrancar
 python -m backend.scripts.seed_dev --password "CAMBIAR_EN_CADA_ENTORNO"
-python -m uvicorn backend.app.main:app --reload --port 8000
+fastapi run backend/app/main.py --host 127.0.0.1 --port 8000
 ```
 
 La API queda disponible en `/docs` y `/health`. El seed de usuarios está prohibido cuando `ENVIRONMENT=production`.
