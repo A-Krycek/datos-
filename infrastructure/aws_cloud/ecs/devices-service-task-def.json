@@ -1,0 +1,35 @@
+{
+  "family": "ecoraee-devices-service-dev",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/EcoRAEE-ECS-ExecutionRole-dev",
+  "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/EcoRAEE-DevicesTaskRole-dev",
+  "containerDefinitions": [
+    {
+      "name": "devices-service",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/ecoraee-devices-service-dev:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8002, "protocol": "tcp" }],
+      "environment": [
+        { "name": "SERVICE_NAME", "value": "devices-service" },
+        { "name": "ENVIRONMENT", "value": "production" },
+        { "name": "EVIDENCES_SERVICE_URL", "value": "http://evidences-service.ecoraee.local:8003" },
+        { "name": "NETWORK_SERVICE_URL", "value": "http://network-service.ecoraee.local:8004" },
+        { "name": "SQS_QUEUE_URL", "value": "https://sqs.us-east-1.amazonaws.com/<AWS_ACCOUNT_ID>/ecoraee-events-queue-dev" }
+      ],
+      "secrets": [
+        { "name": "SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:ecoraee/dev/jwt-secret:secret_key::" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/ecoraee/dev/devices-service",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

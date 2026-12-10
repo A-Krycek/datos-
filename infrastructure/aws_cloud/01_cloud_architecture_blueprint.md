@@ -101,3 +101,14 @@ flowchart LR
 * **Bucket:** `ecoraee-evidencias-storage`
 * **Bloqueo Público Total:** `BlockPublicAcls = true`, `BlockPublicPolicy = true`, `IgnorePublicAcls = true`, `RestrictPublicBuckets = true`.
 * **Mecanismo de Descarga Segura:** Ninguna imagen se sirve con URL pública abierta. El backend genera **Presigned URLs** temporales con expiración de 15 minutos solo para usuarios autenticados con los roles correspondientes (`RN-07`).
+
+---
+
+## 4. Evolución a Parte III — Arquitectura Híbrida (Microservicios ECS Fargate + Serverless)
+
+La evolución arquitectónica final de la **Parte III** (separación en 4 microservicios contenerizados sobre Amazon ECR + ECS Fargate + ALB, junto con la capa Serverless en AWS Lambda + API Gateway + SQS/DLQ + SNS + DynamoDB) se encuentra documentada e implementada en:
+
+* **Arquitectura Final y Guía Lucidchart:** [`docs/arquitectura_cloud_parte3/01_ARQUITECTURA_FINAL_HIBRIDA_AWS.md`](../../docs/arquitectura_cloud_parte3/01_ARQUITECTURA_FINAL_HIBRIDA_AWS.md)
+* **Infraestructura CloudFormation ECS/ECR/IAM/CloudWatch:** [`infrastructure/aws_cloud/04_cloudformation_microservices_ecs.yaml`](04_cloudformation_microservices_ecs.yaml)
+* **Plantilla Serverless AWS SAM:** [`serverless/template.yaml`](../../serverless/template.yaml)
+* **Guía de Despliegue y Guion de Video:** [`docs/arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md`](../../docs/arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md)
