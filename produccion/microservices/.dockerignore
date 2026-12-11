@@ -1,0 +1,13 @@
+**/.git
+**/.env*
+**/.venv
+**/venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/*.db*
+**/.aws-sam
+**/.pytest_cache
+**/local_evidences
+**/*.pem
+**/*.key

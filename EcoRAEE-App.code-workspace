@@ -1,0 +1,27 @@
+{
+  "folders": [
+    {
+      "name": "EcoRAEE · Aplicación",
+      "path": "produccion"
+    }
+  ],
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "EcoRAEE · Iniciar cuatro microservicios",
+        "type": "process",
+        "command": "docker",
+        "args": [
+          "compose",
+          "up",
+          "--build"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

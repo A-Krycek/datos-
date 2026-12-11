@@ -1,0 +1,20 @@
+gantt
+    title D1 · Hoja de Ruta de Transformación EcoRAEE Cloud (6 Meses)
+    dateFormat YYYY-MM-DD
+    axisFormat Mes %m
+
+    section Fase 1 · Preparación
+    INI-06 Infraestructura AWS VPC/RDS/S3/IAM y Nginx HTTPS :ini06, 2027-01-04, 4w
+    INI-01 Formalización BPMN, RBAC y matriz de datos        :ini01, 2027-01-11, 4w
+    Hito 1 · Entorno Cloud Seguro y Gobierno ARB Activo     :milestone, m1, after ini06 ini01, 0d
+
+    section Fase 2 · Implementación
+    INI-02 Unificación esquema BD e historial inmutable     :ini02, after m1, 4w
+    INI-04 Módulos API REST (transferencias/bodega) y SPA   :ini04, after ini02, 5w
+    INI-03 Evidencias S3 hash-SHA256 y KPIs reales en BD    :ini03, after ini02, 4w
+    Hito 2 · MVP End-to-End Validado en CI (Pytest/Ruff)    :milestone, m2, after ini04 ini03, 0d
+
+    section Fase 3 · Consolidación
+    INI-05 Motor Edmonds-Karp conectado a BD (arista_red)   :ini05, after m2, 4w
+    Observabilidad CloudWatch, corte Excel y auditoría ARB  :cons, after ini05, 4w
+    Hito 3 · Operación Institucional Autónoma y Sostenible  :milestone, m3, after cons, 0d

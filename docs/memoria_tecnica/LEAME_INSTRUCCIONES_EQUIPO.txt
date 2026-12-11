@@ -41,9 +41,9 @@ ESTRUCTURA DE CARPETAS:
    * edmonds_karp.py -> Script ejecutable en Python del algoritmo.
 
 04_ARQUITECTURA_CLOUD_AWS/
-   * 01_cloud_architecture_blueprint.md -> Diseño cloud para cuenta personal AWS
+   * infrastructure/aws_cloud/01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md -> Diseño cloud para cuenta personal AWS
      (motor económico, S3 para fotos, Lambda y ECS).
-   * 02_cloudformation_ecoraee.yaml -> Plantilla de infraestructura como código.
+   * infrastructure/aws_cloud/02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml -> Plantilla de infraestructura como código.
 
 05_PROTOTIPO_SOFTWARE_ECORAEE/
    * backend/ -> API REST modular en FastAPI con JWT y endpoint de flujo máximo.

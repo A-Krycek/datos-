@@ -1,0 +1,22 @@
+# ==============================================================================
+# ECORAEE CLOUD - BACKEND REQUIREMENTS
+# API REST FastAPI + SQLite Nativo + AWS S3 Boto3 + JWT Auth
+# ==============================================================================
+
+fastapi[standard]>=0.115.0,<0.116.0
+httpx>=0.27.0,<0.29.0
+# Motor ASGI administrado por FastAPI CLI.
+pydantic>=2.6.0,<3.0.0
+pydantic-settings>=2.2.0,<3.0.0
+psycopg2-binary>=2.9.9
+psycopg[binary]>=3.1.18
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.1,<5.0.0
+python-multipart>=0.0.9
+boto3>=1.34.0
+python-dotenv>=1.0.1
+
+# Development and CI
+pytest>=8.0.0,<9.0.0
+ruff>=0.8.0,<1.0.0

@@ -23,13 +23,22 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r backend/requirements.txt
+        pip install -r versiones_academicas/parte_ii/backend/requirements.txt
         pip install httpx pytest
 
     - name: Lint backend with Ruff
       run: |
-        ruff check backend
+        ruff check versiones_academicas/parte_ii/backend produccion tests
 
     - name: Run automated pytest suite
       run: |
-        python -m pytest backend/tests -q
+        python -m pytest -q
+
+    - name: Validate Compose and build service images
+      run: |
+        export SECRET_KEY="$(openssl rand -hex 32)" POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+        cd produccion
+        docker compose config --quiet
+        docker compose up -d --build --wait
+        for svc in auth devices evidences network; do curl -fsS "http://localhost:8080/api/v1/$svc/health"; done
+        curl -fsS http://localhost:8080/app/ > /dev/null
