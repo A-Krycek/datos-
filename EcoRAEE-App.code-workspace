@@ -1,0 +1,43 @@
+{
+  "folders": [{ "name": "EcoRAEE · Aplicación", "path": "." }],
+  "settings": {
+    "files.exclude": {
+      "docs": true,
+      "evidence": true,
+      "database": true,
+      "innovation": true,
+      "math": true,
+      "*.md": true,
+      "**/*.db": true,
+      "**/__pycache__": true,
+      "**/.pytest_cache": true,
+      "**/.ruff_cache": true,
+      "**/.venv": true,
+      "**/venv": true,
+      "**/local_evidences": true,
+      "**/*.code-workspace": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "EcoRAEE · Iniciar aplicación local",
+        "type": "process",
+        "command": "${workspaceFolder}/.venv/bin/fastapi",
+        "windows": { "command": "${workspaceFolder}/.venv/Scripts/fastapi.exe" },
+        "args": ["run", "backend/app/main.py", "--host", "127.0.0.1", "--port", "8000"],
+        "options": { "cwd": "${workspaceFolder}" },
+        "problemMatcher": []
+      },
+      {
+        "label": "EcoRAEE · Iniciar cuatro microservicios",
+        "type": "process",
+        "command": "docker",
+        "args": ["compose", "up", "--build"],
+        "options": { "cwd": "${workspaceFolder}" },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

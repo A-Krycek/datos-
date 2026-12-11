@@ -1,5 +1,7 @@
 # EcoRAEE Cloud — Plataforma de Gestión y Trazabilidad de Residuos Electrónicos
 
+Para trabajar en VS Code, abre [EcoRAEE-App.code-workspace](EcoRAEE-App.code-workspace). La [guía inicial](00_EMPIEZA_AQUI_ECORAEE.md) explica cómo preparar Python o Docker. Con el entorno listo, selecciona **Terminal → Ejecutar tarea** y elige la aplicación local (puerto 8000) o los cuatro microservicios (puerto 8080). En ambos casos la interfaz se abre en la ruta `/app/`.
+
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
 [![AWS Cloud](https://img.shields.io/badge/AWS-EC2%20%7C%20RDS%20%7C%20S3-FF9900.svg)](https://aws.amazon.com/)

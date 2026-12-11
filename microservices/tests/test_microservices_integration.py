@@ -205,6 +205,11 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
     assert good.status_code == 200
     assert good.json()["status"] == "success"
     assert len(good.json()["hash_sha256"]) == 64
+    file_url = good.json()["file_url"]
+    assert micro_clients["evidences"].get(file_url).status_code == 401
+    downloaded = micro_clients["evidences"].get(file_url, headers=headers)
+    assert downloaded.status_code == 200
+    assert downloaded.content == b"\x89PNG\r\n\x1a\nfake-png-bytes"
 
     # Configurar URLs inter-servicios y enrutar httpx.AsyncClient hacia los TestClient reales
     monkeypatch.setenv("EVIDENCES_SERVICE_URL", "http://evidences-service.local")

@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
     AWS_REGION: str = "us-east-1"
     S3_BUCKET_NAME: str = ""
+    LOCAL_STORAGE_DIR: str = "./local_evidences"
     CORS_ORIGINS: str = "http://localhost:8000,http://127.0.0.1:8000"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=True)

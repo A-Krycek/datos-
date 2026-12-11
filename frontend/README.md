@@ -9,6 +9,6 @@ Interfaz web ligera tipo Single Page Application (SPA) desarrollada con HTML5, C
 * **Detección de Contenido Mixto:** Aviso preventivo cuando el frontend se sirve en HTTPS y la API en HTTP.
 * **Optimización de Red:** Visualización del flujo máximo y corte mínimo (algoritmo Edmonds-Karp).
 
-## Despliegue en Amazon S3
-1. Subir los archivos `index.html`, `styles.css`, `app.js` y el directorio `assets/` al bucket S3 configurado como sitio web estático.
-2. Acceder mediante el endpoint HTTP de S3 Website para mantener compatibilidad con la API en EC2.
+## Despliegue en Amazon S3 o Local
+1. Para pruebas locales integradas, el backend monta automáticamente el frontend en `http://localhost:8000/app` (ver [`01_COMO_LEVANTAR_PROYECTO_EN_LOCAL_PASO_A_PASO.md`](../docs/guias_ejecucion_e_infraestructura/01_COMO_LEVANTAR_PROYECTO_EN_LOCAL_PASO_A_PASO.md)).
+2. Para despliegue en AWS S3 / CloudFront HTTPS, configura `frontend/vanilla/config.js` y sigue [`02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md`](../docs/guias_ejecucion_e_infraestructura/02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md).
