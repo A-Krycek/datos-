@@ -258,6 +258,7 @@ Resources:
     Properties:
       DBInstanceIdentifier: !Sub ecoraee-db-${EnvironmentName}
       Engine: postgres
+      EnableIAMDatabaseAuthentication: true
       EngineVersion: '16.3'
       DBInstanceClass: db.t3.micro
       AllocatedStorage: '20'
@@ -297,10 +298,50 @@ Resources:
         IndexDocument: index.html
         ErrorDocument: index.html
       PublicAccessBlockConfiguration:
-        BlockPublicAcls: false
-        BlockPublicPolicy: false
-        IgnorePublicAcls: false
-        RestrictPublicBuckets: false
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ecoraee-frontend-${EnvironmentName}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: frontend
+            DomainName: !GetAtt FrontendS3Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOAC.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+          - Id: api
+            DomainName: !GetAtt EcoRAEEALB.DNSName
+            CustomOriginConfig: {OriginProtocolPolicy: http-only}
+        CacheBehaviors:
+          - PathPattern: /health
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          ForwardedValues: {QueryString: false}
+          DefaultTTL: 60
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -309,9 +350,12 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
-          - Sid: PublicReadFrontendStaticWebsite
+          - Sid: ReadFromFrontendDistribution
             Effect: Allow
-            Principal: '*'
+            Principal: {Service: cloudfront.amazonaws.com}
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
             Action: s3:GetObject
             Resource: !Sub arn:aws:s3:::${FrontendS3Bucket}/*
 
@@ -639,12 +683,13 @@ Resources:
               Value: auth-service
             - Name: CORS_ORIGINS
               Value: !Ref CorsOrigins
-            - Name: DATABASE_URL
-              Value: !Sub
-                - postgresql://${DBMasterUsername}:${DBPass}@${DBHost}:5432/ecoraee_db
-                - DBPass: !Sub '{{resolve:secretsmanager:${DBMasterSecret}:SecretString:password}}'
-                  DBHost: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
           Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -682,12 +727,13 @@ Resources:
               Value: http://evidences-service.ecoraee.local:8003
             - Name: NETWORK_SERVICE_URL
               Value: http://network-service.ecoraee.local:8004
-            - Name: DATABASE_URL
-              Value: !Sub
-                - postgresql://${DBMasterUsername}:${DBPass}@${DBHost}:5432/ecoraee_db
-                - DBPass: !Sub '{{resolve:secretsmanager:${DBMasterSecret}:SecretString:password}}'
-                  DBHost: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
           Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -727,12 +773,13 @@ Resources:
               Value: http://devices-service.ecoraee.local:8002
             - Name: CORS_ORIGINS
               Value: !Ref CorsOrigins
-            - Name: DATABASE_URL
-              Value: !Sub
-                - postgresql://${DBMasterUsername}:${DBPass}@${DBHost}:5432/ecoraee_db
-                - DBPass: !Sub '{{resolve:secretsmanager:${DBMasterSecret}:SecretString:password}}'
-                  DBHost: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
           Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -764,12 +811,13 @@ Resources:
               Value: network-service
             - Name: CORS_ORIGINS
               Value: !Ref CorsOrigins
-            - Name: DATABASE_URL
-              Value: !Sub
-                - postgresql://${DBMasterUsername}:${DBPass}@${DBHost}:5432/ecoraee_db
-                - DBPass: !Sub '{{resolve:secretsmanager:${DBMasterSecret}:SecretString:password}}'
-                  DBHost: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
           Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -941,7 +989,7 @@ Outputs:
     Value: !Sub http://${EcoRAEEALB.DNSName}
   FrontendWebsiteUrl:
     Description: URL publica del sitio estatico SPA en Amazon S3
-    Value: !GetAtt FrontendS3Bucket.WebsiteURL
+    Value: !Sub https://${FrontendDistribution.DomainName}
   EvidenciasBucketName:
     Description: Bucket S3 privado de evidencias
     Value: !Ref EvidenciasS3Bucket

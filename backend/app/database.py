@@ -81,7 +81,8 @@ def get_connection():
     if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
         import psycopg2
         from psycopg2.extras import RealDictCursor
-        raw = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+        tls = {"sslmode": "verify-full"} if settings.ENVIRONMENT.lower() == "production" else {}
+        raw = psycopg2.connect(db_url, cursor_factory=RealDictCursor, **tls)
         return AdaptableConnection(raw, is_pg=True)
     else:
         db_path = sqlite_path_from_url(db_url)
@@ -223,10 +224,7 @@ def init_db():
         );
         """
         cursor.executescript(ddl)
-        try:
-            cursor.execute("ALTER TABLE dispositivo ADD COLUMN activo INT DEFAULT 1")
-        except Exception:
-            pass
+        cursor.execute("ALTER TABLE dispositivo ADD COLUMN IF NOT EXISTS activo INT DEFAULT 1")
         conn.commit()
 
         # Semilla inicial en RDS si está vacío

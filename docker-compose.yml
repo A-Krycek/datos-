@@ -5,9 +5,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ecoraee_db}
       POSTGRES_USER: ${POSTGRES_USER:-ecoraee_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme-local-postgres-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - ecoraee_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,11 +25,11 @@ services:
       SERVICE_NAME: auth-service
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:-changeme-local-postgres-password}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-before-production}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -48,11 +48,11 @@ services:
       SERVICE_NAME: network-service
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:-changeme-local-postgres-password}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-before-production}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
     ports:
-      - "8004:8004"
+      - "127.0.0.1:8004:8004"
     depends_on:
       postgres:
         condition: service_healthy
@@ -71,8 +71,8 @@ services:
       SERVICE_NAME: evidences-service
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:-changeme-local-postgres-password}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-before-production}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
@@ -81,7 +81,7 @@ services:
       SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
       DEVICES_SERVICE_URL: http://devices-service:8002
     ports:
-      - "8003:8003"
+      - "127.0.0.1:8003:8003"
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,15 +100,15 @@ services:
       SERVICE_NAME: devices-service
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:-changeme-local-postgres-password}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-before-production}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
       EVIDENCES_SERVICE_URL: http://evidences-service:8003
       NETWORK_SERVICE_URL: http://network-service:8004
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     depends_on:
       postgres:
         condition: service_healthy

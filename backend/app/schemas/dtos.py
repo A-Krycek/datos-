@@ -1,6 +1,6 @@
 from typing import Optional, List, Dict
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # --- Auth Schemas ---
 class Token(BaseModel):
@@ -23,8 +23,17 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 # --- Dispositivo Schemas ---
-class DispositivoCreate(BaseModel):
-    codigo_qr: str = Field(..., example="QR-UIDA-PC-999")
+class DeviceInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+
+    @field_validator("numero_serie", check_fields=False)
+    @classmethod
+    def normalize_serial(cls, value):
+        return value.upper() if value else None
+
+
+class DispositivoCreate(DeviceInput):
+    codigo_qr: str = Field(..., min_length=1, max_length=50, example="QR-UIDA-PC-999")
     numero_serie: Optional[str] = Field(None, example="SN-DELL-9921")
     id_modelo: int = Field(..., example=1)
     id_lote: Optional[int] = Field(None, example=1)
@@ -33,7 +42,7 @@ class DispositivoCreate(BaseModel):
     observaciones: Optional[str] = None
     id_centro_inicial: int = Field(..., example=1)
 
-class DispositivoUpdate(BaseModel):
+class DispositivoUpdate(DeviceInput):
     numero_serie: Optional[str] = None
     id_modelo: Optional[int] = None
     id_condicion: Optional[int] = None

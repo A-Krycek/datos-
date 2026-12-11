@@ -1,12 +1,13 @@
 import hashlib
 import io
 import re
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 import boto3
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 try:
     from backend.app.config import settings
@@ -65,15 +66,19 @@ async def subir_evidencia_s3(
     device_id = device["id_dispositivo"] if isinstance(device, dict) else device[0]
 
     file_hash = hashlib.sha256(payload).hexdigest()
-    file_key = f"evidencias/{_safe_qr(codigo_qr)}/{uuid4().hex}{extension}"
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    file_key = f"evidencias/{_safe_qr(codigo_qr).strip('.') or 'equipo'}/{uuid4().hex}{extension}"
+    local = not settings.S3_BUCKET_NAME
+    path = Path(settings.LOCAL_STORAGE_DIR) / file_key
+    s3 = None if local else boto3.client("s3", region_name=settings.AWS_REGION)
     try:
-        s3.upload_fileobj(
-            io.BytesIO(payload),
-            settings.S3_BUCKET_NAME,
-            file_key,
-            ExtraArgs={"ContentType": content_type, "Metadata": {"sha256": file_hash}},
-        )
+        if local:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(payload)
+            url = f"/api/v1/evidences/local/{file_key}"
+        else:
+            s3.upload_fileobj(io.BytesIO(payload), settings.S3_BUCKET_NAME, file_key,
+                              ExtraArgs={"ContentType": content_type, "Metadata": {"sha256": file_hash}})
+            url = s3.generate_presigned_url("get_object", Params={"Bucket": settings.S3_BUCKET_NAME, "Key": file_key}, ExpiresIn=3600)
         cursor.execute(
             """INSERT INTO evidencia
                (id_dispositivo, id_usuario, s3_key, nombre_archivo_original,
@@ -82,17 +87,14 @@ async def subir_evidencia_s3(
             (device_id, current_user["user_id"], file_key, file.filename or "evidencia", content_type, len(payload), file_hash),
         )
         db.commit()
-        url = s3.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": settings.S3_BUCKET_NAME, "Key": file_key},
-            ExpiresIn=3600,
-        )
         return {
             "status": "success",
             "codigo_qr": codigo_qr,
             "bucket": settings.S3_BUCKET_NAME,
             "s3_key": file_key,
             "url_segura": url,
+            "file_url": url,
+            "is_local": local,
             "hash_sha256": file_hash,
             "peso_bytes": len(payload),
         }
@@ -103,11 +105,29 @@ async def subir_evidencia_s3(
             pass
         raise HTTPException(status_code=502, detail="No se pudo guardar la evidencia en S3") from exc
     except Exception as exc:
-        try:
-            s3.delete_object(Bucket=settings.S3_BUCKET_NAME, Key=file_key)
-        except ClientError:
-            pass
+        if local:
+            path.unlink(missing_ok=True)
+        else:
+            try:
+                s3.delete_object(Bucket=settings.S3_BUCKET_NAME, Key=file_key)
+            except ClientError:
+                pass
         raise HTTPException(status_code=500, detail="No se pudo registrar la evidencia") from exc
+
+
+@router.get("/local/{file_key:path}")
+def read_local_evidence(file_key: str, db=Depends(get_db),
+                        _user=Depends(RoleChecker(["ROL_ADMIN", "ROL_OPERADOR", "ROL_TECNICO", "ROL_LOGISTICA", "ROL_AUDITOR"]))):
+    root = Path(settings.LOCAL_STORAGE_DIR).resolve()
+    path = (root / file_key).resolve()
+    if settings.S3_BUCKET_NAME or not path.is_relative_to(root) or not path.is_file():
+        raise HTTPException(404, "Evidencia no disponible")
+    cursor = db.cursor()
+    cursor.execute("SELECT formato_mime FROM evidencia WHERE s3_key = ?", (file_key,))
+    row = cursor.fetchone()
+    if not row:
+        raise HTTPException(404, "Evidencia no disponible")
+    return FileResponse(path, media_type=row["formato_mime"], headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/list/{codigo_qr}")
@@ -124,16 +144,14 @@ def listar_evidencias_s3(
         (codigo_qr,),
     )
     rows = cursor.fetchall()
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    s3 = boto3.client("s3", region_name=settings.AWS_REGION) if settings.S3_BUCKET_NAME else None
     evidencias = []
     for row in rows:
         item = dict(row)
-        url = s3.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": settings.S3_BUCKET_NAME, "Key": item["s3_key"]},
-            ExpiresIn=3600,
-        )
+        url = (s3.generate_presigned_url("get_object", Params={"Bucket": settings.S3_BUCKET_NAME, "Key": item["s3_key"]}, ExpiresIn=3600)
+               if s3 else f"/api/v1/evidences/local/{item['s3_key']}")
         evidencias.append({
+            "is_local": s3 is None,
             "nombre": item["nombre_archivo_original"],
             "s3_key": item["s3_key"],
             "tamano_bytes": item["peso_bytes"],

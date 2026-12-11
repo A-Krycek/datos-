@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph SOL["1. Solicitante (Equipo Técnico / Operación UIDA)"]
+        S((Inicio:<br/>Necesidad)) --> A1["1. Registrar Solicitud (RFC)<br/>(Alcance, B-/INI-, impacto PA/RN)"]
+    end
+
+    subgraph ARB["2. Comité de Arquitectura (ARB Simplificado)"]
+        A2["2. Clasificar impacto por dominio (Arquitecto/a)"] --> A3["3. Revisión multidisciplinaria (Negocio, Datos, Tecnología, Seguridad)"]
+        A3 --> G1{"¿Cumple PA-01..PA-07,<br/>seguridad y trazabilidad?"}
+        G1 -- "No" --> A4["4a. Rechazar / Remediación<br/>(Motivo y ajustes)"]
+        G1 -- "Sí" --> A5["4b. Aprobar cambio / excepción<br/>(Quórum ARB y condiciones)"]
+    end
+
+    subgraph REG["3. Registro, Validación CI/CD y Retroalimentación"]
+        A6["5. Registrar en ADR y Bitácora (docs/adr/ADR-NNN)"] --> A7["6. Validar en CI/CD y desplegar (ruff + pytest + PM2/IaC)"]
+        A7 --> A8["7. Notificar y actualizar KPI/riesgos (Retroalimentación)"]
+        A8 --> E(((Fin: Cambio<br/>gobernado)))
+    end
+
+    A1 --> A2
+    A4 -. "Retroalimentación" .-> A1
+    A5 --> A6
+
+    classDef evt fill:#e6f7ec,stroke:#1e7e34,stroke-width:2px,color:#000;
+    classDef endevt fill:#fdeaea,stroke:#b02a37,stroke-width:3px,color:#000;
+    classDef task fill:#f2f7fd,stroke:#1e4e79,stroke-width:1.5px,color:#000;
+    classDef gate fill:#fff8dc,stroke:#9a6700,stroke-width:2px,color:#000;
+    classDef rej fill:#fff0f0,stroke:#b02a37,stroke-width:1.5px,color:#000;
+    class S evt;
+    class E endevt;
+    class A1,A2,A3,A5,A6,A7,A8 task;
+    class G1 gate;
+    class A4 rej;

@@ -971,10 +971,10 @@
     </div>
 
     <!-- Modal 1: Registrar Nuevo Dispositivo (CRUD Create) -->
-    <div class="modal-backdrop d-none" id="modalCreateDevice">
-        <div class="modal-dialog">
+    <div class="modal-backdrop d-none" id="modalCreateDevice" role="dialog" aria-modal="true" aria-labelledby="createDeviceTitle">
+        <div class="modal-dialog modal-lg">
             <div class="modal-header">
-                <h3>Registrar Nuevo Dispositivo RAEE</h3>
+                <h3 id="createDeviceTitle">Registrar equipo RAEE</h3>
                 <button class="modal-close" onclick="closeModal('modalCreateDevice')">&times;</button>
             </div>
             <form id="deviceCreateModalForm">
@@ -1052,9 +1052,10 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="createDevicePhoto">Fotografía / Evidencia de Recepción (Obligatorio para Amazon S3) *</label>
-                        <input type="file" id="createDevicePhoto" accept="image/*" required class="form-control">
-                        <small class="text-muted">Se subirá de forma obligatoria al bucket S3 configurado por entorno con firma inmutable.</small>
+                        <label for="createDevicePhoto">Foto de recepción *</label>
+                        <input type="file" id="createDevicePhoto" accept="image/jpeg,image/png,image/webp" required class="form-control" aria-describedby="createPhotoHint">
+                        <small id="createPhotoHint" class="text-muted">JPG, PNG o WebP · máximo 5 MiB. Revisa la foto antes de guardar.</small>
+                        <img id="createPhotoPreview" hidden alt="Vista previa de la foto seleccionada" style="max-width:100%;max-height:220px;object-fit:contain">
                     </div>
 
                     <div class="form-row">

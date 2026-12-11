@@ -1,4 +1,4 @@
-import os
+from microservices.shared.config import load_settings
 import sqlite3
 from pathlib import Path
 from urllib.parse import unquote
@@ -8,7 +8,7 @@ DEFAULT_DB_URL = "sqlite:///./ecoraee_dev.db"
 
 
 def get_database_url() -> str:
-    return os.getenv("DATABASE_URL", DEFAULT_DB_URL)
+    return load_settings().DATABASE_URL
 
 
 def is_postgres() -> bool:

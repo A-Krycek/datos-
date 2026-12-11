@@ -12,6 +12,7 @@ import httpx
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 root_path = Path(__file__).resolve().parents[3]
 if str(root_path) not in sys.path:
@@ -64,7 +65,7 @@ router = APIRouter(prefix=f"{settings.API_V1_STR}/evidences", tags=["Evidencias 
 
 
 def _safe_qr(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]", "_", value)[:80]
+    return re.sub(r"[^A-Za-z0-9._-]", "_", value)[:80].strip(".") or "equipo"
 
 
 def _extension(filename: str | None, content_type: str) -> str:
@@ -218,6 +219,24 @@ async def subir_evidencia_s3(
         except ClientError:
             pass
         raise HTTPException(status_code=500, detail="No se pudo registrar la evidencia") from exc
+
+
+@router.get("/local/{file_key:path}")
+def read_local_evidence(
+    file_key: str,
+    db=Depends(get_db),
+    _user=Depends(RoleChecker(["ROL_ADMIN", "ROL_OPERADOR", "ROL_TECNICO", "ROL_LOGISTICA", "ROL_AUDITOR"])),
+):
+    if not _is_local_storage():
+        raise HTTPException(404, "Evidencia no disponible")
+    cursor = db.cursor()
+    cursor.execute("SELECT formato_mime FROM evidencia WHERE s3_key = ?", (file_key,))
+    row = cursor.fetchone()
+    root = _local_storage_root().resolve()
+    path = (root / file_key).resolve()
+    if not row or not path.is_relative_to(root) or not path.is_file():
+        raise HTTPException(404, "Evidencia no disponible")
+    return FileResponse(path, media_type=row["formato_mime"], headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/list/{codigo_qr}")

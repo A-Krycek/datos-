@@ -632,7 +632,7 @@ const ApiService = {
                     throw new Error(err.detail || "Error al registrar en backend");
                 }
             } catch (e) {
-                if (e.message.includes("CP-02")) throw e;
+                throw e;
             }
         }
         appState.data.devices.unshift(deviceData);
@@ -772,52 +772,14 @@ const ApiService = {
     },
 
     async uploadEvidence(codigoQr, file) {
-        if (appState.apiAvailable) {
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-                const res = await fetch(`${API_BASE_URL}/evidences/upload/${encodeURIComponent(codigoQr)}`, {
-                    method: "POST",
-                    headers: this.token ? { "Authorization": `Bearer ${this.token}` } : {},
-                    body: formData
-                });
-                if (res.ok) {
-                    const result = await res.json();
-                    this._persistLocalEvidence(codigoQr, {
-                        file_name: file.name,
-                        file_url: result.file_url || result.s3_url || result.url,
-                        s3_key: result.s3_key || `evidencias/${codigoQr}/${file.name}`,
-                        bucket: RUNTIME_CONFIG.bucketName || "bucket configurado en backend",
-                        is_local: false,
-                        fecha: new Date().toISOString()
-                    });
-                    return result;
-                }
-            } catch (e) {
-                console.warn("[EcoRAEE API] Error al subir evidencia a S3:", e);
-            }
-        }
-        // Fallback local con FileReader
-        return new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-                const evidenceObj = {
-                    file_name: file.name,
-                    file_url: reader.result,
-                    s3_key: `evidencias/${codigoQr}/${file.name}`,
-                    bucket: RUNTIME_CONFIG.bucketName || "almacenamiento local de contingencia",
-                    is_local: true,
-                    fecha: new Date().toISOString()
-                };
-                ApiService._persistLocalEvidence(codigoQr, evidenceObj);
-                resolve({
-                    status: "success",
-                    message: "Evidencia almacenada en modo local",
-                    ...evidenceObj
-                });
-            };
-            reader.readAsDataURL(file);
+        if (!this.token) throw new Error("Inicia sesión para adjuntar evidencia.");
+        const body = new FormData();
+        body.append("file", file);
+        const res = await fetch(`${API_BASE_URL}/evidences/upload/${encodeURIComponent(codigoQr)}`, {
+            method: "POST", headers: {Authorization: `Bearer ${this.token}`}, body
         });
+        if (!res.ok) throw new Error(`No se guardó la fotografía (HTTP ${res.status}).`);
+        return res.json();
     },
 
     async getEvidences(codigoQr) {
@@ -828,9 +790,7 @@ const ApiService = {
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    if (data && Array.isArray(data.evidences) && data.evidences.length > 0) {
-                        return data.evidences;
-                    }
+                    return data.evidencias ?? data.evidences ?? [];
                 }
             } catch (e) {
                 console.warn("[EcoRAEE API] Error al listar evidencias S3:", e);
@@ -1347,6 +1307,21 @@ function initDevicesCrud() {
     populateBatchSelectors();
 
     const createForm = document.getElementById("deviceCreateModalForm");
+    const photo = document.getElementById("createDevicePhoto");
+    const preview = document.getElementById("createPhotoPreview");
+    const submit = document.getElementById("btnSubmitCreateDevice");
+    let pendingPhotoQr = null;
+    function refreshPreview() {
+        if (preview.hasAttribute("src")) URL.revokeObjectURL(preview.src);
+        preview.removeAttribute("src");
+        const file = photo.files[0];
+        const valid = file && ["image/jpeg","image/png","image/webp"].includes(file.type) && file.size > 0 && file.size <= 5 * 1024 * 1024;
+        photo.setCustomValidity(file && !valid ? "Selecciona una imagen JPG, PNG o WebP de hasta 5 MiB." : "");
+        preview.hidden = !valid;
+        if (valid) preview.src = URL.createObjectURL(file);
+    }
+    photo.addEventListener("change", refreshPreview);
+    createForm.addEventListener("reset", () => queueMicrotask(refreshPreview));
     createForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -1361,7 +1336,7 @@ function initDevicesCrud() {
 
         // Unicidad CP-02
         const existe = appState.data.devices.some(d => d.codigo_qr === qr);
-        if (existe) {
+        if (existe && pendingPhotoQr !== qr) {
             alertBox.className = "alert-box alert-error";
             alertBox.textContent = `Violación de unicidad (CP-02): El código QR "${qr}" ya existe en el sistema.`;
             alertBox.classList.remove("d-none");
@@ -1402,14 +1377,6 @@ function initDevicesCrud() {
             return;
         }
 
-        showToast(`Subiendo evidencia fotográfica obligatoria de ${qr} a Amazon S3...`, "info");
-        let evidenceResult = null;
-        try {
-            evidenceResult = await ApiService.uploadEvidence(qr, photoFile);
-        } catch (e) {
-            console.warn("Fallo en subida S3:", e);
-        }
-
         const newDevice = {
             id: appState.data.devices.length + 1,
             codigo_qr: qr,
@@ -1424,29 +1391,42 @@ function initDevicesCrud() {
             specs: document.getElementById("createSpecs").value.trim() || "Estándar de fábrica",
             observaciones: document.getElementById("createObs").value.trim() || "Recepción inicial por operador con evidencia fotográfica en S3",
             clasificacion: null,
-            evidencias: evidenceResult ? [evidenceResult] : [],
+            evidencias: [],
             historial: [
                 {
                     sec: 1,
                     estado: "REGISTRADO",
                     fecha: new Date().toISOString().replace('T', ' ').substring(0, 16),
                     user: appState.currentUser.username,
-                    obs: (document.getElementById("createObs").value.trim() || "Ingreso inicial en inventario") + " [Evidencia adjunta en Amazon S3]"
+                    obs: document.getElementById("createObs").value.trim() || "Ingreso inicial en inventario"
                 }
             ]
         };
 
+        if (submit.disabled) return;
         try {
-            await ApiService.createDevice(newDevice);
-            showToast(`Dispositivo ${qr} registrado y evidencia fotográfica subida a Amazon S3 exitosamente.`, "success");
+            submit.disabled = true;
+            if (pendingPhotoQr !== qr) {
+                await ApiService.createDevice(newDevice);
+                pendingPhotoQr = qr;
+                for (const field of createForm.querySelectorAll("input:not([type=file]),select,textarea,#btnModalGenQr")) field.disabled = true;
+            }
+            await ApiService.uploadEvidence(qr, photoFile);
+            pendingPhotoQr = null;
+            for (const field of createForm.querySelectorAll(":disabled")) field.disabled = false;
+            submit.textContent = "Guardar e Ingresar a Inventario";
+            showToast(`Equipo ${qr} y fotografía guardados.`, "success");
             closeModal("modalCreateDevice");
             createForm.reset();
             alertBox.classList.add("d-none");
             renderAllViews();
         } catch (err) {
             alertBox.className = "alert-box alert-error";
-            alertBox.textContent = err.message;
+            alertBox.textContent = pendingPhotoQr ? `Equipo ${qr} guardado. ${err.message} Reintenta la carga.` : err.message;
+            if (pendingPhotoQr) submit.textContent = "Reintentar fotografía";
             alertBox.classList.remove("d-none");
+        } finally {
+            submit.disabled = false;
         }
     });
 
@@ -2160,7 +2140,8 @@ function initTraceability() {
 async function renderTraceEvidences(qr) {
     const galleryEl = document.getElementById("evidenceGalleryList");
     if (!galleryEl) return;
-    galleryEl.innerHTML = '<span class="text-muted font-12">Consultando repositorio de evidencias en S3...</span>';
+    for (const img of galleryEl.querySelectorAll('img[src^="blob:"]')) URL.revokeObjectURL(img.src);
+    galleryEl.textContent = "Consultando evidencias…";
     
     try {
         const evidences = await ApiService.getEvidences(qr);
@@ -2174,10 +2155,17 @@ async function renderTraceEvidences(qr) {
             return;
         }
 
-        evidences.forEach(ev => {
+        for (const ev of evidences) {
             const card = document.createElement("div");
             card.className = "evidence-card";
-            const fileUrl = safeExternalUrl(ev.file_url || ev.url || ev.s3_url || 'assets/uide_icon.png');
+            let fileUrl = safeExternalUrl(ev.file_url || ev.url || ev.s3_url);
+            if (ev.is_local && ev.file_url?.startsWith("/api/v1/evidences/local/")) {
+                const response = await fetch(API_BASE_URL + ev.file_url.slice("/api/v1".length), {
+                    headers: {Authorization: `Bearer ${ApiService.token}`}
+                });
+                if (!response.ok) throw new Error("No se pudo leer la foto");
+                fileUrl = URL.createObjectURL(await response.blob());
+            }
             const fileName = escapeHtml(ev.file_name || ev.filename || `EVID-${qr}.jpg`);
             const s3Badge = ev.is_local ? "Almacenamiento Local" : "Amazon S3 (bucket configurado)";
             
@@ -2199,7 +2187,7 @@ async function renderTraceEvidences(qr) {
                 evidenceLink.href = fileUrl;
             }
             galleryEl.appendChild(card);
-        });
+        }
     } catch {
         galleryEl.innerHTML = '<span class="text-muted font-12">No se pudieron recuperar las evidencias.</span>';
     }

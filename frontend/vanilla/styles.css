@@ -1219,6 +1219,13 @@ body {
     margin: auto;
 }
 
+#deviceCreateModalForm { display: flex; flex-direction: column; min-height: 0; }
+#deviceCreateModalForm .modal-body { padding: clamp(16px, 3vw, 32px); }
+#deviceCreateModalForm .modal-footer { flex-shrink: 0; }
+@media (max-width: 640px) {
+    #deviceCreateModalForm .form-row { display: grid; grid-template-columns: 1fr; }
+}
+
 .modal-dialog.modal-lg {
     max-width: 820px;
 }
