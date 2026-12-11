@@ -1,0 +1,148 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ecoraee-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ecoraee_db}
+      POSTGRES_USER: ${POSTGRES_USER:-ecoraee_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ecoraee_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ecoraee_admin} -d ${POSTGRES_DB:-ecoraee_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  auth-service:
+    build:
+      context: ./microservices
+      dockerfile: auth-service/Dockerfile
+    container_name: ecoraee-auth-service
+    environment:
+      SERVICE_NAME: auth-service
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  network-service:
+    build:
+      context: ./microservices
+      dockerfile: network-service/Dockerfile
+    container_name: ecoraee-network-service
+    environment:
+      SERVICE_NAME: network-service
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  evidences-service:
+    build:
+      context: ./microservices
+      dockerfile: evidences-service/Dockerfile
+    container_name: ecoraee-evidences-service
+    environment:
+      SERVICE_NAME: evidences-service
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      LOCAL_STORAGE_DIR: /tmp/ecoraee_evidences
+      SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
+      DEVICES_SERVICE_URL: http://devices-service:8002
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  devices-service:
+    build:
+      context: ./microservices
+      dockerfile: devices-service/Dockerfile
+    container_name: ecoraee-devices-service
+    environment:
+      SERVICE_NAME: devices-service
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ecoraee_admin}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ecoraee_db}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
+      EVIDENCES_SERVICE_URL: http://evidences-service:8003
+      NETWORK_SERVICE_URL: http://network-service:8004
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      evidences-service:
+        condition: service_started
+      network-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  gateway:
+    build:
+      context: .
+      dockerfile: microservices/gateway/Dockerfile
+    container_name: ecoraee-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      devices-service:
+        condition: service_healthy
+      evidences-service:
+        condition: service_healthy
+      network-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ecoraee_pgdata:
