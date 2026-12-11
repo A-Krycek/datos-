@@ -20,9 +20,9 @@
 > 1. **Considerations (Principios y Reglas):** Los principios arquitectónicos y reglas de negocio (`RN-01` a `RN-08`, ej. `RN-04` prohibición de donar chatarra a beneficiarios) más los 5 `ADR` en `docs/adr/`.  
 > 2. **Standards (Estándares):** El *Technology Standards Catalog* de Fase D (Python 3.10+, FastAPI, PostgreSQL 16, BPMN 2.0, PM2) y el código de pruebas `CP-01` a `CP-16`.  
 > 3. **Visions (Visiones):** La propuesta de valor y arquitectura objetivo resumida en la vista integrada `D6_Vista_Integrada_TO-BE` y el objetivo de economía circular.  
-> 4. **Landscapes (Mapas de Panorama):** El mapa de capacidades `D1_Mapa_Capacidades_TO-BE` y el *Technology Portfolio Catalog* / blueprint AWS (`01_cloud_architecture_blueprint.md`).  
+> 4. **Landscapes (Mapas de Panorama):** El mapa de capacidades `D1_Mapa_Capacidades_TO-BE` y el *Technology Portfolio Catalog* / blueprint AWS (`01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md`).  
 > 5. **Outlines (Esbozos de Solución):** El análisis de brechas (`Gap Analysis`) y la hoja de ruta de transformación entre AS-IS y TO-BE en `AEI-02`.  
-> 6. **Designs (Diseños Detallados):** El diagrama EER normalizado, los scripts DDL (`01_DDL.sql`), la plantilla CloudFormation (`02_cloudformation_ecoraee.yaml`) y los diagramas BPMN ejecutables.
+> 6. **Designs (Diseños Detallados):** El diagrama EER normalizado, los scripts DDL (`01_DDL.sql`), la plantilla CloudFormation (`02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml`) y los diagramas BPMN ejecutables.
 
 **P3. Dilema Gerencial: En la empresa/universidad dicen que implementar Arquitectura Empresarial retrasa el desarrollo del software ("burocracia innecesaria"). ¿Qué beneficios concretos obtuvo su equipo gracias a hacer EA antes y durante el desarrollo, y cuál fue el principal reto?**  
 > **Respuesta Modelo:**  
@@ -137,7 +137,7 @@
 > **Respuesta Modelo:**  
 > **TOGAF** es el *método/proceso* (el qué hacer), **BPMN** es el lenguaje detallado para *flujos de procesos de negocio*, y **ArchiMate** (también de The Open Group) es el lenguaje de modelado visual estándar para representar *todas las capas de la arquitectura empresarial* (Motivación, Estrategia, Negocio, Aplicación, Tecnología e Implementación/Migración) en diagramas trazables entre sí. En nuestro proyecto utilizamos diagramas `D1` a `D6` alineados a esas mismas capas y mantenemos equivalencia editable en Mermaid y BPMN 2.0.
 
-**P19. ¿Por qué la Infraestructura como Código (`02_cloudformation_ecoraee.yaml`) y herramientas ágiles como PM2 representan la evolución moderna ("Agile Architecture Revolution")?**  
+**P19. ¿Por qué la Infraestructura como Código (`02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml`) y herramientas ágiles como PM2 representan la evolución moderna ("Agile Architecture Revolution")?**  
 > **Respuesta Modelo:**  
 > Porque eliminan el "efecto caja negra" manual (*ClickOps*). Con CloudFormation definimos redes, subredes, RDS, S3 e IAM en código declarativo versionado en Git (reproducibilidad `RNF-09` / `CP-12`), y con **PM2** + **GitHub Actions (`.github/workflows/ci.yml`)** automatizamos pruebas (`16/16 PASS`) y reinicios limpios en producción, permitiendo evolucionar la arquitectura en iteraciones rápidas sin perder gobierno ni estabilidad.
 

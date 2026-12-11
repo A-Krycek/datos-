@@ -1,0 +1,1004 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  EcoRAEE Cloud Parte III - Infraestructura AWS de Microservicios (VPC + ECR + ALB + ECS Fargate +
+  RDS PostgreSQL + S3 + Secrets Manager + IAM Minimo Privilegio + CloudWatch Dashboard y Alarmas).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+  DBMasterUsername:
+    Type: String
+    Default: ecoraee_admin
+
+  CorsOrigins:
+    Type: String
+    Default: https://ecoraee.example.edu,http://localhost:8080
+
+  SQSQueueUrl:
+    Type: String
+    Default: ""
+    Description: URL de RAEEEventsQueue exportada por el stack Serverless (opcional en primer despliegue)
+
+  SQSQueueArn:
+    Type: String
+    Default: ""
+    Description: ARN de RAEEEventsQueue para politica IAM de minimo privilegio
+
+  ImageTag:
+    Type: String
+    Default: latest
+
+  DeployServices:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Cambiar a true despues de subir las imagenes a Amazon ECR
+
+Conditions:
+  ShouldDeployServices: !Equals [!Ref DeployServices, "true"]
+  HasSQSArn: !Not [!Equals [!Ref SQSQueueArn, ""]]
+
+Resources:
+  # ============================================================================
+  # 1. RED VIRTUAL (VPC, SUBREDES PUBLICAS/PRIVADAS, IGW)
+  # ============================================================================
+  EcoRAEEVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-vpc-${EnvironmentName}
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-igw-${EnvironmentName}
+
+  VPCGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-public-a-${EnvironmentName}
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-public-b-${EnvironmentName}
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+      CidrBlock: 10.0.11.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-private-a-${EnvironmentName}
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+      CidrBlock: 10.0.12.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub ecoraee-private-b-${EnvironmentName}
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref EcoRAEEVPC
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VPCGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicRouteAssocA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicRouteAssocB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  # ============================================================================
+  # 2. GRUPOS DE SEGURIDAD EN CADENA (ALB -> ECS FARGATE -> RDS)
+  # ============================================================================
+  ALBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Acceso HTTP/HTTPS publico al Application Load Balancer
+      VpcId: !Ref EcoRAEEVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  ECSTasksSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tareas Fargate accesibles solo desde el ALB y comunicacion interna VPC
+      VpcId: !Ref EcoRAEEVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8001
+          ToPort: 8004
+          SourceSecurityGroupId: !Ref ALBSecurityGroup
+        - IpProtocol: tcp
+          FromPort: 8001
+          ToPort: 8004
+          CidrIp: 10.0.0.0/16
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL 5432 permitido unicamente desde tareas ECS Fargate
+      VpcId: !Ref EcoRAEEVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref ECSTasksSecurityGroup
+
+  # ============================================================================
+  # 3. AMAZON ECR (4 REPOSITORIOS CON ESCANEO DE VULNERABILIDADES)
+  # ============================================================================
+  AuthECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ecoraee-auth-service-${EnvironmentName}
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Keep last 5 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}'
+
+  DevicesECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ecoraee-devices-service-${EnvironmentName}
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Keep last 5 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}'
+
+  EvidencesECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ecoraee-evidences-service-${EnvironmentName}
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Keep last 5 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}'
+
+  NetworkECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ecoraee-network-service-${EnvironmentName}
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Keep last 5 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}'
+
+  # ============================================================================
+  # 4. SECRETOS GESTIONADOS, PERSISTENCIA RDS Y BUCKETS S3
+  # ============================================================================
+  DBMasterSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ecoraee/${EnvironmentName}/db-credentials
+      Description: Credenciales PostgreSQL generadas automaticamente por Secrets Manager
+      GenerateSecretString:
+        SecretStringTemplate: !Sub '{"username":"${DBMasterUsername}","dbname":"ecoraee_db"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+
+  JWTSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ecoraee/${EnvironmentName}/jwt-secret
+      Description: Clave secreta JWT HS256 (sin credenciales quemadas en codigo)
+      GenerateSecretString:
+        SecretStringTemplate: '{}'
+        GenerateStringKey: secret_key
+        PasswordLength: 48
+        ExcludePunctuation: true
+
+  DBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Subredes privadas aisladas para RDS PostgreSQL
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+
+  PostgreSQLRDSInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: !Sub ecoraee-db-${EnvironmentName}
+      Engine: postgres
+      EnableIAMDatabaseAuthentication: true
+      EngineVersion: '16.3'
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      DBName: ecoraee_db
+      MasterUsername: !Ref DBMasterUsername
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${DBMasterSecret}:SecretString:password}}'
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DatabaseSecurityGroup
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 7
+      StorageEncrypted: true
+
+  EvidenciasS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ecoraee-evidencias-storage-${EnvironmentName}-${AWS::AccountId}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  FrontendS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ecoraee-frontend-spa-${EnvironmentName}-${AWS::AccountId}
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ecoraee-frontend-${EnvironmentName}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: frontend
+            DomainName: !GetAtt FrontendS3Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOAC.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+          - Id: api
+            DomainName: !GetAtt EcoRAEEALB.DNSName
+            CustomOriginConfig: {OriginProtocolPolicy: http-only}
+        CacheBehaviors:
+          - PathPattern: /health
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          ForwardedValues: {QueryString: false}
+          DefaultTTL: 60
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendS3Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadFromFrontendDistribution
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
+            Action: s3:GetObject
+            Resource: !Sub arn:aws:s3:::${FrontendS3Bucket}/*
+
+  # ============================================================================
+  # 5. CLOUDWATCH LOG GROUPS Y ROLES IAM CON MINIMO PRIVILEGIO
+  # ============================================================================
+  AuthLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/ecoraee/${EnvironmentName}/auth-service
+      RetentionInDays: 14
+
+  DevicesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/ecoraee/${EnvironmentName}/devices-service
+      RetentionInDays: 14
+
+  EvidencesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/ecoraee/${EnvironmentName}/evidences-service
+      RetentionInDays: 14
+
+  NetworkLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/ecoraee/${EnvironmentName}/network-service
+      RetentionInDays: 14
+
+  ECSTaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-ECS-ExecutionRole-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadEcoRAEESecretsOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref DBMasterSecret
+                  - !Ref JWTSecret
+
+  AuthServiceTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-AuthTaskRole-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+
+  NetworkServiceTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-NetworkTaskRole-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+
+  DevicesServiceTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-DevicesTaskRole-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - !If
+          - HasSQSArn
+          - PolicyName: PublishRAEEEventsToSQS
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: sqs:SendMessage
+                  Resource: !Ref SQSQueueArn
+          - !Ref AWS::NoValue
+
+  EvidencesServiceTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-EvidencesTaskRole-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: S3EvidencesScopedAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource: !Sub arn:aws:s3:::${EvidenciasS3Bucket}/evidencias/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:aws:s3:::${EvidenciasS3Bucket}
+        - !If
+          - HasSQSArn
+          - PolicyName: PublishEvidenceEventsToSQS
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: sqs:SendMessage
+                  Resource: !Ref SQSQueueArn
+          - !Ref AWS::NoValue
+
+  # ============================================================================
+  # 6. APPLICATION LOAD BALANCER + TARGET GROUPS + REGLAS POR RUTA
+  # ============================================================================
+  EcoRAEEALB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub ecoraee-alb-${EnvironmentName}
+      Scheme: internet-facing
+      Type: application
+      Subnets:
+        - !Ref PublicSubnetA
+        - !Ref PublicSubnetB
+      SecurityGroups:
+        - !Ref ALBSecurityGroup
+
+  AuthTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ecoraee-auth-tg-${EnvironmentName}
+      Port: 8001
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref EcoRAEEVPC
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+
+  DevicesTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ecoraee-devices-tg-${EnvironmentName}
+      Port: 8002
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref EcoRAEEVPC
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+
+  EvidencesTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ecoraee-evidences-tg-${EnvironmentName}
+      Port: 8003
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref EcoRAEEVPC
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+
+  NetworkTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ecoraee-network-tg-${EnvironmentName}
+      Port: 8004
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref EcoRAEEVPC
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+
+  ALBHttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref EcoRAEEALB
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            StatusCode: '200'
+            ContentType: application/json
+            MessageBody: '{"sistema":"EcoRAEE Cloud ALB","estado":"OPERATIVO"}'
+
+  AuthListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ALBHttpListener
+      Priority: 10
+      Conditions:
+        - Field: path-pattern
+          Values: ['/api/v1/auth*']
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref AuthTargetGroup
+
+  DevicesListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ALBHttpListener
+      Priority: 20
+      Conditions:
+        - Field: path-pattern
+          Values: ['/api/v1/devices*']
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref DevicesTargetGroup
+
+  EvidencesListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ALBHttpListener
+      Priority: 30
+      Conditions:
+        - Field: path-pattern
+          Values: ['/api/v1/evidences*']
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EvidencesTargetGroup
+
+  NetworkListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ALBHttpListener
+      Priority: 40
+      Conditions:
+        - Field: path-pattern
+          Values: ['/api/v1/network*']
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref NetworkTargetGroup
+
+  # ============================================================================
+  # 7. CLUSTER AMAZON ECS FARGATE + SERVICE DISCOVERY + 4 SERVICIOS
+  # ============================================================================
+  EcoRAEEECSCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ecoraee-cluster-${EnvironmentName}
+      ClusterSettings:
+        - Name: containerInsights
+          Value: enabled
+
+  PrivateServiceDiscoveryNamespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties:
+      Name: ecoraee.local
+      Vpc: !Ref EcoRAEEVPC
+
+  DevicesServiceDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: devices-service
+      DnsConfig:
+        NamespaceId: !Ref PrivateServiceDiscoveryNamespace
+        DnsRecords:
+          - Type: A
+            TTL: 30
+
+  EvidencesServiceDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: evidences-service
+      DnsConfig:
+        NamespaceId: !Ref PrivateServiceDiscoveryNamespace
+        DnsRecords:
+          - Type: A
+            TTL: 30
+
+  NetworkServiceDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: network-service
+      DnsConfig:
+        NamespaceId: !Ref PrivateServiceDiscoveryNamespace
+        DnsRecords:
+          - Type: A
+            TTL: 30
+
+  AuthTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ecoraee-auth-service-${EnvironmentName}
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ECSTaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt AuthServiceTaskRole.Arn
+      ContainerDefinitions:
+        - Name: auth-service
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${AuthECRRepository}:${ImageTag}
+          PortMappings:
+            - ContainerPort: 8001
+          Environment:
+            - Name: ENVIRONMENT
+              Value: production
+            - Name: SERVICE_NAME
+              Value: auth-service
+            - Name: CORS_ORIGINS
+              Value: !Ref CorsOrigins
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
+          Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
+            - Name: SECRET_KEY
+              ValueFrom: !Sub "${JWTSecret}:secret_key::"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AuthLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  DevicesTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ecoraee-devices-service-${EnvironmentName}
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ECSTaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt DevicesServiceTaskRole.Arn
+      ContainerDefinitions:
+        - Name: devices-service
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${DevicesECRRepository}:${ImageTag}
+          PortMappings:
+            - ContainerPort: 8002
+          Environment:
+            - Name: ENVIRONMENT
+              Value: production
+            - Name: SERVICE_NAME
+              Value: devices-service
+            - Name: CORS_ORIGINS
+              Value: !Ref CorsOrigins
+            - Name: SQS_QUEUE_URL
+              Value: !Ref SQSQueueUrl
+            - Name: EVIDENCES_SERVICE_URL
+              Value: http://evidences-service.ecoraee.local:8003
+            - Name: NETWORK_SERVICE_URL
+              Value: http://network-service.ecoraee.local:8004
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
+          Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
+            - Name: SECRET_KEY
+              ValueFrom: !Sub "${JWTSecret}:secret_key::"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref DevicesLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  EvidencesTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ecoraee-evidences-service-${EnvironmentName}
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ECSTaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt EvidencesServiceTaskRole.Arn
+      ContainerDefinitions:
+        - Name: evidences-service
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${EvidencesECRRepository}:${ImageTag}
+          PortMappings:
+            - ContainerPort: 8003
+          Environment:
+            - Name: ENVIRONMENT
+              Value: production
+            - Name: SERVICE_NAME
+              Value: evidences-service
+            - Name: STORAGE_MODE
+              Value: s3
+            - Name: S3_BUCKET_NAME
+              Value: !Ref EvidenciasS3Bucket
+            - Name: SQS_QUEUE_URL
+              Value: !Ref SQSQueueUrl
+            - Name: DEVICES_SERVICE_URL
+              Value: http://devices-service.ecoraee.local:8002
+            - Name: CORS_ORIGINS
+              Value: !Ref CorsOrigins
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
+          Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
+            - Name: SECRET_KEY
+              ValueFrom: !Sub "${JWTSecret}:secret_key::"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EvidencesLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  NetworkTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ecoraee-network-service-${EnvironmentName}
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt ECSTaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt NetworkServiceTaskRole.Arn
+      ContainerDefinitions:
+        - Name: network-service
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${NetworkECRRepository}:${ImageTag}
+          PortMappings:
+            - ContainerPort: 8004
+          Environment:
+            - Name: ENVIRONMENT
+              Value: production
+            - Name: SERVICE_NAME
+              Value: network-service
+            - Name: CORS_ORIGINS
+              Value: !Ref CorsOrigins
+            - Name: PGHOST
+              Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+            - Name: PGUSER
+              Value: !Ref DBMasterUsername
+          Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub "${DBMasterSecret}:password::"
+            - Name: SECRET_KEY
+              ValueFrom: !Sub "${JWTSecret}:secret_key::"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref NetworkLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  AuthECSService:
+    Type: AWS::ECS::Service
+    Condition: ShouldDeployServices
+    DependsOn: AuthListenerRule
+    Properties:
+      ServiceName: auth-service
+      Cluster: !Ref EcoRAEEECSCluster
+      TaskDefinition: !Ref AuthTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
+          SecurityGroups: [!Ref ECSTasksSecurityGroup]
+      LoadBalancers:
+        - ContainerName: auth-service
+          ContainerPort: 8001
+          TargetGroupArn: !Ref AuthTargetGroup
+
+  DevicesECSService:
+    Type: AWS::ECS::Service
+    Condition: ShouldDeployServices
+    DependsOn: DevicesListenerRule
+    Properties:
+      ServiceName: devices-service
+      Cluster: !Ref EcoRAEEECSCluster
+      TaskDefinition: !Ref DevicesTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
+          SecurityGroups: [!Ref ECSTasksSecurityGroup]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt DevicesServiceDiscovery.Arn
+      LoadBalancers:
+        - ContainerName: devices-service
+          ContainerPort: 8002
+          TargetGroupArn: !Ref DevicesTargetGroup
+
+  EvidencesECSService:
+    Type: AWS::ECS::Service
+    Condition: ShouldDeployServices
+    DependsOn: EvidencesListenerRule
+    Properties:
+      ServiceName: evidences-service
+      Cluster: !Ref EcoRAEEECSCluster
+      TaskDefinition: !Ref EvidencesTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
+          SecurityGroups: [!Ref ECSTasksSecurityGroup]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt EvidencesServiceDiscovery.Arn
+      LoadBalancers:
+        - ContainerName: evidences-service
+          ContainerPort: 8003
+          TargetGroupArn: !Ref EvidencesTargetGroup
+
+  NetworkECSService:
+    Type: AWS::ECS::Service
+    Condition: ShouldDeployServices
+    DependsOn: NetworkListenerRule
+    Properties:
+      ServiceName: network-service
+      Cluster: !Ref EcoRAEEECSCluster
+      TaskDefinition: !Ref NetworkTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
+          SecurityGroups: [!Ref ECSTasksSecurityGroup]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt NetworkServiceDiscovery.Arn
+      LoadBalancers:
+        - ContainerName: network-service
+          ContainerPort: 8004
+          TargetGroupArn: !Ref NetworkTargetGroup
+
+  # ============================================================================
+  # 8. CLOUDWATCH DASHBOARD Y ALARMAS OPERATIVAS
+  # ============================================================================
+  EcoRAEECloudWatchDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub EcoRAEE-Cloud-Parte3-${EnvironmentName}
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "ALB Requests & HTTP 5XX",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${EcoRAEEALB.LoadBalancerFullName}"],
+                  [".", "HTTPCode_ELB_5XX_Count", ".", "."]
+                ],
+                "period": 60, "stat": "Sum"
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "RDS PostgreSQL CPU & Connections",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "${PostgreSQLRDSInstance}"],
+                  [".", "DatabaseConnections", ".", "."]
+                ],
+                "period": 60, "stat": "Average"
+              }
+            }
+          ]
+        }
+
+  ALB5XXAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ecoraee-alb-5xx-${EnvironmentName}
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt EcoRAEEALB.LoadBalancerFullName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  RDSCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ecoraee-rds-high-cpu-${EnvironmentName}
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions:
+        - Name: DBInstanceIdentifier
+          Value: !Ref PostgreSQLRDSInstance
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+
+Outputs:
+  ALBDnsName:
+    Description: URL publica del Application Load Balancer de microservicios
+    Value: !Sub http://${EcoRAEEALB.DNSName}
+  FrontendWebsiteUrl:
+    Description: URL publica del sitio estatico SPA en Amazon S3
+    Value: !Sub https://${FrontendDistribution.DomainName}
+  EvidenciasBucketName:
+    Description: Bucket S3 privado de evidencias
+    Value: !Ref EvidenciasS3Bucket
+  RDSEndpoint:
+    Description: Endpoint privado de Amazon RDS PostgreSQL
+    Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
+  ECSClusterName:
+    Description: Nombre del cluster Amazon ECS Fargate
+    Value: !Ref EcoRAEEECSCluster
+  ECRRepositories:
+    Description: URIs de repositorios ECR separados por coma
+    Value: !Sub "${AuthECRRepository.RepositoryUri},${DevicesECRRepository.RepositoryUri},${EvidencesECRRepository.RepositoryUri},${NetworkECRRepository.RepositoryUri}"
