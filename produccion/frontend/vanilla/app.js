@@ -1296,7 +1296,7 @@ function initDevicesCrud() {
             const headers = { Authorization: `Bearer ${ApiService.token}` };
             const [centers, batches] = await Promise.all(["centers", "batches"].map(async resource => {
                 const response = await fetch(`${API_BASE_URL}/devices/${resource}`, { headers });
-                if (!response.ok) throw new Error("Inicia sesi?n para consultar centros y lotes.");
+                if (!response.ok) throw new Error("Inicia sesión para consultar centros y lotes.");
                 return response.json();
             }));
             if (centers.length === 0) throw new Error("Registra un centro de acopio antes de ingresar equipos.");

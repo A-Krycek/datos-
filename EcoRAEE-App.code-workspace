@@ -5,6 +5,9 @@
       "path": "produccion"
     }
   ],
+  "settings": {
+    "files.encoding": "utf8"
+  },
   "tasks": {
     "version": "2.0.0",
     "tasks": [

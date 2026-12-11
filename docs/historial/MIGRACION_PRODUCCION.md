@@ -1,5 +1,9 @@
 # Migración a produccion · 11 de diciembre de 2026
 
+## Corrección de caracteres del 11 de diciembre de 2026
+
+Se restauraron las tildes y la letra ñ que habían quedado sustituidas por signos de interrogación en el README principal, el mensaje de inicio de sesión del formulario y las preguntas del comando de alta de administradores. El espacio de VS Code guarda los archivos en UTF-8. La revisión recorrió los archivos de texto versionados y distinguió los parámetros de URL y el informe histórico en UTF-16 de los textos dañados.
+
 La raíz desplegable es [produccion](../../produccion/README.md). La rama local es migracion/produccion-ecoraee.
 
 | Origen | Destino |
