@@ -2,6 +2,8 @@
 
 Esta carpeta organiza de forma **seccionada y paso a paso** toda la documentación operativa para entender, levantar en local, desplegar en AWS y ejecutar pruebas sobre **EcoRAEE Cloud**.
 
+Para la estructura actual con la carpeta produccion, consulta la [guía AWS por estudiante](04_GUIA_AWS_POR_ESTUDIANTE.md). Incluye el orden de publicación y los accesos pendientes para Ihair, Matias y Daniel. Las guías anteriores describen también las etapas históricas del proyecto.
+
 ---
 
 ## Orden Recomendado de Lectura y Ejecución
