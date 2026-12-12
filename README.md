@@ -14,4 +14,6 @@ Consulta el [registro de migración](docs/historial/MIGRACION_PRODUCCION.md) par
 
 Los tres integrantes pueden seguir la [guía de publicación en AWS por estudiante](docs/guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md), con responsabilidades, comandos y comprobaciones para datos, infraestructura y frontend.
 
+Para levantar la versión local de la Parte II con entorno virtual y `fastapi dev`, ejecuta `powershell -ExecutionPolicy Bypass -File .\iniciar_local.ps1` desde la raíz del repositorio en PowerShell. El script instala `versiones_academicas/parte_ii/backend/requirements.txt` y abre la app en `http://127.0.0.1:8000/app/`. Si estás en WSL, ejecuta `exit` antes del comando. El entorno `.venv\Scripts` pertenece a Windows.
+
 Para preparar la defensa, consulta la [guía de arquitectura empresarial](docs/arquitectura_empresarial/GUIA_DEFENSA_ECORAEE.md) y el [glosario del proyecto](docs/arquitectura_empresarial/GLOSARIO_DEFENSA_ECORAEE.md).
