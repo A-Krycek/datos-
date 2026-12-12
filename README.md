@@ -13,3 +13,5 @@ Abre **EcoRAEE-App.code-workspace** para trabajar en VS Code. La aplicación y s
 Consulta el [registro de migración](docs/historial/MIGRACION_PRODUCCION.md) para las pruebas y los límites de verificación.
 
 Los tres integrantes pueden seguir la [guía de publicación en AWS por estudiante](docs/guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md), con responsabilidades, comandos y comprobaciones para datos, infraestructura y frontend.
+
+Para preparar la defensa, consulta la [guía de arquitectura empresarial](docs/arquitectura_empresarial/GUIA_DEFENSA_ECORAEE.md) y el [glosario del proyecto](docs/arquitectura_empresarial/GLOSARIO_DEFENSA_ECORAEE.md).
