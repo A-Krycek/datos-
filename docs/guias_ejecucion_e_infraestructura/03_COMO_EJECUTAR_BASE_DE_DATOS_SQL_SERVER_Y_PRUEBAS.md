@@ -7,13 +7,15 @@ Esta guía detalla paso a paso cómo recrear y demostrar los entregables académ
 ## Parte 3.1 — Aclaración de Alcance (Modelo Académico vs. MVP FastAPI)
 Antes de ejecutar, revisa [`MATRIZ_CORRESPONDENCIA_DATOS.md`](../memoria_tecnica/MATRIZ_CORRESPONDENCIA_DATOS.md):
 * **Modelo Académico SQL Server (Fase 3):** Contiene **51 tablas**, vistas analíticas, procedimientos almacenados, función escalar, triggers de auditoría y pruebas ACID completas.
-* **Backend FastAPI MVP (`backend/app/database.py`):** Implementa **11 tablas operativas** (`10` nucleares + `evidencia` para S3) optimizadas para SQLite en pruebas y PostgreSQL RDS en producción.
+* **Cuatro servicios FastAPI.** Las [migraciones](../../produccion/microservices/shared/migrations/) definen 11 entidades funcionales más auditoria_eventos y el registro schema_migrations. [Consulta de verificación](../notebooklm/05_Datos_y_correcciones.md).
 
 ---
 
 ## Parte 3.2 — Orden Secuencial de Ejecución en SQL Server (SSMS)
 
-Abrir **Microsoft SQL Server Management Studio (SSMS)** o **Azure Data Studio**, conectarse a la instancia local y ejecutar **en este orden exacto** los scripts ubicados en [`database/sql_server/fase3_grupo8/`](../../database/sql_server/fase3_grupo8/):
+**Atención.** El primer script ejecuta DROP DATABASE sobre BD_ECORAEE_CLOUD si existe. El último incluye un ejercicio que deja inconsistencias deliberadas. Verificar el servidor seleccionado y usar una instancia de laboratorio descartable, aislada de datos que se quieran conservar.
+
+Abrir **Microsoft SQL Server Management Studio (SSMS)** o **Azure Data Studio**, conectarse a la instancia local y ejecutar **en este orden exacto** los scripts ubicados en [`database/sql_server/fase3_grupo8/`](../../archivo_academico/database/sql_server/fase3_grupo8/):
 
 | Orden | Script SQL | Propósito y Objetos Creados |
 | :---: | :--- | :--- |

@@ -1,14 +1,16 @@
 # 03. SISTEMAS DE GESTIÓN DE BASES DE DATOS — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
+[Guía de correspondencia y ejercicio de integridad](../notebooklm/05_Datos_y_correcciones.md) · [Migraciones actuales](../../produccion/microservices/shared/migrations/). El DDL de fase 3 elimina la base homónima al inicio. Usar una instancia académica descartable. Las referencias al backend de Parte II corresponden al monolito.
+
 **Asignatura:** Sistemas de Gestión de Bases de Datos (`05-SIN-A`)  
 **Docente:** Ing. María del Carmen Salazar Torres, Mgtr.  
 **Requisitos Asociados:** `RF-BD-01` a `RF-BD-07`, `RNF-04`, `CP-02`, `CP-03`, `CP-04`, `CP-05`, `CP-06`, `CP-14`  
 **Artefactos en el Repositorio:**
-* [`database/diagramas_eer/`](../../database/diagramas_eer/) (`Modelo Conceptual.png`, `Modelo Lógico.png`, `modelo fisico.sql`, PDFs EER aprobados)
-* [`database/sql_server/fase2/`](../../database/sql_server/fase2/) (`01_DDL.sql` a `04_consultas.sql`)
-* [`database/sql_server/fase3_grupo8/`](../../database/sql_server/fase3_grupo8/) (`01_DDL.sql` a `08_transacciones.sql`, `Informe_Fase3_BDD_Grupo8.pdf`)
+* [`database/diagramas_eer/`](../../archivo_academico/database/diagramas_eer/) (`Modelo Conceptual.png`, `Modelo Lógico.png`, `modelo fisico.sql`, PDFs EER aprobados)
+* [`database/sql_server/fase2/`](../../archivo_academico/database/sql_server/fase2/) (`01_DDL.sql` a `04_consultas.sql`)
+* [`database/sql_server/fase3_grupo8/`](../../archivo_academico/database/sql_server/fase3_grupo8/) (`01_DDL.sql` a `08_transacciones.sql`, `Informe_Fase3_BDD_Grupo8.pdf`)
 * [`docs/memoria_tecnica/RETROALIMENTACION_DOCENTE_BDD_19_OCT.md`](../memoria_tecnica/RETROALIMENTACION_DOCENTE_BDD_19_OCT.md)
-* [`backend/app/database.py`](../../backend/app/database.py) y [`backend/app/routers/devices.py`](../../backend/app/routers/devices.py)
+* [`backend/app/database.py`](../../versiones_academicas/parte_ii/backend/app/database.py) y [`backend/app/routers/devices.py`](../../versiones_academicas/parte_ii/backend/app/routers/devices.py)
 
 ---
 
