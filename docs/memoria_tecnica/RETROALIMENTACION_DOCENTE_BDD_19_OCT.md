@@ -4,7 +4,7 @@
 **Docente:** Ing. María del Carmen Salazar Torres, Mgtr. (`mcsalazarto@uide.edu.ec`)  
 **Fecha de Retroalimentación:** Lunes, 19 de octubre de 2026, 08:59  
 **Estudiantes:** Daniel Fernando Pazmiño Mera, Matias Nicolas Herrera Cueva, Ihair Geordano Llamuca López  
-**Documento Evaluado:** [Proyecto Integrador Fase 1.pdf](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/Proyecto%20Integrador%20Fase%201.pdf) / [diagrama entidad relacion actual.pdf](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/diagrama%20entidad%20relacion%20actual.pdf)
+**Documento Evaluado:** [Proyecto Integrador Fase 1.pdf](../../archivo_academico/database/diagramas_eer/Proyecto%20Integrador%20Fase%201.pdf) / [diagrama entidad relacion actual.pdf](../../archivo_academico/database/diagramas_eer/diagrama%20entidad%20relacion%20actual.pdf)
 
 ---
 
@@ -45,7 +45,7 @@
 
 ### 2.3. Observación 2: Inconsistencia Textual en el Reporte PDF (Términos Comerciales Ajenos al Dominio)
 * **Diagnóstico:**  
-  En la página 1 del documento entregado ([Proyecto Integrador Fase 1.pdf](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/Proyecto%20Integrador%20Fase%201.pdf)), en la sección **"2. Dominios de Datos Requeridos"**, se incluyó textualmente el enunciado de una plantilla genérica de comercio tradicional:
+  En la página 1 del documento entregado ([Proyecto Integrador Fase 1.pdf](../../archivo_academico/database/diagramas_eer/Proyecto%20Integrador%20Fase%201.pdf)), en la sección **"2. Dominios de Datos Requeridos"**, se incluyó textualmente el enunciado de una plantilla genérica de comercio tradicional:
   > *"• Clientes y Entidades Comerciales: Información general, datos de contacto, identificaciones fiscales/legales y direcciones.*  
   > *• Catálogo de Productos y Categorías: Artículos, familias/categorías, precios base y especificaciones técnicas.*  
   > *• Transacciones e Inventario: Documentos de cabecera/detalle (facturas, pedidos), movimientos de stock y estados transaccionales."*

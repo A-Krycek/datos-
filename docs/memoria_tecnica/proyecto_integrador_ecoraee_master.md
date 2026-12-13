@@ -111,7 +111,7 @@
 * **Acciones Correctivas Obligatorias:**
   1. **Clave Parcial en `DETALLE_MOVIMIENTO`:** En el diagrama conceptual EER (Draw.io), incorporar el atributo discriminador `numero_linea` (o `secuencia_item`) con **subrayado discontinuo (dashed line)** vinculado a `DETALLE_MOVIMIENTO`.
   2. **Depuración Textual del PDF de Entrega (Sección 2):** Eliminar conceptos comerciales genéricos ("clientes, precios, facturas, pedidos") y formalizar los 4 dominios reales de **EcoRAEE Cloud** (Generadores/Donantes, Catálogo de RAEE y Clasificación Técnica, Gestión Logística/Trazabilidad, Evidencias Digitales y Destino Final).
-  3. **Documento Técnico de Soporte:** Generado en [`docs/RETROALIMENTACION_DOCENTE_BDD_19_OCT.md`](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/docs/RETROALIMENTACION_DOCENTE_BDD_19_OCT.md).
+  3. **Documento Técnico de Soporte:** Generado en [`docs/RETROALIMENTACION_DOCENTE_BDD_19_OCT.md`](RETROALIMENTACION_DOCENTE_BDD_19_OCT.md).
 
 ### 3.1. Correcciones Metodológicas Implementadas
 1. **Entidades Débiles en Chen Puro:**

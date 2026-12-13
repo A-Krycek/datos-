@@ -95,3 +95,5 @@ Se conectaron los formularios de evaluación y cierre con sus tablas y se aplic�
 Pasaron 18 pruebas locales. Dos recorridos de Chrome en Compose aislado con PostgreSQL completaron alta, foto, evaluación, traslado, recepción y cierre por donación. El segundo registró dos donaciones entre siete equipos activos. Sigue pendiente la validación en una cuenta AWS, Lucidchart y el cuaderno remoto. El informe inicial se conserva como diagnóstico anterior a estas correcciones.
 
 [Estado modular y comprobaciones](../ESTADO_MODULAR.md)
+
+**Control de enlaces.** Se sustituyeron seis referencias absolutas de Windows en la memoria técnica por rutas relativas a los PDF y la retroalimentación docente. Se contrastaron 200 referencias internas de las guías, producción y este informe con el árbol de Git. Todos los destinos existen. Se excluyeron el resto de documentos históricos, enlaces externos y anclas.
