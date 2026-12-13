@@ -1,5 +1,95 @@
 # Glosario y fichas de estudio de EcoRAEE
 
+## Cómo leer las siglas desde cero
+
+Busca una sigla con **Ctrl + F**. Para responder en clase, di primero el nombre en español, explica para qué sirve y termina con un ejemplo. Los nombres en inglés te ayudan a reconocer las letras en las diapositivas.
+
+**Ejemplo oral.** «RAEE significa residuos de aparatos eléctricos y electrónicos. Cuando recibimos una computadora retirada, le asignamos un código QR para abrir su expediente. El código identifica el equipo. Para reconstruir quién lo recibió y qué pasó después consultamos su historial».
+
+### Cómo descifrar los códigos de los entregables
+
+El número identifica una ficha dentro de una categoría. No indica prioridad. En los nombres de archivo, AEI-02 corresponde a la entrega de diseño futuro y AEI-03 a la de hoja de ruta y gobierno.
+
+| Código | Qué debes leer | Pregunta que ayuda a responder |
+|---|---|---|
+| H / P / OBJ | Hallazgo, problema y objetivo | ¿Qué observamos, qué perjuicio causa y qué queremos conseguir? |
+| PA / RA / RN | Principio de arquitectura, requisito de arquitectura y regla de negocio | ¿Qué criterio guía, qué debe cumplir la solución y qué operación se permite? |
+| CAP / PRC | Capacidad y proceso | ¿Qué sabe hacer la organización y qué pasos sigue? |
+| OI / MOD / TEC | Objeto de información, módulo y componente tecnológico | ¿Qué información se usa, qué función la procesa y dónde se ejecuta? |
+| B / INI / R | Brecha, iniciativa y riesgo | ¿Qué falta, qué trabajo lo corrige y qué podría salir mal? |
+| D / G | Diagrama y compuerta de decisión | D2 de la segunda entrega muestra el proceso. G3 dentro de ese proceso evalúa el destino ético. |
+| KPI | Key Performance Indicator, indicador clave de desempeño | ¿Cómo sabremos si mejoró el resultado? |
+
+**Traduce esta cadena sin memorizar los números.** P-05 → OBJ-05 → B-03 → INI-03 → KPI-04. Cuesta encontrar fotografías. Queremos facilitar la auditoría. Falta vincular cada archivo con su equipo. La iniciativa organiza ese vínculo. El indicador mide qué proporción tiene evidencia válida. Esta es una de las rutas de P-05. La otra aborda seguridad mediante B-06 e INI-06.
+
+**Instituciones.** La [memoria del proyecto](../memoria_tecnica/proyecto_integrador_ecoraee_master.md) utiliza UIDA para Universidad Internacional de América y UIDE para Universidad Internacional del Ecuador. ASU significa Arizona State University. Usa la denominación del caso cuando expliques los roles de UIDA.
+
+### Semanas 1 a 5 · Fundamentos y marcos
+
+| Sigla o expresión | Nombre y traducción | Cómo explicarlo con EcoRAEE |
+|---|---|---|
+| EA / AE | Enterprise Architecture, arquitectura empresarial | Conecta objetivos, responsables, información y tecnología para poder justificar el destino de un equipo. |
+| AS-IS / TO-BE | As is, tal como está. To be, estado deseado | Pasamos de fotos dispersas a un expediente consultable. Son expresiones en inglés. |
+| TOGAF | The Open Group Architecture Framework, marco de arquitectura de The Open Group | Ayuda a organizar el trabajo desde el diagnóstico hasta el gobierno del cambio. |
+| ADM | Architecture Development Method, método de desarrollo de arquitectura | Es el método de TOGAF. En la fase B revisamos el proceso y en D la infraestructura que lo soporta. |
+| CSVLOD | Considerations, Standards, Visions, Landscapes, Outlines, Designs | Criterios, estándares, visiones, panoramas, esquemas y diseños. Por ejemplo, dirección consulta la visión y desarrollo consulta el diseño. |
+| TI / IT y OT | Tecnologías de la información, Information Technology. OT significa Operational Technology, tecnología operacional | El portal gestiona información. Una báscula industrial conectada sería un ejemplo de OT. |
+| ISA-95 | International Society of Automation, Sociedad Internacional de Automatización. 95 identifica la familia de normas | Permite situar la operación de acopio y la planificación institucional en niveles distintos. |
+| RAMI 4.0 | Reference Architectural Model Industrie 4.0, modelo de referencia de arquitectura para la industria 4.0 | Ayuda a estudiar una báscula según sus capas, jerarquía y ciclo de vida. |
+| IEC 61499 | International Electrotechnical Commission, Comisión Electrotécnica Internacional. 61499 identifica la serie | Permite describir automatización distribuida con bloques funcionales. La báscula es un caso hipotético. |
+| ISO / OMG | International Organization for Standardization, Organización Internacional de Normalización. Object Management Group, organización que mantiene BPMN | Para discutir riesgos usamos ISO 31000. Para dibujar el proceso consultamos la especificación de OMG. |
+
+### Semanas 6 a 8 · Negocio e información
+
+| Sigla | Nombre y traducción | Ejemplo |
+|---|---|---|
+| BA / IA | Business Architecture, arquitectura de negocio. Information Architecture, arquitectura de información | BA define quién recibe. IA define qué datos conservar. En la semana 14, IA también puede significar inteligencia artificial. |
+| BPMN | Business Process Model and Notation, modelo y notación de procesos de negocio | Permite representar la recepción, el diagnóstico y las decisiones de destino. |
+| XOR | Exclusive OR, o exclusiva | Si el diagnóstico obliga a elegir una sola ruta, se toma una salida. |
+| QR / ID / UUID | Quick Response, respuesta rápida. Identifier, identificador. Universally Unique Identifier, identificador universalmente único | El QR permite leer un código. El ID identifica un registro. Un UUID es una opción para generar identificadores en distintas sedes. |
+| BD / SGBD / RDBMS | Base de datos, sistema gestor de bases de datos y Relational Database Management System, gestor de bases de datos relacionales | PostgreSQL administra las tablas del expediente. |
+| PK / FK | Primary Key, clave primaria. Foreign Key, clave foránea | La primera identifica un dispositivo. La segunda permite que una evidencia lo referencie. |
+| 3FN / 3NF | Tercera forma normal, Third Normal Form | Evita, por ejemplo, repetir en cada equipo el nombre que depende del identificador de su centro. |
+| SQL / DDL / DML | Structured Query Language, lenguaje de consulta estructurado. Data Definition Language define estructuras. Data Manipulation Language modifica datos | Crear una tabla usa DDL. Insertar un dispositivo usa DML. |
+| ACID | Atomicity, Consistency, Isolation, Durability. Atomicidad, consistencia, aislamiento y durabilidad | Al mover un equipo, la salida y la entrada deben confirmarse juntas, respetar reglas, gestionar concurrencia y persistir tras confirmar. |
+| ORM / BLOB | Object-Relational Mapping, mapeo entre objetos y tablas. Binary Large Object, objeto binario grande | Un ORM traduce operaciones a la base. EcoRAEE usa SQL directo y puede guardar la foto como archivo externo con su referencia en la base. |
+| SHA-256 | Secure Hash Algorithm, algoritmo de resumen criptográfico de 256 bits | Permite comprobar si los bytes de una foto coinciden con una huella de confianza. |
+
+### Semanas 9 a 11 · Aplicaciones y tecnología
+
+| Sigla | Nombre y traducción | Ejemplo |
+|---|---|---|
+| AA / MVP | Application Architecture, arquitectura de aplicaciones. Minimum Viable Product, producto mínimo viable | La primera describe cómo colaboran los módulos. El segundo permite probar un flujo útil con alcance limitado. |
+| UX / SPA | User Experience, experiencia de usuario. Single Page Application, aplicación de una sola página | Ver la foto antes de enviarla mejora la experiencia en el portal. |
+| API / REST | Application Programming Interface, interfaz de programación de aplicaciones. Representational State Transfer, transferencia de estado representacional | La API define cómo pedir el expediente. REST es un estilo para organizar la interacción alrededor de recursos como dispositivos. |
+| URL / HTTP / HTTPS / TLS | Uniform Resource Locator, dirección de un recurso. Hypertext Transfer Protocol, protocolo de transferencia de hipertexto. HTTPS es su variante segura mediante Transport Layer Security, seguridad de la capa de transporte | La dirección indica dónde pedir una foto. HTTPS protege el intercambio durante ese tramo. |
+| CORS | Cross-Origin Resource Sharing, intercambio de recursos entre orígenes | Regula qué respuestas de otro origen puede leer el navegador. El servidor verifica además los permisos del usuario. |
+| JWT / RBAC | JSON Web Token, token web con datos en formato JavaScript Object Notation. Role-Based Access Control, control de acceso basado en roles | El sistema verifica el token firmado y comprueba si el rol puede registrar una evaluación. |
+| AWS / IAM | Amazon Web Services, servicios en la nube de Amazon. Identity and Access Management, gestión de identidades y accesos | IAM controla, por ejemplo, qué servicio puede escribir fotos en la nube. |
+| VPC / AZ / VPN | Virtual Private Cloud, red privada virtual en la nube. Availability Zone, zona de disponibilidad. Virtual Private Network, red privada virtual | La VPC delimita la red. Una AZ es una ubicación aislada dentro de una región. Una VPN permitiría conectar una sede con la red. |
+| EC2 / ECS / ECR | Elastic Compute Cloud, cómputo en servidores virtuales. Elastic Container Service, gestión de contenedores. Elastic Container Registry, repositorio de imágenes | El diseño previo usa EC2. La evolución propone almacenar imágenes en ECR y ejecutar las tareas de ECS con Fargate. |
+| ALB / RDS / S3 | Application Load Balancer, balanceador de aplicaciones. Relational Database Service, servicio de bases relacionales. Simple Storage Service, almacenamiento de objetos | El balanceador dirige la petición, RDS conserva datos del equipo y S3 conserva la foto. |
+| SQS / DLQ / SNS | Simple Queue Service, servicio de colas. Dead-Letter Queue, cola de mensajes fallidos. Simple Notification Service, servicio de notificaciones | Una cola entrega eventos a auditoría. Los fallos persistentes pueden ir a otra cola para revisión. SNS permite avisar a suscriptores. |
+| NAS / OS / LTS / COTS | Network Attached Storage, almacenamiento en red. Operating System, sistema operativo. Long-Term Support, soporte prolongado. Commercial Off-The-Shelf, producto comercial listo para usar | Al revisar infraestructura, identifica dónde se guardan archivos, qué sistema los soporta, cuánto dura su mantenimiento y qué producto podría adquirirse. |
+
+### Semanas 12 a 16 · Gobierno, riesgos y futuro
+
+| Sigla | Nombre y traducción | Ejemplo |
+|---|---|---|
+| RFC / ARB / ADR | Request for Change, solicitud de cambio en este proceso. Architecture Review Board, comité de revisión de arquitectura. Architecture Decision Record, registro de decisión arquitectónica | Se solicita cambiar la infraestructura, el comité evalúa el impacto y el equipo documenta la decisión. |
+| PR / CI / QA / E2E | Pull Request, solicitud de integración. Continuous Integration, integración continua. Quality Assurance, aseguramiento de calidad. End-to-End, de extremo a extremo | El equipo propone código, ejecuta pruebas automáticas y comprueba el recorrido completo de un QR. |
+| SLA / RTO / RPO | Service Level Agreement, acuerdo de nivel de servicio. Recovery Time Objective, tiempo objetivo de recuperación. Recovery Point Objective, punto objetivo de recuperación | Ejemplo hipotético con caída a las 10:00. RTO de una hora exige volver a operar a más tardar a las 11:00. RPO de 15 minutos exige poder recuperar al menos hasta las 09:45. |
+| AI / IA / ML | Artificial Intelligence, inteligencia artificial. Machine Learning, aprendizaje automático | Predecir llegadas con datos históricos sería un uso de ML. El cálculo actual de flujo máximo usa capacidades dadas. |
+| Green IT | Green Information Technology, tecnologías de información sostenibles | Medir almacenamiento por expediente ayuda a evaluar el consumo de recursos de la plataforma. |
+
+**Palabras que puedes encontrar en las pruebas.** GET consulta un recurso. UNIQUE impide repetir un valor como el QR. RETURNING devuelve datos de una operación. PRAGMA permite consultar o ajustar opciones en SQLite. PM2 es el nombre del gestor de procesos de la versión histórica.
+
+**Archivos de evidencia.** MIME significa Multipurpose Internet Mail Extensions y sirve para indicar el tipo de contenido. JPG es una extensión de JPEG, Joint Photographic Experts Group. PNG significa Portable Network Graphics. WebP es otro formato de imagen. PDF significa Portable Document Format. MB y GB indican tamaño en megabytes y gigabytes.
+
+**Práctica sin mirar.** ¿Quién autoriza al técnico y quién permite al servicio guardar la foto? ¿Qué diferencia hay entre tiempo de recuperación y pérdida tolerable? ¿Qué documento abre un cambio y cuál explica la decisión? Respuestas para comprobarte al final del ensayo en las filas de RBAC e IAM, RTO y RPO, RFC y ADR.
+
+Aplica estos conceptos en el [simulacro por unidades](ESTUDIO_POR_UNIDADES.md).
+
 Estudia una fila por vez. Tapa la última columna y explica de memoria qué falla, a quién afecta, qué cambia y cómo se comprobaría. Los códigos y asociaciones provienen de los entregables AEI-02 y AEI-03. La [guía de defensa](GUIA_DEFENSA_ECORAEE.md) explica sus límites frente al software actual.
 
 ## Cada objetivo, problema y principio asociado
@@ -95,3 +185,14 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | SQS / Lambda / DLQ | Cola de trabajo, función que procesa eventos y cola para mensajes que agotaron los reintentos configurados. |
 | RPO / RTO | Pérdida de datos tolerable medida en tiempo y tiempo objetivo para recuperar el servicio. Requieren acuerdo y prueba. |
 | Flujo máximo / corte mínimo | Mayor cantidad transportable entre origen y destino bajo las capacidades del grafo y partición que determina ese límite. |
+| CSVLOD | Clasificación de artefactos por criterios, estándares, visiones, panoramas, esquemas y diseños. |
+| Zachman | Matriz de perspectivas y preguntas sobre qué, cómo, dónde, quién, cuándo y por qué. |
+| TI / OT | Tecnología de información y tecnología operacional que observa o controla procesos físicos. |
+| ISA-95 / RAMI 4.0 / IEC 61499 | Integración entre empresa y operación, modelo industrial de tres ejes y bloques funcionales para control distribuido, respectivamente. |
+| Pool / lane | Participante de una colaboración BPMN y carril que organiza responsabilidades dentro de un proceso. |
+| ArchiMate | Lenguaje para representar relaciones entre negocio, aplicaciones y tecnología. |
+| Cohesión / acoplamiento | Relación interna entre responsabilidades y dependencia entre componentes. Ejemplo de acoplamiento en EcoRAEE es el esquema compartido. |
+| Idempotencia | Repetir una operación produce el mismo efecto previsto que ejecutarla una vez. Ayuda a procesar reintentos. |
+| Cohorte | Conjunto de equipos que comparte un criterio de entrada y un periodo de observación para comparar resultados. |
+| Edge computing | Procesamiento cerca del origen del dato, como un puesto de acopio con sincronización posterior. |
+| Green IT | Gestión de la huella ambiental de los sistemas tecnológicos durante su ciclo de vida. |
