@@ -3,17 +3,38 @@
 **Asignatura:** Innovación en la Sociedad  
 **Requisitos Asociados:** `RF-IN-01` a `RF-IN-05`, `RNF-07`, `RNF-10`, `CP-15`, `Criterio Global 10`  
 **Artefactos en el Repositorio:**
-* [`innovation/analisis_social_etico_sostenibilidad_ecoraee.md`](../../innovation/analisis_social_etico_sostenibilidad_ecoraee.md)
-* [`innovation/executive_pitch_en.md`](../../innovation/executive_pitch_en.md)
-* [`frontend/vanilla/index.html`](../../frontend/vanilla/index.html) y [`frontend/vanilla/styles.css`](../../frontend/vanilla/styles.css) (controles de accesibilidad e identidad)
+* [`innovation/analisis_social_etico_sostenibilidad_ecoraee.md`](../../archivo_academico/innovation/analisis_social_etico_sostenibilidad_ecoraee.md)
+* [`innovation/executive_pitch_en.md`](../../archivo_academico/innovation/executive_pitch_en.md)
+* [`frontend/vanilla/index.html`](../../produccion/frontend/vanilla/index.html) y [`frontend/vanilla/styles.css`](../../produccion/frontend/vanilla/styles.css) (controles de accesibilidad e identidad)
 
 ---
 
 ## 1. El POR QUÉ de Cada Decisión Socio-Técnica
 
-### 1.1 ¿Por qué combinar el modelo Top-Down con Bottom-Up en EcoRAEE Cloud?
-* **Decisión:** Diseñar una plataforma de articulación **híbrida** que une estándares formales de auditoría y trazabilidad (*Top-Down*) con accesibilidad comunitaria para recicladores de base y generadores ciudadanos (*Bottom-Up*).
-* **Por qué (`RF-IN-02`):** Una regulación exclusivamente *Top-Down* (multas, trámites rígidos) excluye a los recicladores informales que recolectan la mayor fracción real de basura electrónica en Quito, empujándolos a quemar cables al aire libre. Un modelo puramente *Bottom-Up* carece de trazabilidad legal. La plataforma híbrida digitaliza la custodia sin excluir al actor comunitario.
+### 1.1 ¿Quién decide en EcoRAEE? (RF-IN-02)
+
+**El diseño es híbrido y en la implementación documentada predomina el enfoque top-down.** El criterio para clasificar cada decisión es quién identifica la necesidad, quién propone el cambio y quién tiene autoridad para adoptarlo.
+
+| Enfoque | Qué significa | Cómo defenderlo |
+|---|---|---|
+| Top-down, de arriba hacia abajo | La institución establece reglas comunes que aplica el equipo operativo. | La regla de negocio RN-04 impide autorizar para donación un equipo clasificado como no recuperable. El técnico registra el diagnóstico y la aplicación hace cumplir el criterio. |
+| Bottom-up, de abajo hacia arriba | Quienes realizan o reciben el servicio impulsan cambios en el proceso. | Ejemplo propuesto para un piloto. Los recicladores detectan que se adjuntan fotos equivocadas, proponen revisar la imagen antes de guardar y evalúan si disminuyen los errores. |
+| Híbrido | La institución y quienes trabajan en campo intervienen en decisiones complementarias. | La institución exige evidencia de custodia y los operadores deciden junto con el equipo cómo capturarla durante la recepción. |
+
+La vista previa, el alto contraste y el texto ampliable ya existen. Demuestran atención a la experiencia de uso. Para atribuir su origen a una iniciativa comunitaria haría falta identificar quién la propuso, qué decisión modificó y cómo se validó. En los materiales revisados queda pendiente esa evidencia. Para un piloto, registrar la sugerencia con consentimiento, el cambio acordado y los errores por cada 100 registros antes y después.
+
+#### Diferenciadores frente al registro en hojas de cálculo y fotos dispersas
+
+| Diferenciador | A quién beneficia y por qué | Qué mostrar en la defensa |
+|---|---|---|
+| Control ético de donaciones | Protege a la comunidad receptora frente al traslado de equipos inservibles bajo la figura de donación. | Intentar autorizar una donación con diagnóstico NO_RECUPERABLE y explicar el [rechazo de RN-04](../../produccion/microservices/devices-service/app/main.py#L177). |
+| Expediente por código QR | El responsable de custodia puede consultar el equipo y sus fotos sin buscar archivos por separado. | Abrir el [expediente integrado](../../produccion/microservices/devices-service/app/main.py#L419) y comprobar que el servicio de evidencias respondió antes de interpretar una lista vacía. |
+| Planificación de capacidad | Logística puede identificar qué tramo limita el volumen de equipos que se puede trasladar. | Variar la capacidad de una ruta en el [modelo de red](../../produccion/microservices/network-service/app/main.py) y comparar el flujo máximo. El resultado depende de la calidad de los datos de entrada. |
+| Accesibilidad en recepción | El operador puede ampliar el texto, mejorar el contraste y comprobar qué imagen adjunta. | Activar los [controles visuales](../../produccion/frontend/vanilla/app.js#L2588) y mostrar la [vista previa](../../produccion/frontend/vanilla/app.js#L1327). La mejora de uso debe medirse con participantes. |
+
+**Pregunta del profesor. ¿Qué tiene de innovador si el QR ya existe?** El aporte está en cómo cambia la decisión de entrega. Antes, una foto dispersa y una fila de inventario podían requerir comprobaciones manuales. Ahora el operador puede consultar la evidencia vinculada y la aplicación bloquea una donación incompatible con el diagnóstico. Para medir el impacto compararía tiempos de búsqueda y entregas incorrectas en periodos equivalentes.
+
+**Precisión para la defensa.** El análisis histórico menciona blockchain e incentivos. Para la demostración actual usa el expediente por QR y las validaciones del código. La implementación de una cadena de bloques y el efecto de incentivos comunitarios requieren evidencia adicional.
 
 ### 1.2 ¿Por qué el análisis ético modificó directamente el código y las reglas de negocio del software (Criterio de Aceptación #10)?
 * **Decisión:** El análisis social/ético **produjo 3 cambios concretos** exigidos en la arquitectura técnica del producto:
@@ -36,7 +57,7 @@
    * **Emisiones Evitadas ($\text{CO}_2\text{e}$):** $\text{Kg Reutilizados} \times 1.85\text{ kg CO}_2\text{e/kg}$.
 3. **Escenario Futuro Crítico 2030 y Pitch Ejecutivo en Inglés (`RF-IN-05`):**
    * Proyección hacia 2030 contemplando obsolescencia de aceleradores de IA, racks y dispositivos IoT urbanos.
-   * Elaboración del guion estructurado cronometrado de 5 minutos en inglés en [`executive_pitch_en.md`](../../innovation/executive_pitch_en.md), cubriendo problema global ($>53$ millones de toneladas/año, $<3\%$ trazado formalmente en Ecuador), solución MVP, rigor de ingeniería, ética y visión.
+   * Elaboración del guion estructurado cronometrado de 5 minutos en inglés en [`executive_pitch_en.md`](../../archivo_academico/innovation/executive_pitch_en.md), cubriendo problema global ($>53$ millones de toneladas/año, $<3\%$ trazado formalmente en Ecuador), solución MVP, rigor de ingeniería, ética y visión.
 
 ---
 
