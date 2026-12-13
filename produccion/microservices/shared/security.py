@@ -73,7 +73,7 @@ class RoleChecker:
         self.allowed_roles = allowed_roles
 
     def __call__(self, current_user: dict = Depends(get_current_user)) -> dict:
-        if current_user["role"] not in self.allowed_roles and current_user["role"] != "ROL_ADMIN":
+        if current_user["role"] not in self.allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Acceso denegado: se requiere uno de {self.allowed_roles}.",

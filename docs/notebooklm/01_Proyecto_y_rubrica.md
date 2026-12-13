@@ -39,7 +39,7 @@ Son responsabilidades de preparación. Cada integrante debe mencionar el trabajo
 2. RF-INT-02. ¿Se puede recuperar un movimiento en otra sesión? Contrastar la pantalla con la persistencia del manifiesto.
 3. RF-INT-03. ¿La secuencia enlaza ingreso, evaluación y destino, con responsable y fecha?
 4. RF-INT-04. ¿Al cambiar la capacidad de una arista de prueba en la base cambia el cálculo? Ver CP-09.
-5. RF-INT-05. ¿Los indicadores se pueden recalcular desde registros? Revisar los valores fijos del tablero.
+5. RF-INT-05. ¿Coincide el porcentaje de donación del tablero con los destinos de tipo 1 divididos por el total de equipos activos?
 6. RF-INT-06. ¿Otro integrante puede reproducir la prueba con el commit, configuración de ejemplo y datos sintéticos?
 
 **Ensayo.** Explica en 45 segundos qué pierde la institución si solo guarda la última ubicación. Una buena respuesta identifica qué pregunta queda sin resolver, qué registro la resuelve, quién lo produce y cómo verificarlo.

@@ -2,6 +2,8 @@
 
 Una API es el contrato con el que la interfaz envía y consulta datos. En local, el navegador abre http://127.0.0.1:8080/app/ y Nginx reenvía las solicitudes. El prefijo de todas las rutas de esta tabla es /api/v1. En AWS la web abre en la raíz de CloudFront y el balanceador distribuye las peticiones. El puerto 8000 de la Parte II corresponde al monolito histórico.
 
+**Cómo usar esta tabla.** En el portal modular v004 el técnico registra el dictamen y administración, logística o auditoría confirma el destino. La transición genérica solo permite pasar de registrado a recolectado. Verifica el mismo QR en evaluacion_tecnica y destino_final. La ficha 08 separa el hallazgo histórico de la corrección.
+
 | Paso | Operación y responsable | Qué comprobar |
 |---|---|---|
 | Ingreso | POST /auth/login y GET /auth/me, autenticación en 8001 | Identidad y rol correctos. Ocultar credenciales y token de sesión. |
@@ -9,7 +11,9 @@ Una API es el contrato con el que la interfaz envía y consulta datos. En local,
 | Alta | POST /devices | Guardar un QR de ensayo único y recuperar el dispositivo tras recargar. Repetir el QR debe producir conflicto 409. |
 | Foto | POST /evidences/upload/{codigo_qr} y GET /evidences/list/{codigo_qr}, evidencias en 8003 | Ver la miniatura antes de guardar y descargar la imagen guardada desde otra sesión autorizada. Son dos pruebas distintas. |
 | Evaluación | POST /devices/evaluations | Comprobar diagnóstico, usuario y regla de donación. |
-| Logística | GET /network/optimize-flow?escenario=BASE, red en 8004 | Repetir con CONTINGENCIA y comparar capacidad y aristas críticas. |
+| Logística | GET /network/optimize-flow?escenario=BASE, red en 8004 | Verificar la respuesta de red y comparar con CONTINGENCIA. Comprueba origen_datos y las filas activas. Si la consulta falla, el portal muestra N/D. El manifiesto se recupera desde la base. |
+| Traslado | POST y GET /devices/movements y POST /devices/movements/{id}/deliver | Usar administración o logística, foto, dos centros y ruta activa. Verificar la reserva de capacidad y la ubicación tras recibir. |
+| Indicadores | GET /devices/stats/dashboard | Comparar población activa y cierres por destino. |
 | Cierre | POST /devices/final-destination y GET /devices/{qr}/traceability | Verificar certificado, receptor y secuencia de estados. |
 | Integración | GET /devices/{qr}/full-dossier | Revisar service_status de evidencias y red antes de interpretar una lista vacía. |
 

@@ -1,16 +1,18 @@
+from datetime import date
 import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Literal, Optional, Union
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, Response, status
+from fastapi import Body, APIRouter, Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 root_path = Path(__file__).resolve().parents[3]
 if str(root_path) not in sys.path:
     sys.path.insert(0, str(root_path))
 
+from microservices.shared import custody  # noqa: E402
 from microservices.shared.config import load_settings  # noqa: E402
 from microservices.shared.database import check_db_health, get_db  # noqa: E402
 from microservices.shared.events import EventPublisher  # noqa: E402
@@ -57,6 +59,9 @@ attach_observability(app, "devices-service")
 router = APIRouter(prefix=f"{settings.API_V1_STR}/devices", tags=["Gestión de Dispositivos y Trazabilidad"])
 
 
+router.include_router(custody.router)
+
+
 def _obtener_dispositivo_completo(cursor, id_dispositivo: int):
     cursor.execute("SELECT * FROM dispositivo WHERE id_dispositivo = ?", (id_dispositivo,))
     row = cursor.fetchone()
@@ -69,20 +74,53 @@ def _obtener_dispositivo_completo(cursor, id_dispositivo: int):
     )
     disp["historial"] = [dict(h) for h in cursor.fetchall()]
     disp["activo"] = True if ("activo" not in disp or disp["activo"] is None) else bool(disp["activo"])
+    cursor.execute("SELECT * FROM evaluacion_tecnica WHERE id_dispositivo=? ORDER BY id_evaluacion DESC LIMIT 1",
+                   (id_dispositivo,))
+    evaluation = cursor.fetchone()
+    disp["evaluacion"] = dict(evaluation) if evaluation else None
+    cursor.execute("SELECT * FROM destino_final WHERE id_dispositivo=? ORDER BY id_destino DESC LIMIT 1",
+                   (id_dispositivo,))
+    destination = cursor.fetchone()
+    disp["destino"] = dict(destination) if destination else None
+    disp["en_transito"] = custody.pending(cursor, id_dispositivo)
     return disp
 
 
 def _resolver_id_dispositivo(cursor, identifier: str) -> Optional[int]:
-    if identifier.isdigit():
-        cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE id_dispositivo = ?", (int(identifier),))
-        row = cursor.fetchone()
-        if row:
-            return row["id_dispositivo"] if isinstance(row, dict) else row[0]
+    # A numeric QR is still a QR. /id/{id} remains unambiguous for database keys.
     cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE codigo_qr = ?", (identifier,))
     row = cursor.fetchone()
+    if not row and identifier.isascii() and identifier.isdigit() and len(identifier) <= 10:
+        cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE id_dispositivo = ?", (int(identifier),))
+        row = cursor.fetchone()
     if row:
         return row["id_dispositivo"] if isinstance(row, dict) else row[0]
     return None
+
+
+@router.get("/reports/{qr}")
+def compliance_report(qr: str, user=Depends(RoleChecker(["ROL_ADMIN", "ROL_AUDITOR", "ROL_LOGISTICA"]))):
+    """Use the task role to sign this read, never send AWS credentials to the browser."""
+    from urllib.parse import quote
+    import boto3
+    from botocore.auth import SigV4Auth
+    from botocore.awsrequest import AWSRequest
+
+    base = os.getenv("REPORT_API_URL", "").rstrip("/")
+    if not base or not base.startswith("https://"):
+        raise HTTPException(503, "Informe AWS sin configurar.")
+    if qr in {".", ".."} or "/" in qr:
+        raise HTTPException(422, "QR no válido.")
+    url = base + "/api/v1/serverless/compliance-report/" + quote(qr, safe="")
+    request = AWSRequest(method="GET", url=url)
+    session = boto3.Session()
+    SigV4Auth(session.get_credentials().get_frozen_credentials(), "execute-api", os.environ["AWS_REGION"]).add_auth(request)
+    try:
+        result = httpx.get(url, headers=dict(request.headers), timeout=8)
+        result.raise_for_status()
+        return result.json()
+    except (ValueError, httpx.HTTPError):
+        raise HTTPException(502, "Informe no disponible.") from None
 
 
 @router.get("/stats/dashboard", response_model=StatsDashboardResponse)
@@ -92,36 +130,30 @@ def obtener_metricas_dashboard(
 ):
     """Retorna métricas consolidadas del dashboard ejecutivo."""
     cursor = db.cursor()
-    cursor.execute("SELECT COUNT(*) as total_disp, COALESCE(SUM(peso_kg), 0.0) as total_peso FROM dispositivo")
-    res = cursor.fetchone()
-    total_disp = res["total_disp"] if res else 0
-    total_kg = float(res["total_peso"]) if res else 0.0
+    cursor.execute("""SELECT d.peso_kg, d.categoria,
+        (SELECT h.id_estado FROM historial_estado h WHERE h.id_dispositivo=d.id_dispositivo
+         ORDER BY numero_secuencia DESC, id_historial DESC LIMIT 1) AS estado,
+        (SELECT f.id_tipo_destino FROM destino_final f WHERE f.id_dispositivo=d.id_dispositivo
+         ORDER BY id_destino DESC LIMIT 1) AS destino
+        FROM dispositivo d WHERE d.activo=1""")
+    rows = cursor.fetchall()
+    cursor.execute("SELECT COUNT(*) AS total FROM lote")
+    states, categories = {}, {}
+    for row in rows:
+        state = custody.STATES[row["estado"] or 0]
+        category = row["categoria"] or "Sin categoría"
+        states[state] = states.get(state, 0) + 1
+        categories[category] = categories.get(category, 0) + 1
+    total = len(rows)
 
-    cursor.execute(
-        """SELECT id_estado, COUNT(*) as cantidad
-           FROM historial_estado
-           WHERE fecha_fin IS NULL
-           GROUP BY id_estado"""
-    )
-    dist_estados = {f"ESTADO_{r['id_estado']}": r["cantidad"] for r in cursor.fetchall()}
+    def rate(kind):
+        return round(100 * sum(r["destino"] == kind for r in rows) / total, 1) if total else 0.0
 
-    dist_cat = {
-        "Computadoras": 15,
-        "Monitores": 5,
-        "Tablets": 4,
-        "Teléfonos": 4,
-        "Equipos de Red": 4,
-    }
     return StatsDashboardResponse(
-        total_dispositivos=total_disp if total_disp > 0 else 32,
-        total_kg=round(total_kg if total_kg > 0 else 142.10, 2),
-        tasa_reutilizacion_pct=65.5,
-        tasa_reciclaje_pct=34.5,
-        capacidad_red_semanal_kg=3100.0,
-        distribucion_estados=dist_estados
-        if dist_estados
-        else {"REGISTRADO": 10, "EVALUADO": 8, "LISTO_DONACION": 10, "TRAZABILIDAD_CERRADA": 4},
-        distribucion_categorias=dist_cat,
+        total_dispositivos=total, total_kg=round(sum(r["peso_kg"] for r in rows), 2),
+        tasa_reutilizacion_pct=rate(1), tasa_reciclaje_pct=rate(2),
+        total_lotes=cursor.fetchone()["total"], equipos_en_proceso=sum(r["destino"] is None for r in rows),
+        distribucion_estados=states, distribucion_categorias=categories,
     )
 
 
@@ -149,9 +181,10 @@ def crear_lote(
             detail=f"Ya existe un lote con el código '{lote_in.codigo_lote}'.",
         )
     cursor.execute(
-        """INSERT INTO lote (codigo_lote, id_generador, cantidad_declarada, peso_declarado_kg, observaciones)
-           VALUES (?, ?, ?, ?, ?)""",
-        (lote_in.codigo_lote, lote_in.id_generador, lote_in.cantidad_declarada, lote_in.peso_declarado_kg, lote_in.observaciones),
+        """INSERT INTO lote (codigo_lote, id_generador, cantidad_declarada, peso_declarado_kg, observaciones, generador_nombre, centro_nombre)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (lote_in.codigo_lote, lote_in.id_generador, lote_in.cantidad_declarada, lote_in.peso_declarado_kg, lote_in.observaciones,
+         lote_in.generador_nombre, lote_in.centro_nombre),
     )
     cursor.execute("SELECT * FROM lote WHERE codigo_lote = ?", (lote_in.codigo_lote,))
     return dict(cursor.fetchone())
@@ -172,45 +205,39 @@ def registrar_evaluacion_tecnica(
     eval_in: EvaluacionCreate,
     request: Request,
     db=Depends(get_db),
-    current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_TECNICO"])),
+    current_user: dict = Depends(RoleChecker(["ROL_TECNICO"])),
 ):
     """Registra la evaluación técnica (RN-02 / RN-04) y publica evento de auditoría."""
     cursor = db.cursor()
+    custody.lock_inventory(cursor)
     cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE codigo_qr = ?", (eval_in.codigo_qr,))
     disp = cursor.fetchone()
     if not disp:
         raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
 
-    if eval_in.id_clasificacion == 4 and eval_in.aprobado_reutilizacion:
+    if eval_in.id_clasificacion != 1 and eval_in.aprobado_reutilizacion:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="VIOLACIÓN RN-04: Un equipo clasificado como 'NO_RECUPERABLE' no puede autorizarse para donación.",
+            detail="VIOLACIÓN RN-04: Solo un equipo reutilizable puede autorizarse para donación.",
         )
 
     disp_id = disp["id_dispositivo"]
+    custody.writable(cursor, disp_id)
     cursor.execute(
         """INSERT INTO evaluacion_tecnica
-           (id_dispositivo, id_clasificacion, diagnostico_funcional, diagnostico_estetico, aprobado_reutilizacion)
-           VALUES (?, ?, ?, ?, ?)""",
+           (id_dispositivo, id_clasificacion, diagnostico_funcional, diagnostico_estetico, aprobado_reutilizacion, id_tecnico)
+           VALUES (?, ?, ?, ?, ?, ?)""",
         (
             disp_id,
             eval_in.id_clasificacion,
             eval_in.diagnostico_funcional,
             eval_in.diagnostico_estetico,
-            1 if eval_in.aprobado_reutilizacion else 0,
+            1 if eval_in.aprobado_reutilizacion else 0, current_user["user_id"],
         ),
     )
-    cursor.execute(
-        "UPDATE historial_estado SET fecha_fin = datetime('now') WHERE id_dispositivo = ? AND fecha_fin IS NULL",
-        (disp_id,),
-    )
-    cursor.execute("SELECT COUNT(*) as cant FROM historial_estado WHERE id_dispositivo = ?", (disp_id,))
-    seq = (cursor.fetchone()["cant"] or 0) + 1
-    cursor.execute(
-        """INSERT INTO historial_estado (id_dispositivo, numero_secuencia, id_estado, id_usuario, observacion)
-           VALUES (?, ?, 3, ?, ?)""",
-        (disp_id, seq, current_user["user_id"], f"Diagnóstico: {eval_in.diagnostico_funcional}"),
-    )
+    new_state = {1: 5 if eval_in.aprobado_reutilizacion else 3, 2: 4, 3: 6, 4: 6}
+    custody.record(cursor, disp_id, new_state[eval_in.id_clasificacion], current_user["user_id"],
+                   f"Diagnóstico: {eval_in.diagnostico_funcional}")
     db.commit()
 
     event_publisher.publish(
@@ -235,34 +262,31 @@ def registrar_destino_final(
 ):
     """Cierre formal de trazabilidad (RN-08) y notificación asíncrona."""
     cursor = db.cursor()
-    cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE codigo_qr = ?", (dest_in.codigo_qr,))
+    custody.lock_inventory(cursor)
+    cursor.execute("SELECT id_dispositivo, fecha_registro FROM dispositivo WHERE codigo_qr=?", (dest_in.codigo_qr,))
     disp = cursor.fetchone()
     if not disp:
-        raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
-
+        raise HTTPException(404, "Dispositivo no encontrado.")
     disp_id = disp["id_dispositivo"]
-    cursor.execute(
-        """INSERT INTO destino_final
-           (id_dispositivo, id_tipo_destino, entidad_receptora, certificado_numero, observaciones)
-           VALUES (?, ?, ?, ?, ?)""",
-        (disp_id, dest_in.id_tipo_destino, dest_in.entidad_receptora, dest_in.certificado_numero, dest_in.observaciones),
-    )
-    cursor.execute(
-        "UPDATE historial_estado SET fecha_fin = datetime('now') WHERE id_dispositivo = ? AND fecha_fin IS NULL",
-        (disp_id,),
-    )
-    cursor.execute("SELECT COUNT(*) as cant FROM historial_estado WHERE id_dispositivo = ?", (disp_id,))
-    seq = (cursor.fetchone()["cant"] or 0) + 1
-    cursor.execute(
-        """INSERT INTO historial_estado (id_dispositivo, numero_secuencia, id_estado, id_usuario, observacion)
-           VALUES (?, ?, 7, ?, ?)""",
-        (
-            disp_id,
-            seq,
-            current_user["user_id"],
-            f"Destino Final: {dest_in.entidad_receptora}. Cert #{dest_in.certificado_numero}",
-        ),
-    )
+    custody.writable(cursor, disp_id)
+    evaluation = _obtener_dispositivo_completo(cursor, disp_id)["evaluacion"]
+    if not evaluation:
+        raise HTTPException(409, "El cierre requiere evaluación técnica.")
+    kind = dest_in.id_tipo_destino
+    allowed = {1: {1} if evaluation["aprobado_reutilizacion"] else set(), 2: set(), 3: {2}, 4: {2, 3}}
+    if kind not in allowed.get(evaluation["id_clasificacion"], set()):
+        raise HTTPException(409, "Destino incompatible con el dictamen técnico.")
+    if not date.fromisoformat(str(disp["fecha_registro"])[:10]) <= dest_in.fecha_entrega <= date.today():
+        raise HTTPException(422, "La fecha debe estar entre el registro y hoy.")
+    cursor.execute("SELECT 1 FROM evidencia WHERE id_dispositivo=?", (disp_id,))
+    if not cursor.fetchone():
+        raise HTTPException(409, "Falta evidencia del equipo.")
+    cursor.execute("""INSERT INTO destino_final
+        (id_dispositivo,id_tipo_destino,entidad_receptora,certificado_numero,fecha_entrega,observaciones)
+        VALUES (?,?,?,?,?,?)""", (disp_id, kind, dest_in.entidad_receptora, dest_in.certificado_numero,
+                                   dest_in.fecha_entrega.isoformat(), dest_in.observaciones))
+    custody.record(cursor, disp_id, 7, current_user["user_id"],
+                   f"Entrega {dest_in.fecha_entrega} a {dest_in.entidad_receptora}. Acta {dest_in.certificado_numero}")
     db.commit()
 
     event_publisher.publish(
@@ -271,6 +295,7 @@ def registrar_destino_final(
         {
             "entidad_receptora": dest_in.entidad_receptora,
             "certificado_numero": dest_in.certificado_numero,
+            "fecha_entrega": dest_in.fecha_entrega.isoformat(), "id_tipo_destino": kind,
             "usuario": current_user["username"],
         },
         correlation_id=getattr(request.state, "request_id", None),
@@ -287,6 +312,7 @@ def registrar_dispositivo(
     current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_OPERADOR"])),
 ):
     cursor = db.cursor()
+    custody.lock_inventory(cursor)
     cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE codigo_qr = ?", (device_in.codigo_qr,))
     if cursor.fetchone():
         raise HTTPException(
@@ -294,10 +320,11 @@ def registrar_dispositivo(
             detail=f"ERROR CP-02: Ya existe un dispositivo registrado con el código QR '{device_in.codigo_qr}'.",
         )
 
+    custody.check_capacity(cursor, device_in.id_centro_inicial, 1, device_in.peso_kg)
     cursor.execute(
         """INSERT INTO dispositivo
-           (codigo_qr, numero_serie, id_modelo, id_lote, id_condicion, peso_kg, observaciones, id_centro_actual, activo)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)""",
+           (codigo_qr, numero_serie, id_modelo, id_lote, id_condicion, peso_kg, observaciones, id_centro_actual, categoria, modelo, specs, activo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)""",
         (
             device_in.codigo_qr,
             device_in.numero_serie,
@@ -306,7 +333,7 @@ def registrar_dispositivo(
             device_in.id_condicion,
             device_in.peso_kg,
             device_in.observaciones,
-            device_in.id_centro_inicial,
+            device_in.id_centro_inicial, device_in.categoria, device_in.modelo, device_in.specs,
         ),
     )
     cursor.execute("SELECT id_dispositivo FROM dispositivo WHERE codigo_qr = ?", (device_in.codigo_qr,))
@@ -532,10 +559,12 @@ def actualizar_dispositivo_parcial(
     _current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_OPERADOR", "ROL_TECNICO"])),
 ):
     cursor = db.cursor()
+    custody.lock_inventory(cursor)
     disp_id = _resolver_id_dispositivo(cursor, identifier)
     if not disp_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dispositivo no encontrado.")
 
+    custody.writable(cursor, disp_id)
     cambios = update_in.model_dump(exclude_unset=True)
     if not cambios:
         raise HTTPException(
@@ -563,8 +592,15 @@ def actualizar_dispositivo_parcial(
         fields.append("observaciones = ?")
         params.append(cambios["observaciones"])
     if "id_centro" in cambios:
-        fields.append("id_centro_actual = ?")
-        params.append(cambios["id_centro"])
+        raise HTTPException(409, "Usa el módulo de traslados para cambiar el centro.")
+    if "specs" in cambios:
+        fields.append("specs = ?")
+        params.append(cambios["specs"])
+    if "peso_kg" in cambios:
+        current = _obtener_dispositivo_completo(cursor, disp_id)
+        if cambios["peso_kg"] is None:
+            raise HTTPException(422, "El peso es obligatorio.")
+        custody.check_capacity(cursor, current["id_centro_actual"], 0, cambios["peso_kg"] - current["peso_kg"])
 
     if fields:
         params.append(disp_id)
@@ -586,15 +622,18 @@ def actualizar_dispositivo(
 @router.delete("/{identifier}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_dispositivo(
     request: Request,
+    motivo: str = Body("Baja técnica autorizada", embed=True, min_length=1, max_length=500),
     identifier: str = ApiPath(...),
     db=Depends(get_db),
     current_user: dict = Depends(RoleChecker(["ROL_ADMIN"])),
 ):
     cursor = db.cursor()
+    custody.lock_inventory(cursor)
     disp_id = _resolver_id_dispositivo(cursor, identifier)
     if not disp_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dispositivo no encontrado.")
 
+    custody.writable(cursor, disp_id)
     disp = _obtener_dispositivo_completo(cursor, disp_id)
     cursor.execute("UPDATE dispositivo SET activo = 0 WHERE id_dispositivo = ?", (disp_id,))
     cursor.execute(
@@ -605,8 +644,8 @@ def eliminar_dispositivo(
     seq = (cursor.fetchone()["cant"] or 0) + 1
     cursor.execute(
         """INSERT INTO historial_estado (id_dispositivo, numero_secuencia, id_estado, id_usuario, observacion)
-           VALUES (?, ?, 8, ?, 'Baja técnica autorizada / Retirado del inventario operativo')""",
-        (disp_id, seq, current_user["user_id"]),
+           VALUES (?, ?, 8, ?, ?)""",
+        (disp_id, seq, current_user["user_id"], motivo),
     )
     db.commit()
 
@@ -628,21 +667,15 @@ def cambiar_estado_dispositivo(
     current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_TECNICO", "ROL_LOGISTICA"])),
 ):
     cursor = db.cursor()
+    custody.lock_inventory(cursor)
     disp_id = _resolver_id_dispositivo(cursor, identifier)
     if not disp_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Dispositivo '{identifier}' no encontrado.")
 
-    cursor.execute(
-        "UPDATE historial_estado SET fecha_fin = datetime('now') WHERE id_dispositivo = ? AND fecha_fin IS NULL",
-        (disp_id,),
-    )
-    cursor.execute("SELECT COUNT(*) as cant FROM historial_estado WHERE id_dispositivo = ?", (disp_id,))
-    seq = (cursor.fetchone()["cant"] or 0) + 1
-    cursor.execute(
-        """INSERT INTO historial_estado (id_dispositivo, numero_secuencia, id_estado, id_usuario, observacion)
-           VALUES (?, ?, ?, ?, ?)""",
-        (disp_id, seq, transicion.id_estado_nuevo, current_user["user_id"], transicion.observacion),
-    )
+    custody.writable(cursor, disp_id)
+    if transicion.id_estado_nuevo != 2 or custody.latest(cursor, disp_id) != 1:
+        raise HTTPException(409, "Solo se permite recepción inicial. Usa evaluación, destino o baja para los demás estados.")
+    custody.record(cursor, disp_id, 2, current_user["user_id"], transicion.observacion)
     db.commit()
     updated = _obtener_dispositivo_completo(cursor, disp_id)
 

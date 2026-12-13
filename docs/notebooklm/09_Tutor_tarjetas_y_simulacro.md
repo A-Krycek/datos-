@@ -22,6 +22,10 @@
 | ¿Qué demostraría participación bottom-up? | Sugerencia de un actor operativo, decisión modificada y resultado comprobado. | 07 |
 | ¿Cómo evitar donar un residuo? | Evaluar aptitud, rechazar asignaciones incompatibles y comprobar la regla también al cerrar. | 07 y 08 |
 
+## Pregunta de control sobre la entrega
+
+**Si el portal dice «cerrado» y el informe dice «en seguimiento», ¿cómo lo explico?** Busca el mismo QR en el historial, la evaluación, el destino y los eventos. Si solo aparece STATE_CHANGED, falta acreditar el cierre formal. Si existe FINAL_DESTINATION_RECORDED en la aplicación, comprueba su entrega a DynamoDB y vuelve a consultar el informe. Contrasta las fichas 02 y 08.
+
 ## Simulacro interdisciplinario
 
 El expediente de G8-001 muestra cero fotografías. El equipo de logística necesita despachar hoy, la ruta ha perdido capacidad y el tablero indica que la mayoría de equipos son reutilizables. La comunidad solicita una donación. ¿Qué harían?
@@ -32,7 +36,7 @@ El expediente de G8-001 muestra cero fotografías. El equipo de logística neces
 
 **Audio de repaso**
 
-> Prepara una conversación en español entre un docente y un operador de acopio. Sigue un único equipo desde la recepción. Define cada sigla al hablar. Incluye una equivocación sobre el tablero y otra sobre el grafo de respaldo. Da tiempo para pensar y corrige usando la fuente. Termina con cinco preguntas breves.
+> Prepara una conversación en español entre un docente y un operador de acopio. Sigue un único equipo desde la recepción. Define cada sigla al hablar. Incluye una equivocación sobre el tablero y otra sobre el grafo de ejemplo. Da tiempo para pensar y corrige usando la fuente. Termina con cinco preguntas breves.
 
 **Examen con corrección**
 
@@ -44,4 +48,4 @@ El expediente de G8-001 muestra cero fotografías. El equipo de logística neces
 
 **Auditoría de fuentes**
 
-> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente.
+> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 del resultado v004 y que explique por qué un informe de AWS requiere otra prueba.

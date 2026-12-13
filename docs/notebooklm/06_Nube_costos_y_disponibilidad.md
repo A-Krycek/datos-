@@ -1,14 +1,14 @@
 # Arquitectura en la nube · Decisiones que debe demostrar el grupo
 
-**Recorrido.** El navegador obtiene el portal de CloudFront con origen S3 privado. Las rutas de las cuatro APIs llegan al balanceador de aplicaciones (ALB) que selecciona un grupo de destino por prefijo. Cada servicio ECS Fargate tiene una imagen en ECR y usa PostgreSQL en RDS. Las fotos se guardan en otro bucket S3. Las funciones de informe y auditoría tienen rutas separadas en API Gateway. SQS encola eventos para Lambda y DynamoDB conserva registros de auditoría. El disparador de validación de fotos requiere configuración y prueba.
+**Recorrido.** El navegador obtiene el portal de CloudFront con origen S3 privado. Las rutas de las cuatro APIs llegan al balanceador de aplicaciones (ALB) que selecciona un grupo de destino por prefijo. Cada servicio ECS Fargate tiene una imagen en ECR y usa PostgreSQL en RDS. Las fotos se guardan en otro bucket S3. Las funciones de informe y auditoría tienen rutas separadas en API Gateway. SQS encola eventos para Lambda y DynamoDB conserva registros de auditoría. La plantilla 04 enlaza el validador S3 al recibir su ARN desde SAM. Verificar el evento en la cuenta.
 
 ## Preguntas de defensa
 
-**¿Cómo sé que operan los cuatro servicios?** Mostrar la revisión de cada tarea, los cuatro grupos saludables y las respuestas de auth, devices, evidences y network con identidad propia y base conectada. El balanceador devuelve 200 genérico en su ruta predeterminada. Eso comprueba que respondió, pero faltan las cuatro comprobaciones de servicio.
+**¿Cómo sé que operan los cuatro servicios?** Mostrar la revisión de cada tarea, los cuatro grupos saludables y las respuestas de auth, devices, evidences y network con identidad propia y base conectada. El balanceador devuelve 403 cuando ninguna regla coincide.
 
 **¿Qué puede actualizarse de manera independiente?** Hay cuatro definiciones de tarea e imágenes. El script del equipo publica las cuatro con una etiqueta compartida. Para probar independencia efectiva mostrar una revisión aislada, las otras tres revisiones y una consulta entre servicios antes y después. Los cambios del esquema compartido necesitan compatibilidad.
 
-**¿Qué significa seguridad en este caso?** Distinguir permisos humanos, permisos de las tareas de AWS, cuentas SQL y roles dentro de la aplicación. Para una prueba de mínimo privilegio comparar una lectura autorizada con una acción fuera del alcance autorizado en un entorno de ensayo. Revisar los puntos pendientes de la plantilla, en especial HTTP desde CloudFront al ALB, privilegios SQL compartidos y autorización de las consultas serverless. Usar datos sintéticos.
+**¿Qué significa seguridad en este caso?** Diferenciar roles humanos, tareas ECS, usuarios SQL y roles del portal. CloudFront usa lista de prefijos y cabecera de origen. En staging y prod el origen requiere HTTPS. Cada servicio obtiene su token IAM para RDS. API Gateway requiere firma y el backend firma el informe. Contrastar una acción permitida y una denegada por rol en AWS antes de declarar mínimo privilegio efectivo.
 
 **¿Qué demuestra una alerta?** Guardar la hora del evento, la entrada de registro, la métrica y el estado de la alarma. Las alarmas ALB 5xx y CPU RDS observan cosas distintas. Un error 401 de inicio de sesión no debería contarse como error 5xx del balanceador. Identificar también cola de fallos y errores Lambda.
 

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -42,7 +42,10 @@ class DeviceInput(BaseModel):
 
 
 class DispositivoCreate(DeviceInput):
-    codigo_qr: str = Field(..., min_length=1, max_length=50, json_schema_extra={"example": "QR-UIDA-PC-999"})
+    categoria: Optional[str] = Field(None, max_length=100)
+    modelo: Optional[str] = Field(None, max_length=160)
+    specs: Optional[str] = None
+    codigo_qr: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     numero_serie: Optional[str] = Field(None, json_schema_extra={"example": "SN-DELL-9921"})
     id_modelo: int = Field(..., json_schema_extra={"example": 1})
     id_lote: Optional[int] = Field(None, json_schema_extra={"example": 1})
@@ -53,6 +56,7 @@ class DispositivoCreate(DeviceInput):
 
 
 class DispositivoUpdate(DeviceInput):
+    specs: Optional[str] = None
     numero_serie: Optional[str] = None
     id_modelo: Optional[int] = None
     id_condicion: Optional[int] = None
@@ -62,6 +66,7 @@ class DispositivoUpdate(DeviceInput):
 
 
 class HistorialEstadoItem(BaseModel):
+    id_usuario: Optional[int] = None
     model_config = ConfigDict(from_attributes=True)
     numero_secuencia: int
     id_estado: int
@@ -71,6 +76,13 @@ class HistorialEstadoItem(BaseModel):
 
 
 class DispositivoResponse(BaseModel):
+    categoria: Optional[str] = None
+    modelo: Optional[str] = None
+    specs: Optional[str] = None
+    id_lote: Optional[int] = None
+    evaluacion: Optional[Dict[str, Any]] = None
+    destino: Optional[Dict[str, Any]] = None
+    en_transito: bool = False
     model_config = ConfigDict(from_attributes=True)
     id_dispositivo: int
     codigo_qr: str
@@ -105,6 +117,8 @@ class CambioEstadoRequest(BaseModel):
 
 
 class LoteCreate(BaseModel):
+    generador_nombre: Optional[str] = Field(None, max_length=160)
+    centro_nombre: Optional[str] = Field(None, max_length=160)
     codigo_lote: str = Field(..., json_schema_extra={"example": "LOT-2026-004"})
     id_generador: int = Field(default=1)
     cantidad_declarada: int = Field(..., gt=0, json_schema_extra={"example": 10})
@@ -113,6 +127,8 @@ class LoteCreate(BaseModel):
 
 
 class LoteResponse(BaseModel):
+    generador_nombre: Optional[str] = Field(None, max_length=160)
+    centro_nombre: Optional[str] = Field(None, max_length=160)
     model_config = ConfigDict(from_attributes=True)
     id_lote: int
     codigo_lote: str
@@ -134,19 +150,32 @@ class CentroResponse(BaseModel):
     activo: bool
 
 
-class EvaluacionCreate(BaseModel):
-    codigo_qr: str
-    id_clasificacion: int = Field(..., ge=1, le=4)
-    diagnostico_funcional: str
-    diagnostico_estetico: str
+class CustodyInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+
+class EvaluacionCreate(CustodyInput):
+    codigo_qr: str = Field(min_length=1)
+    id_clasificacion: int = Field(ge=1, le=4)
+    diagnostico_funcional: str = Field(min_length=1, max_length=2000)
+    diagnostico_estetico: str = Field(min_length=1, max_length=2000)
     aprobado_reutilizacion: bool
 
 
-class DestinoFinalCreate(BaseModel):
-    codigo_qr: str
-    id_tipo_destino: int
-    entidad_receptora: str
-    certificado_numero: str
+class DestinoFinalCreate(CustodyInput):
+    codigo_qr: str = Field(min_length=1)
+    id_tipo_destino: int = Field(ge=1, le=3)
+    entidad_receptora: str = Field(min_length=1, max_length=120)
+    certificado_numero: str = Field(min_length=1, max_length=60)
+    fecha_entrega: date
+    observaciones: Optional[str] = None
+
+
+class MovimientoCreate(CustodyInput):
+    origen: int = Field(gt=0)
+    destino: int = Field(gt=0)
+    transportista: str = Field(min_length=1, max_length=150)
+    codigos: List[str] = Field(min_length=1, max_length=200)
     observaciones: Optional[str] = None
 
 
@@ -155,7 +184,9 @@ class StatsDashboardResponse(BaseModel):
     total_kg: float
     tasa_reutilizacion_pct: float
     tasa_reciclaje_pct: float
-    capacidad_red_semanal_kg: float
+    capacidad_red_semanal_kg: Optional[float] = None
+    total_lotes: int
+    equipos_en_proceso: int
     distribucion_estados: Dict[str, int]
     distribucion_categorias: Dict[str, int]
 
@@ -169,6 +200,7 @@ class AristaInfo(BaseModel):
 
 
 class NetworkOptimizationResponse(BaseModel):
+    origen_datos: str
     escenario: str
     flujo_maximo_total_kg: float
     corte_minimo_capacidad_kg: float
@@ -180,6 +212,7 @@ class NetworkOptimizationResponse(BaseModel):
 
 
 class NetworkSummaryResponse(BaseModel):
+    origen_datos: str
     flujo_maximo_base_kg: float
     flujo_maximo_contingencia_kg: float
     impacto_contingencia_pct: float

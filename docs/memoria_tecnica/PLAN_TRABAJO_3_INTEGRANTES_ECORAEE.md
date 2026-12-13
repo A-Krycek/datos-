@@ -28,7 +28,7 @@ flowchart TD
 
 ### El Principio "Contract-First" (Trabajo sin bloqueos)
 Para que los tres integrantes **puedan trabajar simultáneamente desde el día 1 sin depender de que el otro termine**, se aplica la técnica de **Desacoplamiento por Contratos**:
-1. **Contrato de Datos (Congelado):** Ya está aprobado en el [diagrama entidad relacion actual.pdf](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/diagrama%20entidad%20relacion%20actual.pdf). El Estudiante 1 no inventará entidades sobre la marcha; todos conocen los campos exactos.
+1. **Contrato de Datos (Congelado):** Ya está aprobado en el [diagrama entidad relacion actual.pdf](../../archivo_academico/database/diagramas_eer/diagrama%20entidad%20relacion%20actual.pdf). El Estudiante 1 no inventará entidades sobre la marcha; todos conocen los campos exactos.
 2. **Contrato de API (OpenAPI / DTOs):** Se definen los formatos JSON de entrada y salida de los endpoints (e.g., cómo luce un dispositivo, cómo se envía un lote, cómo responde el cálculo de flujo).
 3. **Mocks / Stubs Temporales:** El Estudiante 3 construye la interfaz gráfica consumiendo respuestas JSON simuladas; el Estudiante 2 construye la lógica del backend simulando la base de datos con SQLite local o diccionarios; y el Estudiante 1 prueba su base de datos y algoritmo en scripts puros.
 4. **Integración Fluida:** Cuando Estudiante 1 entrega el script SQL y el script Python, Estudiante 2 solo cambia la cadena de conexión y enlaza la función matemática. Cero tiempo perdido.
@@ -52,7 +52,7 @@ La carga total del proyecto se distribuye equitativamente (~33.3% de esfuerzo re
 ### ESTUDIANTE 1: Data & Algorithm Engineer
 
 #### Entregables Específicos:
-1. **SGBD - Modelo Lógico y DDL:** Derivar el modelo relacional en 3FN/BCNF a partir del [diagrama entidad relacion actual.pdf](file:///c:/Users/airy/Downloads/Carpeta%20con%20todos%20los%20avances%20y%20contexto%20actual%20de%20proyecto/diagrama%20entidad%20relacion%20actual.pdf) y redactar el script DDL definitivo (con índices filtrados para IMEI y claves alternas).
+1. **SGBD - Modelo Lógico y DDL:** Derivar el modelo relacional en 3FN/BCNF a partir del [diagrama entidad relacion actual.pdf](../../archivo_academico/database/diagramas_eer/diagrama%20entidad%20relacion%20actual.pdf) y redactar el script DDL definitivo (con índices filtrados para IMEI y claves alternas).
 2. **SGBD - Datos Sintéticos (DML):** Generar dataset de prueba representativo con datos coherentes del campus UIDA (mínimo 5 centros, 20 dispositivos, 5 lotes, 10 traslados).
 3. **SGBD - Lógica Programable:** Crear triggers y procedimientos almacenados para asegurar la atomicidad del inventario (`RN-06`), el historial inmutable de estados (`RN-01`) y el cierre de trazabilidad (`RN-08`).
 4. **Matemática RF-MD-02:** Formalizar en documento técnico los conjuntos $A, D, C, K, S, T$, relaciones binarias (equivalencia y orden parcial) y funciones matemáticas (asignación técnica inyectiva, etc.).

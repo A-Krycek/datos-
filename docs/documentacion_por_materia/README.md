@@ -6,7 +6,7 @@ Esta carpeta contiene la documentación especializada e individualizada para cad
 
 Cada guía responde de forma estructurada a tres pilares clave para revisión técnica y defensa ante el tribunal docente:
 1. **El POR QUÉ de cada decisión:** Justificación teórica, arquitectónica y de negocio (incluyendo alternativas descartadas).
-2. **El CÓMO se ejecutó:** Evidencia práctica, archivos del repositorio, modelos, scripts, algoritmos, infraestructura y casos de prueba (`CP-01` a `CP-16`).
+2. **El CÓMO se ejecutó:** Evidencia práctica, archivos del repositorio, modelos, scripts, algoritmos, infraestructura y casos de prueba del documento rector (`CP-01` a `CP-15`, páginas 18 y 19). El caso CP-16 pertenece al registro histórico interno.
 3. **Banco de Preguntas Posibles de Profesores:** Preguntas exigentes típicas de defensa con respuestas técnicas concretas basadas en la implementación real.
 
 ---

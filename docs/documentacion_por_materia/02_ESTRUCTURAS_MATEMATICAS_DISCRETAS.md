@@ -1,6 +1,6 @@
 # 02. ESTRUCTURAS MATEMÁTICAS DISCRETAS — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
-[Ejercicio resuelto y tabla de verdad](../notebooklm/04_Matematica_resuelta.md) · [Servicio actual](../../produccion/microservices/network-service/app/main.py). Los ejemplos de la Parte II ilustran el modelo previo. Para CP-09 hace falta verificar la procedencia de las aristas en la base, porque el servicio también puede resolver un grafo de respaldo.
+[Ejercicio resuelto y tabla de verdad](../notebooklm/04_Matematica_resuelta.md) · [Servicio actual](../../produccion/microservices/network-service/app/main.py). Los ejemplos de la Parte II ilustran el modelo previo. Para CP-09 hace falta verificar la procedencia de las aristas en la base, porque un grafo almacenado puede contener datos simulados.
 
 **Asignatura:** Estructuras Matemáticas Discretas  
 **Requisitos Asociados:** `RF-MD-01` a `RF-MD-05`, `CP-07`, `CP-08`, `CP-09`  
@@ -46,7 +46,7 @@
      * Iteración 5: Sin caminos residuales $\implies$ **Flujo Máximo = $3,100.00\text{ kg/semana}$**.
    * **Corte Mínimo:** Partición $S = \{s^*, \text{MATRIZ}, \text{GRANADOS}, \text{TALLER}\}$ y $T = \{\text{RECICLADOR}, \text{BENEFICIARIO}, t^*\}$, con aristas de corte que suman $1500 + 1000 + 600 = 3100.00\text{ kg/semana}$, comprobando $\max |f| = \min C(S,T)$.
 3. **Implementación y Conexión a Base de Datos (`edmonds_karp.py` y `network.py`):**
-   * En `GET /api/v1/network/optimize-flow?escenario=BASE|CONTINGENCIA`, el backend consulta dinámicamente `SELECT * FROM arista_red WHERE activa = 1` desde la BD (con topología estándar de respaldo si está vacía).
+   * En `GET /api/v1/network/optimize-flow?escenario=BASE|CONTINGENCIA`, el backend consulta dinámicamente `SELECT * FROM arista_red WHERE activa = 1` desde la BD (sin rutas activas devuelve HTTP 503).
    * Compara **Escenario BASE** ($3,100.00\text{ kg/sem}$) contra **Escenario CONTINGENCIA** (reducción de arista `CAMPUS_MATRIZ -> GESTOR_RECICLAJE` de $1500$ a $400\text{ kg}$), obteniendo un flujo máximo de **$2,000.00\text{ kg/sem}$** (impacto de $-35.5\%$).
    * Verificado automáticamente en `test_api_plan.py` (Prueba 16 `[PASS]`).
 
@@ -73,7 +73,7 @@
    * **Respuesta:** Su complejidad es $O(V \cdot E^2)$. Elegimos BFS porque garantiza encontrar el camino aumentante con menor número de saltos; eso hace que la distancia en aristas desde la fuente nunca disminuya y asegura que una arista pueda ser crítica a lo sumo $O(V)$ veces, evitando el riesgo exponencial o no-terminante de DFS con capacidades reales.
 
 7. **¿Por qué los datos de nodos y aristas vienen de la base de datos (`arista_red`) en lugar de estar fijos en un script?**  
-   * **Respuesta:** Para cumplir el criterio de integración `RF-INT-04` / `CP-09`: si un administrador modifica en la BD la capacidad semanal de un centro o inactiva una ruta (`activa = 0`), el cálculo de flujo máximo se recalcula dinámicamente sin tocar el código fuente Python.
+   * **Respuesta:** Para cumplir el criterio de integración `RF-INT-04` / `CP-09`: si un administrador modifica en la BD la capacidad semanal de una ruta o la inactiva una ruta (`activa = 0`), el cálculo de flujo máximo se recalcula dinámicamente sin tocar el código fuente Python.
 
 8. **¿Qué ocurre en su Escenario 2 (Contingencia Vial) y cómo se interpreta?**  
    * **Respuesta:** Al estrangular la ruta directa `CAMPUS_MATRIZ -> GESTOR_RECICLAJE` de $1500\text{ kg}$ a $400\text{ kg}$, el flujo máximo cae de $3100$ a $2000\text{ kg/sem}$ ($-35.5\%$). Aunque el Taller tiene capacidad ociosa en su entrada, sus salidas hacia reciclador/beneficiario ya están saturadas, por lo que los $1100\text{ kg}$ bloqueados no pueden redirigirse por el taller y requieren fletes auxiliares directos.

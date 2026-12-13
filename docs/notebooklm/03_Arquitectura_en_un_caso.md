@@ -13,6 +13,6 @@
 
 **Repregunta sobre KPI-04.** En un ejemplo de 20 equipos, 18 tienen alguna foto y 12 tienen evidencia de ingreso y cierre. La cobertura de al menos una foto es 90 %. La cobertura de ambas etapas es 60 % del total. Para evaluar cierres vencidos hace falta conocer cuántos equipos ya debían cerrarse. Cambiar el denominador cambia la pregunta.
 
-**Riesgo y gobierno.** Si el operador puede completar un trámite sin evidencia, registrar causa, consecuencia, responsable y tratamiento. Proponer una regla de cierre, revisar con el comité el impacto en centros con poca conectividad y documentar la decisión. Validar con un expediente completo y otro incompleto. Volver a medir el riesgo residual después del piloto.
+**Riesgo y gobierno.** La versión modular requiere una foto antes del traslado y del cierre. Una foto de ingreso reutilizada no prueba por sí sola la entrega. Llevar al comité la propuesta de exigir una evidencia por hito. Medir la cobertura por etapa y los reintentos en centros con conectividad irregular.
 
 **Orden de estudio.** Usar el glosario para desarrollar las siglas, la guía de defensa para identificar objetivo y riesgo y el banco por unidades para practicar una pregunta de cada bloque. La semana 16 reúne hoja de ruta, responsables y medición. En el expediente de esa semana D1 identifica el cronograma y D2 el proceso de gobierno. Citar siempre la entrega junto al número de diagrama.

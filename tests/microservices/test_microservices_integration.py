@@ -1,6 +1,8 @@
 import importlib.util
 import io
 import json
+import runpy
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -84,6 +86,61 @@ def _login(auth_client: TestClient, username: str = "admin_sys") -> str:
     return res.json()["access_token"]
 
 
+def test_network_reads_changed_capacities_and_never_fabricates_data(micro_clients):
+    from microservices.shared.database import init_db
+
+    client = micro_clients["network"]
+    headers = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    url = "/api/v1/network/optimize-flow"
+    result = client.get(url, headers=headers).json()
+    assert "ejemplo" in result["origen_datos"]
+    assert result["corte_minimo_capacidad_kg"] == result["flujo_maximo_total_kg"] == 3100
+    assert len(result["detalle_aristas"]) == 9
+    db = sqlite3.connect(micro_clients["db_file"])
+    try:
+        db.execute("""UPDATE arista_red SET capacidad_max_kg=900
+                      WHERE codigo_origen='CAMPUS_MATRIZ' AND codigo_destino='GESTOR_RECICLAJE'""")
+        db.commit()
+        init_db()
+        summary = client.get("/api/v1/network/capacity-summary", headers=headers).json()
+        assert summary["flujo_maximo_base_kg"] == 2500
+        assert summary["flujo_maximo_contingencia_kg"] == 2000
+        assert summary["impacto_contingencia_pct"] == 20
+        db.execute("""UPDATE arista_red SET capacidad_max_kg=100
+                      WHERE codigo_origen='CAMPUS_MATRIZ' AND codigo_destino='GESTOR_RECICLAJE'""")
+        db.commit()
+        low = client.get(url + "?escenario=CONTINGENCIA", headers=headers).json()
+        assert low["flujo_maximo_total_kg"] == low["corte_minimo_capacidad_kg"] == 1700
+        db.execute("UPDATE arista_red SET activa = 0")
+        db.commit()
+        assert client.get(url, headers=headers).status_code == 503
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize("mode", ["solo_aristas", "aristas_y_nodos"])
+def test_quito_flow_and_cut(mode):
+    path = ROOT_DIR.parent / "archivo_academico/math/datasets/red_logistica_quito_corregida.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    algorithm = ROOT_DIR / "microservices/network-service/app/edmonds_karp.py"
+    net = runpy.run_path(str(algorithm))["EdmondsKarpFlowNetwork"]()
+    outputs = {}
+    for node in data["nodos"]:
+        name = node["id"]
+        outputs[name] = name
+        if mode == "aristas_y_nodos" and "capacidad_max" in node:
+            outputs[name] = name + "_SALIDA"
+            net.add_edge(name, outputs[name], node["capacidad_max"])
+    for edge in data["aristas"]:
+        net.add_edge(outputs[edge["origen"]], edge["destino"], edge["capacidad"])
+    source = data["origen_super_fuente"]
+    flow, _ = net.compute_max_flow(source, data["sumidero_super_destino"])
+    _, _, cut = net.compute_min_cut(source)
+    expected = data["resultados_esperados"][mode]
+    assert flow == sum(cap for _, _, cap in cut) == expected["flujo_maximo"]
+    assert sorted([u, v] for u, v, _ in cut) == sorted(expected["corte_minimo"])
+
+
 def test_all_microservices_health_and_observability_headers(micro_clients):
     expected = {
         "auth": "auth-service",
@@ -165,7 +222,7 @@ def test_devices_crud_events_and_network_optimization(micro_clients, monkeypatch
     # Cambio de estado y verificación de evento publicado hacia SQS
     moved = micro_clients["devices"].post(
         "/api/v1/devices/QR-MICRO-001/transition-state",
-        json={"id_estado_nuevo": 3, "observacion": "Evaluado en Lab-300"},
+        json={"id_estado_nuevo": 2, "observacion": "Recibido"},
         headers=headers,
     )
     assert moved.status_code == 200
@@ -249,3 +306,92 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
         "evidences-service": "ok",
         "network-service": "ok",
     }
+
+
+def test_custody_roles_delivery_and_dashboard(micro_clients):
+    from datetime import date
+    from contextlib import closing
+
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute("""INSERT INTO usuario(username,password_hash,role,activo)
+                      SELECT 'tecnico',password_hash,'ROL_TECNICO',1 FROM usuario WHERE id_usuario=1""")
+        db.commit()
+    admin = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    tech = {"Authorization": "Bearer " + _login(micro_clients["auth"], "tecnico")}
+    client = micro_clients["devices"]
+    root = "/api/v1/devices"
+    qr = "1"  # collision with the internal ID of the first seeded device
+    device = dict(codigo_qr=qr, id_modelo=1, id_condicion=1, peso_kg=5, id_centro_inicial=1,
+                  modelo="Prueba", categoria="Computadoras")
+    assert client.post(root, headers=admin, json=dict(device, codigo_qr="../")).status_code == 422
+    assert client.post(root, headers=admin, json=device).status_code == 201
+    assert client.get(root + "/1", headers=admin).json()["codigo_qr"] == qr
+    assert client.get(root + "/id/1", headers=admin).json()["codigo_qr"] != qr
+    target = dict(codigo_qr=qr, id_tipo_destino=1, entidad_receptora="Laboratorio", certificado_numero="TEST",
+                  fecha_entrega=date.today().isoformat())
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    assert client.post(root + "/" + qr + "/transition-state", headers=admin,
+                       json=dict(id_estado_nuevo=7, observacion="cierre")).status_code == 409
+    evaluation = dict(codigo_qr=qr, id_clasificacion=4, aprobado_reutilizacion=True,
+                      diagnostico_funcional="Sin arranque", diagnostico_estetico="Desgaste")
+    assert client.post(root + "/evaluations", headers=admin, json=evaluation).status_code == 403
+    assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 400
+    evaluation["aprobado_reutilizacion"] = False
+    assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 201
+    movement = dict(origen=1, destino=2, transportista="Prueba", codigos=[qr])
+    assert client.post(root + "/movements", headers=admin, json=movement).status_code == 409
+    image = {"file": ("test.png", b"\x89PNG\r\n\x1a\nimage", "image/png")}
+    upload = micro_clients["evidences"].post("/api/v1/evidences/upload/" + qr, files=image, headers=admin)
+    assert upload.status_code == 200, upload.text
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    target["id_tipo_destino"] = 2
+    trip = client.post(root + "/movements", headers=admin, json=movement)
+    assert trip.status_code == 201, trip.text
+    assert client.post(root + "/movements", headers=admin, json=movement).status_code == 409
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    delivery = root + "/movements/" + str(trip.json()["id_movimiento"]) + "/deliver"
+    assert client.post(delivery, headers=admin).status_code == 200
+    assert client.post(delivery, headers=admin).status_code == 409
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 200
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    saved = client.get(root + "/" + qr, headers=admin).json()
+    assert saved["id_centro_actual"] == 2
+    assert saved["destino"]["certificado_numero"] == "TEST"
+    assert saved["evaluacion"]["id_tecnico"] == 3
+    assert saved["historial"][-1]["id_estado"] == 7
+    stats = client.get(root + "/stats/dashboard", headers=admin).json()
+    assert stats["total_dispositivos"] == 5
+    assert stats["tasa_reciclaje_pct"] == 20
+    assert stats["tasa_reutilizacion_pct"] == 0
+    assert stats["distribucion_categorias"]["Computadoras"] == 1
+
+
+def test_inventory_empty_and_rollback(micro_clients):
+    from contextlib import closing
+
+    headers = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    client = micro_clients["devices"]
+    root = "/api/v1/devices"
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute("UPDATE dispositivo SET activo=0")
+        db.commit()
+        stats = client.get(root + "/stats/dashboard", headers=headers).json()
+        assert stats["total_dispositivos"] == stats["total_kg"] == 0
+        assert stats["distribucion_estados"] == stats["distribucion_categorias"] == {}
+        db.execute("UPDATE dispositivo SET activo=1 WHERE id_dispositivo IN (1,2)")
+        db.execute("""INSERT INTO evidencia(id_dispositivo,id_usuario,s3_key,nombre_archivo_original,formato_mime,peso_bytes)
+                      SELECT id_dispositivo,1,codigo_qr,'prueba.png','image/png',20 FROM dispositivo WHERE activo=1""")
+        db.execute("UPDATE arista_red SET capacidad_max_kg=10")
+        db.commit()
+        body = dict(origen=1, destino=2, transportista="Test", codigos=["QR-UIDA-PC-001","QR-UIDA-PC-002"])
+        assert client.post(root + "/movements", headers=headers, json=body).status_code == 409
+        db.execute("UPDATE arista_red SET capacidad_max_kg=100")
+        db.commit()
+        trip = client.post(root + "/movements", headers=headers, json=body)
+        assert trip.status_code == 201
+        db.execute("UPDATE dispositivo SET activo=0 WHERE id_dispositivo=2")
+        db.commit()
+        delivery = root + "/movements/" + str(trip.json()["id_movimiento"]) + "/deliver"
+        assert client.post(delivery, headers=headers).status_code == 409
+        assert db.execute("SELECT id_centro_actual FROM dispositivo WHERE id_dispositivo=1").fetchone() == (1,)
+        assert db.execute("SELECT fecha_entrega FROM movimiento").fetchone() == (None,)

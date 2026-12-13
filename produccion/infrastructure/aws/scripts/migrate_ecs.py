@@ -20,6 +20,19 @@ def run(region, stack, image):
     definition = {key: task[key] for key in keys}
     container = definition["containerDefinitions"][0]
     container.update(image=image, command=["python", "-m", "microservices.shared.migrations"])
+    # On first upgrade the previous release still has the legacy master settings.
+    if any(item["name"] == "PG_USE_IAM" for item in container["environment"]):
+        definition["executionRoleArn"] = physical("MigrationExecutionRole")
+        if not definition["executionRoleArn"].startswith("arn:"):
+            iam = session.client("iam")
+            definition["executionRoleArn"] = iam.get_role(RoleName=definition["executionRoleArn"])["Role"]["Arn"]
+        container["environment"] = [e for e in container["environment"] if e["name"] not in {"PG_USE_IAM", "PGUSER"}]
+        secret = physical("DBMasterSecret")
+        container["secrets"].extend([
+            {"name": "PGUSER", "valueFrom": secret + ":username::"},
+            {"name": "PGPASSWORD", "valueFrom": secret + ":password::"},
+        ])
+    container["environment"].append({"name": "PROVISION_RDS_ROLES", "value": "1"})
     definition["family"] = task["family"] + "-migration"
     revision = ecs.register_task_definition(**definition)["taskDefinition"]["taskDefinitionArn"]
     try:

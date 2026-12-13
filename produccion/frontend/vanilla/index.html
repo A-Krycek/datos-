@@ -157,16 +157,16 @@
                             <span class="kpi-badge badge-emerald">Impacto Social</span>
                         </div>
                         <div class="kpi-value" id="kpiReutRate">0.0 <span class="unit">%</span></div>
-                        <p class="kpi-subtext">Aprobados para donación educativa (RN-04)</p>
+                        <p class="kpi-subtext">Donaciones confirmadas / inventario activo</p>
                     </div>
 
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title">Tasa de Reciclaje / Chatarra</span>
+                            <span class="kpi-title">Tasa de reciclaje</span>
                             <span class="kpi-badge badge-amber">Valorización</span>
                         </div>
                         <div class="kpi-value" id="kpiRecicRate">0.0 <span class="unit">%</span></div>
-                        <p class="kpi-subtext">Canalizados a gestor calificado MAATE</p>
+                        <p class="kpi-subtext">Entregas a reciclaje / inventario activo</p>
                     </div>
 
                     <div class="kpi-card">
@@ -174,7 +174,7 @@
                             <span class="kpi-title">Capacidad Logística Semanal</span>
                             <span class="kpi-badge badge-purple">Edmonds-Karp</span>
                         </div>
-                        <div class="kpi-value" id="kpiNetworkFlow">3,100 <span class="unit">kg/sem</span></div>
+                        <div class="kpi-value" id="kpiNetworkFlow">N/D</div>
                         <p class="kpi-subtext">Flujo máximo sin estrangulamiento vial</p>
                     </div>
                 </div>
@@ -539,11 +539,6 @@
                                         <label for="nextStateSelect">Siguiente Estado en el Ciclo: *</label>
                                         <select id="nextStateSelect" class="form-control" required>
                                             <option value="2">RECOLECTADO (Bodega de Acopio)</option>
-                                            <option value="3">EVALUADO (Técnico de Laboratorio)</option>
-                                            <option value="4">EN_REACONDICIONAMIENTO (Taller Lab-300)</option>
-                                            <option value="5">LISTO_DONACION (Aprobado Social)</option>
-                                            <option value="6">TRANSFERIDO_RECICLAJE (Gestor Calificado)</option>
-                                            <option value="7">TRAZABILIDAD_CERRADA (Destino Final Sello)</option>
                                         </select>
                                     </div>
                                     <div class="form-group">
@@ -664,14 +659,14 @@
                     <div class="card">
                         <div class="card-header flex-between">
                             <h3>Topología del Grafo Logístico G=(V,E)</h3>
-                            <span class="text-muted font-12">Campus UIDA &rarr; Nodos Intermedios &rarr; Destinos</span>
+                            <span class="text-muted font-12">Flujo asignado / capacidad semanal</span>
                         </div>
                         <div class="network-canvas-container mt-2">
-                            <svg class="network-svg" id="networkSvg" viewBox="0 0 650 360" aria-label="Visualizador interactivo del grafo de flujo logístico"></svg>
+                            <svg class="network-svg" id="networkSvg" viewBox="0 0 800 360" aria-label="Visualizador interactivo del grafo de flujo logístico"></svg>
                         </div>
                         <div class="legend-bar mt-3">
                             <span class="legend-item"><span class="dot dot-green"></span> Arista con Capacidad</span>
-                            <span class="legend-item"><span class="dot dot-red"></span> Arista Saturada (Cuello de Botella)</span>
+                            <span class="legend-item"><span class="dot dot-red"></span> Arista saturada</span>
                         </div>
                     </div>
 
@@ -683,8 +678,8 @@
                         
                         <div class="metric-highlight mt-3">
                             <div class="metric-title">Flujo Máximo Transportable:</div>
-                            <div class="metric-big" id="maxFlowValue">3,100.00 <span class="unit">kg/semana</span></div>
-                            <div class="metric-sub" id="cutCapValue">Capacidad del Corte Mínimo: 3,100.00 kg/semana</div>
+                            <div class="metric-big" id="maxFlowValue">N/D</div>
+                            <div class="metric-sub" id="cutCapValue">Corte mínimo pendiente</div>
                         </div>
 
                         <div class="bottleneck-box mt-3" id="bottleneckNotice">
@@ -752,7 +747,7 @@
                                 <strong>Reiniciar Datos de Demostración</strong>
                                 <p class="text-muted">Restaura el dataset inicial del campus UIDA (32 dispositivos y 4 ciclos de vida).</p>
                             </div>
-                            <button class="btn btn-outline btn-sm" id="btnResetSeedData">Restaurar Dataset UIDA</button>
+                            <button class="btn btn-outline btn-sm" id="btnResetSeedData">Recargar inventario</button>
                         </div>
                     </div>
 

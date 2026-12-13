@@ -25,7 +25,7 @@ Sea P la condición inicial y Q la exigencia. La implicación P → Q equivale a
 
 D agrupa dispositivos y C centros. La ubicación actual puede modelarse como una función parcial de D en C si cada equipo tiene como máximo un centro actual. El historial necesita además tiempo o secuencia. En dispositivos con categoría definida, «tener la misma categoría» es reflexiva, simétrica y transitiva. Para llamar orden parcial a la relación de alcanzabilidad entre estados hay que demostrar reflexividad, antisimetría y transitividad. Un ciclo entre estados distintos invalidaría la antisimetría.
 
-## Ejercicio resuelto con el grafo de respaldo
+## Ejercicio resuelto con el grafo de ejemplo
 
 En G = (V, E), V contiene campus, taller, destinos, superfuente y supersumidero. E son rutas dirigidas. Cada ruta tiene capacidad c y flujo f, con 0 ≤ f ≤ c. En cada nodo interior entra tanto como sale por semana. Edmonds–Karp usa búsqueda en anchura (BFS, Breadth-First Search) para encontrar un camino aumentante en la red residual. Las aristas inversas permiten reasignar flujo. Su cota temporal es O(|V| × |E|²).
 
@@ -44,4 +44,10 @@ El taller recibe 1600 y entrega 1000 + 600. Sus entradas admiten 1200 desde Matr
 
 ## Cómo distinguir prueba matemática y prueba de integración
 
-En produccion/microservices/network-service/app/main.py se consulta arista_red. Si falla o queda vacía se utiliza el grafo anterior. Las migraciones 1 y 2 no crean esa tabla en PostgreSQL. CP-07 y CP-08 se practican con el ejemplo. Para CP-09 exigir origen de datos comprobado, códigos de nodos compatibles y cambio controlado en una base de ensayo. Comparar detalle_aristas con las filas, flujo máximo y corte. El texto descriptivo de la respuesta contiene cantidades predeterminadas. Ante otro grafo, calcular la diferencia con los campos numéricos.
+Desde v003 el servicio consulta arista_red y el portal dibuja el detalle devuelto. Una arista saturada puede quedar fuera del corte mínimo. Para identificar el corte mira cuáles van desde la partición de la fuente a la del sumidero. Si faltan rutas activas, la API responde 503 y el portal muestra N/D. La marca es_ejemplo distingue datos de práctica.
+
+**Prueba local de integración.** En PostgreSQL 16 se cargaron las nueve rutas de campus en una base temporal. Al reducir la ruta directa de 1500 a 900, el máximo pasó de 3100 a 2500 kg/semana. En contingencia se conserva el límite de 400 y el total de 2000. La caída relativa ahora es 20 %. Repetir la migración conservó la modificación. Para CP-09 falta demostrar la misma relación en RDS.
+
+## Quito es otro ejercicio
+
+La copia revisada red_logistica_quito_corregida.json conserva los nodos y aristas de Quito. Con límites solo en aristas, el corte suma 1400 del taller, 1300 del gestor y 300 de la ruta hacia disposición segura. El máximo es 3000 kg/semana. Si se exige capacidad máxima por nodo, se divide cada nodo limitado en entrada y salida unidas por su capacidad. El taller admite 1200 y el máximo baja a 2800. Las pruebas comparan flujo y corte en ambas variantes. Los 3100 pertenecen al ejercicio de los campus.
