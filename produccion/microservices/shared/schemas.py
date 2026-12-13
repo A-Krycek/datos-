@@ -44,26 +44,31 @@ class DeviceInput(BaseModel):
 class DispositivoCreate(DeviceInput):
     categoria: Optional[str] = Field(None, max_length=100)
     modelo: Optional[str] = Field(None, max_length=160)
-    specs: Optional[str] = None
+    specs: Optional[str] = Field(None, max_length=500)
     codigo_qr: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     numero_serie: Optional[str] = Field(None, max_length=50, json_schema_extra={"example": "SN-DELL-9921"})
-    id_modelo: int = Field(..., json_schema_extra={"example": 1})
-    id_lote: Optional[int] = Field(None, json_schema_extra={"example": 1})
-    id_condicion: int = Field(..., json_schema_extra={"example": 1})
+    id_modelo: int = Field(..., ge=1, json_schema_extra={"example": 1})
+    id_lote: Optional[int] = Field(None, ge=1, json_schema_extra={"example": 1})
+    id_condicion: int = Field(..., ge=1, le=4, json_schema_extra={"example": 1})
     peso_kg: float = Field(..., ge=0.05, le=300, multiple_of=0.01, json_schema_extra={"example": 8.5})
-    observaciones: Optional[str] = None
-    id_centro_inicial: int = Field(..., json_schema_extra={"example": 1})
+    observaciones: Optional[str] = Field(None, max_length=2000)
+    id_centro_inicial: int = Field(..., ge=1, json_schema_extra={"example": 1})
 
 
 class DispositivoUpdate(DeviceInput):
     revision: int = Field(ge=1)
-    specs: Optional[str] = None
+    specs: Optional[str] = Field(None, max_length=500)
     numero_serie: Optional[str] = Field(None, max_length=50)
-    id_modelo: Optional[int] = None
-    id_condicion: Optional[int] = None
+    id_modelo: Optional[int] = Field(None, ge=1)
+    id_condicion: Optional[int] = Field(None, ge=1, le=4)
     peso_kg: Optional[float] = Field(None, ge=0.05, le=300, multiple_of=0.01)
-    observaciones: Optional[str] = None
-    id_centro: Optional[int] = None
+    observaciones: Optional[str] = Field(None, max_length=2000)
+    id_centro: Optional[int] = Field(None, ge=1)
+
+
+class BajaDispositivoRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    motivo: str = Field(default="Baja técnica autorizada", min_length=1, max_length=500)
 
 
 class HistorialEstadoItem(BaseModel):

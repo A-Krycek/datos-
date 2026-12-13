@@ -39,6 +39,12 @@ function escapeHtml(value) {
     }[character]));
 }
 
+function escapeCsvCell(value) {
+    const raw = String(value ?? "");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+}
+
 function safeExternalUrl(value) {
     try {
         const url = new URL(value, window.location.origin);
@@ -84,7 +90,7 @@ const byId = id => document.getElementById(id);
 const allowed = (...roles) => roles.includes(appState.currentUser.rol);
 const canRegister = () => allowed("ROL_ADMIN", "ROL_OPERADOR");
 const canMove = () => allowed("ROL_ADMIN", "ROL_LOGISTICA");
-const canClose = () => allowed("ROL_ADMIN", "ROL_LOGISTICA", "ROL_AUDITOR");
+const canClose = () => allowed("ROL_ADMIN", "ROL_LOGISTICA");
 const canEdit = () => canRegister() || allowed("ROL_TECNICO");
 
 async function apiError(response) {
@@ -400,16 +406,33 @@ function navigateTo(viewId) {
 // ==============================================================================
 // 7. GESTIÓN DE SESIÓN, AUTENTICACIÓN Y MÍNIMO PRIVILEGIO (RBAC PoLP)
 // ==============================================================================
+function bindKeyboardButton(element, action) {
+    if (!element) return;
+    element.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            action();
+        }
+    });
+}
+
 function initSessionAndAuth() {
-    byId("btnLogout").onclick = () => location.reload();
+    byId("btnLogout").onclick = async () => {
+        if (ApiService.token) {
+            await ApiService.account("logout", {}).catch(() => {});
+        }
+        ApiService.token = null;
+        location.reload();
+    };
     byId("menuToggle").onclick = event => {
         const open = document.querySelector(".sidebar").classList.toggle("expanded");
         event.currentTarget.setAttribute("aria-expanded", String(open));
     };
-    // Abrir perfil desde la barra superior
-    document.getElementById("btnHeaderProfile").addEventListener("click", () => {
-        navigateTo("profile");
-    });
+    // Abrir perfil desde la barra superior y barra lateral
+    const headerProfile = document.getElementById("btnHeaderProfile");
+    headerProfile.addEventListener("click", () => navigateTo("profile"));
+    bindKeyboardButton(headerProfile, () => navigateTo("profile"));
+    bindKeyboardButton(document.getElementById("sidebarProfileTrigger"), () => navigateTo("profile"));
 
     // Abrir modal de login institucional
     document.getElementById("btnSwitchSession").addEventListener("click", () => {
@@ -450,6 +473,13 @@ function initSessionAndAuth() {
             updateSessionUI();
             applyLeastPrivilege();
             closeModal("modalLogin");
+            if (previousToken && previousToken !== ApiService.token) {
+                fetch(`${API_BASE_URL}/auth/logout`, {
+                    method: "POST",
+                    cache: "no-store",
+                    headers: { Authorization: `Bearer ${previousToken}` }
+                }).catch(() => {});
+            }
             showToast(`Sesión iniciada como: ${foundUser.nombres} ${foundUser.apellidos} (${foundUser.rolTitulo})`, "success");
             renderAllViews();
         } catch (err) {
@@ -492,7 +522,7 @@ function applyLeastPrivilege() {
     const role = appState.currentUser.rol;
     byId("btnLogout").hidden = !ApiService.token;
     for (const [id, enabled] of [
-        ["btnOpenCreateDevice",canRegister()], ["btnNewLot",canRegister()], ["btnNewMove",canMove()],
+        ["btnOpenCreateDevice",canRegister()], ["btnDashNewDevice",canRegister()], ["btnNewLot",canRegister()], ["btnNewMove",canMove()],
         ["btnSubmitEvaluation",role === "ROL_TECNICO" && byId("evalDeviceSelect").options.length > 1 && !byId("techEvaluationForm").inert], ["btnUploadEvidenceTrigger",canEdit()]
     ]) {
         byId(id).disabled = !enabled;
@@ -1048,7 +1078,7 @@ function populateBatchSelectors() {
     appState.data.batches.forEach(b => {
         const opt = document.createElement("option");
         opt.value = b.id;
-        opt.textContent = `${escapeHtml(b.code)} (${escapeHtml(b.generator)})`;
+        opt.textContent = `${b.code} (${b.generator})`;
         sel.appendChild(opt);
     });
 }
@@ -1202,7 +1232,19 @@ function exportDevicesCsv() {
     const devices = appState.data.devices;
     let csv = "Codigo_QR,Numero_Serie,Categoria,Modelo,Lote,Centro_Actual,Peso_Kg,Condicion,Estado_Actual,Clasificacion\n";
     devices.forEach(d => {
-        csv += `"${escapeHtml(d.codigo_qr)}","${escapeHtml(d.numero_serie || '')}","${escapeHtml(d.categoria)}","${escapeHtml(d.modelo)}","${escapeHtml(d.lote)}","${escapeHtml(d.centro)}",${d.peso_kg},"${d.condicion}","${d.estado_actual}","${d.clasificacion || ''}"\n`;
+        const row = [
+            d.codigo_qr,
+            d.numero_serie || "",
+            d.categoria,
+            d.modelo,
+            d.lote,
+            d.centro,
+            d.peso_kg,
+            d.condicion,
+            d.estado_actual,
+            d.clasificacion || ""
+        ].map(escapeCsvCell).join(",");
+        csv += row + "\n";
     });
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1213,6 +1255,7 @@ function exportDevicesCsv() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("Archivo CSV exportado correctamente.", "success");
 }
 
@@ -1841,8 +1884,8 @@ function initFinalDestination() {
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        if (appState.currentUser.rol !== "ROL_ADMIN" && appState.currentUser.rol !== "ROL_AUDITOR" && appState.currentUser.rol !== "ROL_LOGISTICA") {
-            showToast("Acceso denegado: Solo Auditores, Logística o Administradores pueden formalizar destinos finales.", "error");
+        if (!canClose()) {
+            showToast("Acceso denegado: Solo Logística o Administradores pueden formalizar destinos finales.", "error");
             return;
         }
 
@@ -1880,7 +1923,7 @@ function renderFinalDestinationView() {
 
     showCandidates(select,ready,"Sin equipos aptos para cierre");
     byId("btnSubmitFinalDest").disabled = !ready.length || !canClose();
-    byId("btnSubmitFinalDest").title = canClose() ? "" : "Solo administración, logística o auditoría";
+    byId("btnSubmitFinalDest").title = canClose() ? "" : "Solo administración o logística";
 
     const list = document.getElementById("closedCertificatesList");
     list.innerHTML = "";
@@ -2105,12 +2148,15 @@ function initTestCases() {
     testCases.forEach(tc => {
         const card = document.createElement("div");
         card.className = "test-case-card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
         card.innerHTML = `
             <div class="test-case-id">${tc.id}</div>
             <div class="test-case-name">${tc.name}</div>
             <div class="test-case-desc">${tc.desc}</div>
         `;
         card.onclick = tc.action;
+        bindKeyboardButton(card, tc.action);
         grid.appendChild(card);
     });
 }

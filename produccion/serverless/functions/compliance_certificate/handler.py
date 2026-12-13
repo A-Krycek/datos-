@@ -8,12 +8,13 @@ from boto3.dynamodb.conditions import Key
 
 
 def _json_response(status_code: int, body: Dict[str, Any]) -> Dict[str, Any]:
+    headers = {"Content-Type": "application/json"}
+    cors_origin = os.getenv("CORS_ALLOW_ORIGIN", "").strip()
+    if cors_origin:
+        headers["Access-Control-Allow-Origin"] = cors_origin
     return {
         "statusCode": status_code,
-        "headers": {
-            "Content-Type": "application/json",
-            "Access-Control-Allow-Origin": os.getenv("CORS_ALLOW_ORIGIN", "*"),
-        },
+        "headers": headers,
         "body": json.dumps(body, ensure_ascii=False, default=str),
     }
 

@@ -198,3 +198,13 @@ def test_evidence_validator_s3_trigger_valid_and_rejected(monkeypatch):
     )
     assert res_bad["results"][0]["status"] == "REJECTED"
     assert len(sns.published) == 1
+
+
+def test_serverless_cors_header_omits_wildcard_when_unset(monkeypatch):
+    monkeypatch.delenv("CORS_ALLOW_ORIGIN", raising=False)
+    res_unset = audit_handler({"pathParameters": {}})
+    assert "Access-Control-Allow-Origin" not in res_unset["headers"]
+
+    monkeypatch.setenv("CORS_ALLOW_ORIGIN", "https://ecoraee.uide.edu.ec")
+    res_set = compliance_handler({"pathParameters": {}})
+    assert res_set["headers"]["Access-Control-Allow-Origin"] == "https://ecoraee.uide.edu.ec"

@@ -1,9 +1,13 @@
+import os
 import sys
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import List
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -29,14 +33,31 @@ from microservices.shared.security import (  # noqa: E402
 )
 
 settings = load_settings("auth-service", 8001)
+_is_prod = settings.ENVIRONMENT.lower() == "production"
+_login_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_login_lock = threading.Lock()
+
+
+def _login_limits() -> tuple[int, int]:
+    max_attempts = max(1, int(os.getenv("LOGIN_MAX_FAILED_ATTEMPTS", "5")))
+    window_sec = max(1, int(os.getenv("LOGIN_WINDOW_SECONDS", "60")))
+    return max_attempts, window_sec
+
+
+def _prune_attempts(key: tuple[str, str], now: float, window_sec: int) -> deque[float]:
+    attempts = _login_attempts[key]
+    cutoff = now - window_sec
+    while attempts and attempts[0] <= cutoff:
+        attempts.popleft()
+    return attempts
 
 
 app = FastAPI(
     title="EcoRAEE Auth & RBAC Service",
     description="Microservicio de identidad, emisión/validación JWT y control de acceso por roles.",
     version="3.0.0",
-    docs_url="/api/v1/auth/docs",
-    openapi_url="/api/v1/auth/openapi.json",
+    docs_url=None if _is_prod else "/api/v1/auth/docs",
+    openapi_url=None if _is_prod else "/api/v1/auth/openapi.json",
 )
 
 app.add_middleware(
@@ -53,15 +74,33 @@ router = APIRouter(prefix=f"{settings.API_V1_STR}/auth", tags=["Autenticación y
 
 @router.post("/login", response_model=Token)
 def login_for_access_token(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db=Depends(get_db),
 ):
     """Autentica al usuario y emite un JWT firmado con rol institucional."""
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = (client_ip, form_data.username.strip().lower())
+    max_attempts, window_sec = _login_limits()
+    now = time.monotonic()
+
+    with _login_lock:
+        attempts = _prune_attempts(rate_key, now, window_sec)
+        if len(attempts) >= max_attempts:
+            retry_after = max(1, int(window_sec - (now - attempts[0])))
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Demasiados intentos fallidos. Espera antes de reintentar.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
     cursor = db.cursor()
     cursor.execute("SELECT * FROM usuario WHERE username = ?", (form_data.username,))
     user = cursor.fetchone()
 
     if not user or not verify_password(form_data.password, user["password_hash"]):
+        with _login_lock:
+            _prune_attempts(rate_key, time.monotonic(), window_sec).append(time.monotonic())
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Nombre de usuario o contraseña incorrectos",
@@ -73,6 +112,9 @@ def login_for_access_token(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Usuario inactivo en el sistema",
         )
+
+    with _login_lock:
+        _login_attempts.pop(rate_key, None)
 
     role_code = user["role"] if "role" in user.keys() else "ROL_OPERADOR"
     access_token = create_access_token(
@@ -134,6 +176,14 @@ def change_password(change: PasswordChange, user=Depends(get_current_user), db=D
         raise HTTPException(409, "El usuario cambió. Vuelve a iniciar sesión.")
     db.commit()
     return {"ok": True}
+
+
+@router.post("/logout")
+def logout_current_session(user: dict = Depends(get_current_user), db=Depends(get_db)):
+    """Revoca inmediatamente los tokens JWT emitidos para el usuario actual."""
+    db.cursor().execute("UPDATE usuario SET version_sesion = version_sesion + 1 WHERE id_usuario = ?", (user["user_id"],))
+    db.commit()
+    return {"ok": True, "message": "Sesión cerrada y token revocado."}
 
 
 @router.post("/verify", response_model=TokenVerifyResponse)

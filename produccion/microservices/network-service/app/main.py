@@ -33,14 +33,15 @@ def _load_edmonds_karp():
 
 EdmondsKarpFlowNetwork = _load_edmonds_karp()
 settings = load_settings("network-service", 8004)
+_is_prod = settings.ENVIRONMENT.lower() == "production"
 
 
 app = FastAPI(
     title="EcoRAEE Network Optimization Service",
     description="Microservicio de optimización logística mediante algoritmo Edmonds-Karp y Corte Mínimo.",
     version="3.0.0",
-    docs_url="/api/v1/network/docs",
-    openapi_url="/api/v1/network/openapi.json",
+    docs_url=None if _is_prod else "/api/v1/network/docs",
+    openapi_url=None if _is_prod else "/api/v1/network/openapi.json",
 )
 
 app.add_middleware(

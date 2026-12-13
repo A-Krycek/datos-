@@ -184,17 +184,22 @@ Resources:
   ECSTasksSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Tareas Fargate accesibles solo desde el ALB y comunicacion interna VPC
+      GroupDescription: Tareas Fargate accesibles solo desde el ALB y comunicacion entre tareas ECS
       VpcId: !Ref EcoRAEEVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 8001
           ToPort: 8004
           SourceSecurityGroupId: !Ref ALBSecurityGroup
-        - IpProtocol: tcp
-          FromPort: 8001
-          ToPort: 8004
-          CidrIp: 10.0.0.0/16
+
+  ECSTasksSelfIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ECSTasksSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8001
+      ToPort: 8004
+      SourceSecurityGroupId: !Ref ECSTasksSecurityGroup
 
   DatabaseSecurityGroup:
     Type: AWS::EC2::SecurityGroup
