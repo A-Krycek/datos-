@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Literal, Optional, Union
+from urllib.parse import quote
 
 import httpx
 from fastapi import Body, APIRouter, Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, Response, status
@@ -18,6 +19,7 @@ from microservices.shared.database import check_db_health, get_db  # noqa: E402
 from microservices.shared.events import EventPublisher  # noqa: E402
 from microservices.shared.observability import attach_observability  # noqa: E402
 from microservices.shared.schemas import (  # noqa: E402
+    BajaDispositivoRequest,
     CambioEstadoRequest,
     CentroResponse,
     DestinoFinalCreate,
@@ -36,6 +38,7 @@ from microservices.shared.schemas import (  # noqa: E402
 from microservices.shared.security import RoleChecker, build_forward_headers, get_current_user  # noqa: E402
 
 settings = load_settings("devices-service", 8002)
+_is_prod = settings.ENVIRONMENT.lower() == "production"
 event_publisher = EventPublisher("devices-service")
 
 
@@ -43,8 +46,8 @@ app = FastAPI(
     title="EcoRAEE Devices & Traceability Service",
     description="Microservicio núcleo de dispositivos RAEE, lotes, centros, evaluaciones y trazabilidad inmutable.",
     version="3.0.0",
-    docs_url="/api/v1/devices/docs",
-    openapi_url="/api/v1/devices/openapi.json",
+    docs_url=None if _is_prod else "/api/v1/devices/docs",
+    openapi_url=None if _is_prod else "/api/v1/devices/openapi.json",
 )
 
 app.add_middleware(
@@ -269,7 +272,7 @@ def registrar_destino_final(
     dest_in: DestinoFinalCreate,
     request: Request,
     db=Depends(get_db),
-    current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_LOGISTICA", "ROL_AUDITOR"])),
+    current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_LOGISTICA"])),
 ):
     """Cierre formal de trazabilidad (RN-08) y notificación asíncrona."""
     cursor = db.cursor()
@@ -513,7 +516,7 @@ async def obtener_dossier_completo(
         if evidences_url:
             try:
                 ev_res = await client.get(
-                    f"{evidences_url}/api/v1/evidences/list/{codigo_qr}",
+                    f"{evidences_url}/api/v1/evidences/list/{quote(codigo_qr, safe='')}",
                     headers=fwd_headers,
                 )
                 if ev_res.status_code == 200:
@@ -660,11 +663,12 @@ def actualizar_dispositivo(
 @router.delete("/{identifier}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_dispositivo(
     request: Request,
-    motivo: str = Body("Baja técnica autorizada", embed=True, min_length=1, max_length=500),
+    baja_in: Optional[BajaDispositivoRequest] = Body(default=None),
     identifier: str = ApiPath(...),
     db=Depends(get_db),
     current_user: dict = Depends(RoleChecker(["ROL_ADMIN"])),
 ):
+    motivo = (baja_in or BajaDispositivoRequest()).motivo
     cursor = db.cursor()
     custody.lock_inventory(cursor)
     disp_id = _resolver_id_dispositivo(cursor, identifier)

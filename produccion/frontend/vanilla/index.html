@@ -28,7 +28,7 @@
 
             <!-- Control de Sesión y Mínimo Privilegio (RBAC) -->
             <div class="user-session-bar">
-                <div class="session-profile-card" id="btnHeaderProfile" title="Ver perfil y editar mis datos personales">
+                <div class="session-profile-card" id="btnHeaderProfile" role="button" tabindex="0" title="Ver perfil y editar mis datos personales">
                     <span class="user-avatar" id="headerAvatar">CM</span>
                     <div class="session-user-details">
                         <span class="session-user-name" id="headerUserName">Carlos Mendoza</span>
@@ -101,7 +101,7 @@
             </nav>
 
             <div class="sidebar-footer">
-                <div class="sidebar-user-info" onclick="navigateTo('profile')" title="Ir a mi perfil">
+                <div class="sidebar-user-info" id="sidebarProfileTrigger" role="button" tabindex="0" onclick="navigateTo('profile')" title="Ir a mi perfil">
                     <span class="user-avatar" id="sidebarAvatar">CM</span>
                     <div>
                         <div class="sidebar-username" id="sidebarUser">carlos.operador</div>

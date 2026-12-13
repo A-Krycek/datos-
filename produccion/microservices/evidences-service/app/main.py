@@ -4,6 +4,7 @@ import os
 import re
 import sys
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 from uuid import uuid4
 
 import boto3
@@ -34,15 +35,23 @@ ALLOWED_TYPES = {
 }
 
 settings = load_settings("evidences-service", 8003)
+_is_prod = settings.ENVIRONMENT.lower() == "production"
 event_publisher = EventPublisher("evidences-service")
+_PDF_ACTIVE_CONTENT_RE = re.compile(rb"/(JavaScript|JS|Launch|OpenAction|AA)\b")
+
+
+def _is_valid_pdf(payload: bytes) -> bool:
+    if not payload.startswith(b"%PDF-") or b"%%EOF" not in payload[-2048:]:
+        return False
+    return _PDF_ACTIVE_CONTENT_RE.search(payload) is None
 
 
 app = FastAPI(
     title="EcoRAEE Evidences S3 Service",
     description="Microservicio dedicado a validación, carga segura y firma temporal (Presigned URLs) en Amazon S3.",
     version="3.0.0",
-    docs_url="/api/v1/evidences/docs",
-    openapi_url="/api/v1/evidences/openapi.json",
+    docs_url=None if _is_prod else "/api/v1/evidences/docs",
+    openapi_url=None if _is_prod else "/api/v1/evidences/openapi.json",
 )
 
 app.add_middleware(
@@ -70,12 +79,14 @@ def _extension(filename: str | None, content_type: str) -> str:
 
 
 async def _resolve_device_id(codigo_qr: str, request: Request, db) -> int:
+    if not codigo_qr or codigo_qr in {".", ".."} or "/" in codigo_qr or "\\" in codigo_qr:
+        raise HTTPException(status_code=422, detail="Código QR no válido.")
     devices_url = os.getenv("DEVICES_SERVICE_URL", settings.DEVICES_SERVICE_URL).rstrip("/")
     if devices_url:
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
                 res = await client.get(
-                    f"{devices_url}/api/v1/devices/{codigo_qr}",
+                    f"{devices_url}/api/v1/devices/{quote(codigo_qr, safe='')}",
                     headers=build_forward_headers(request),
                 )
             if res.status_code == 200:
@@ -124,6 +135,8 @@ async def subir_evidencia_s3(
 
     if content_type in photos.MIMES and not photos.readable(payload, content_type):
         raise HTTPException(422, "La foto es ilegible, animada, supera 25 megapíxeles o tiene otro formato.")
+    if content_type == "application/pdf" and not _is_valid_pdf(payload):
+        raise HTTPException(422, "El PDF no es válido o contiene acciones activas no permitidas.")
     device_id = await _resolve_device_id(codigo_qr, request, db)
     file_hash = hashlib.sha256(payload).hexdigest()
     file_key = f"evidencias/{_safe_qr(codigo_qr)}/{uuid4().hex}{extension}"
@@ -181,9 +194,12 @@ async def subir_evidencia_s3(
             (device_id, current_user["user_id"], file_key, file.filename or "evidencia", content_type, len(payload), file_hash),
         )
         db.commit()
+        presign_params = {"Bucket": bucket_name, "Key": file_key}
+        if content_type == "application/pdf":
+            presign_params["ResponseContentDisposition"] = "attachment"
         url = s3.generate_presigned_url(
             "get_object",
-            Params={"Bucket": bucket_name, "Key": file_key},
+            Params=presign_params,
             ExpiresIn=900,
         )
         event_publisher.publish(
@@ -231,7 +247,14 @@ def read_local_evidence(
     path = (root / file_key).resolve()
     if not row or not path.is_relative_to(root) or not path.is_file():
         raise HTTPException(404, "Evidencia no disponible")
-    return FileResponse(path, media_type=row["formato_mime"], headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    headers = {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    }
+    if row["formato_mime"] == "application/pdf":
+        headers["Content-Disposition"] = "attachment"
+    return FileResponse(path, media_type=row["formato_mime"], headers=headers)
 
 
 @router.get("/list/{codigo_qr}")
@@ -259,9 +282,12 @@ def listar_evidencias_s3(
         if local_mode:
             url = f"/api/v1/evidences/local/{item['s3_key']}"
         else:
+            presign_params = {"Bucket": bucket_name, "Key": item["s3_key"]}
+            if item["formato_mime"] == "application/pdf":
+                presign_params["ResponseContentDisposition"] = "attachment"
             url = s3.generate_presigned_url(
                 "get_object",
-                Params={"Bucket": bucket_name, "Key": item["s3_key"]},
+                Params=presign_params,
                 ExpiresIn=900,
             )
         evidencias.append(
@@ -287,7 +313,7 @@ def listar_evidencias_s3(
 
 @router.get("/check-photo/{device_id}")
 def check_photo(device_id: int, db=Depends(get_db),
-                user=Depends(RoleChecker(["ROL_ADMIN", "ROL_LOGISTICA", "ROL_AUDITOR"]))):
+                user=Depends(RoleChecker(["ROL_ADMIN", "ROL_LOGISTICA"]))):
     return {"available": photos.available(db.cursor(), device_id, settings)}
 
 
@@ -295,7 +321,7 @@ def check_photo(device_id: int, db=Depends(get_db),
 def eliminar_evidencia(
     id_evidencia: int,
     db=Depends(get_db),
-    _current_user: dict = Depends(RoleChecker(["ROL_ADMIN", "ROL_AUDITOR"])),
+    _current_user: dict = Depends(RoleChecker(["ROL_ADMIN"])),
 ):
     cursor = db.cursor()
     cursor.execute("SELECT * FROM evidencia WHERE id_evidencia = ?", (id_evidencia,))
@@ -314,7 +340,10 @@ def eliminar_evidencia(
     bucket_name = os.getenv("S3_BUCKET_NAME", settings.S3_BUCKET_NAME)
     region = os.getenv("AWS_REGION", settings.AWS_REGION)
     if _is_local_storage():
-        target = _local_storage_root() / s3_key
+        root = _local_storage_root().resolve()
+        target = (root / s3_key).resolve()
+        if not target.is_relative_to(root):
+            raise HTTPException(status_code=400, detail="Ruta de evidencia no válida")
         if target.exists():
             target.unlink()
     elif bucket_name:

@@ -466,3 +466,135 @@ def test_web_validation_and_stale_edit(micro_clients):
                                            files={"file": ("foto.png", PNG[:18], "image/png")})
     assert upload.status_code == 422
     assert not client.get(url, headers=headers).json()["tiene_foto"]
+
+
+def test_security_hardening_pdf_sod_logout_rate_limit_and_validation(micro_clients, monkeypatch):
+    from contextlib import closing
+    from datetime import date
+
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute(
+            """INSERT INTO usuario(username,password_hash,role,activo)
+               SELECT 'auditor_qa',password_hash,'ROL_AUDITOR',1 FROM usuario WHERE id_usuario=1"""
+        )
+        db.execute(
+            """INSERT INTO usuario(username,password_hash,role,activo)
+               SELECT 'tecnico_qa',password_hash,'ROL_TECNICO',1 FROM usuario WHERE id_usuario=1"""
+        )
+        db.commit()
+
+    auth_c = micro_clients["auth"]
+    dev_c = micro_clients["devices"]
+    ev_c = micro_clients["evidences"]
+
+    admin_tok = _login(auth_c, "admin_sys")
+    auditor_tok = _login(auth_c, "auditor_qa")
+    tech_tok = _login(auth_c, "tecnico_qa")
+    admin_h = {"Authorization": f"Bearer {admin_tok}"}
+    auditor_h = {"Authorization": f"Bearer {auditor_tok}"}
+    tech_h = {"Authorization": f"Bearer {tech_tok}"}
+
+    # SEC-07: Rango inválido en id_modelo / id_condicion rechazado con 422
+    bad_dev = dev_c.post(
+        "/api/v1/devices",
+        headers=admin_h,
+        json={"codigo_qr": "QR-SEC-BAD", "id_modelo": -5, "id_condicion": 99, "peso_kg": 1.5, "id_centro_inicial": 1},
+    )
+    assert bad_dev.status_code == 422
+
+    # SEC-04: Baja lógica con motivo de solo espacios rechazada con 422
+    assert (
+        dev_c.post(
+            "/api/v1/devices",
+            headers=admin_h,
+            json={"codigo_qr": "QR-SEC-01", "id_modelo": 1, "id_condicion": 1, "peso_kg": 2.0, "id_centro_inicial": 1},
+        ).status_code
+        == 201
+    )
+    assert dev_c.request("DELETE", "/api/v1/devices/QR-SEC-01", headers=admin_h, json={"motivo": "   "}).status_code == 422
+
+    # SEC-01: PDF falso o con /JavaScript rechazado; PDF válido se sirve como attachment + sandbox
+    assert (
+        ev_c.post(
+            "/api/v1/evidences/upload/QR-SEC-01",
+            headers=admin_h,
+            files={"file": ("xss.pdf", b"<script>alert(1)</script>", "application/pdf")},
+        ).status_code
+        == 422
+    )
+    js_pdf = b"%PDF-1.4\n1 0 obj<</OpenAction<</S/JavaScript/JS(app.alert(1))>>>>endobj\n%%EOF"
+    assert (
+        ev_c.post(
+            "/api/v1/evidences/upload/QR-SEC-01",
+            headers=admin_h,
+            files={"file": ("evil.pdf", js_pdf, "application/pdf")},
+        ).status_code
+        == 422
+    )
+    valid_pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+    up_pdf = ev_c.post(
+        "/api/v1/evidences/upload/QR-SEC-01",
+        headers=admin_h,
+        files={"file": ("acta.pdf", valid_pdf, "application/pdf")},
+    )
+    assert up_pdf.status_code == 200
+    dl_pdf = ev_c.get(up_pdf.json()["file_url"], headers=admin_h)
+    assert dl_pdf.status_code == 200
+    assert dl_pdf.headers.get("content-disposition") == "attachment"
+    assert "sandbox" in (dl_pdf.headers.get("content-security-policy") or "")
+
+    # SEC-03: Segregación de funciones para ROL_AUDITOR (solo lectura en cierres y sin borrar evidencias)
+    up_png = ev_c.post(
+        "/api/v1/evidences/upload/QR-SEC-01",
+        headers=admin_h,
+        files={"file": ("foto.png", PNG, "image/png")},
+    )
+    assert up_png.status_code == 200
+    assert (
+        dev_c.post(
+            "/api/v1/devices/evaluations",
+            headers=tech_h,
+            json={
+                "codigo_qr": "QR-SEC-01",
+                "encendido": "OK",
+                "operacion": "sec-eval-0001",
+                "id_clasificacion": 1,
+                "aprobado_reutilizacion": True,
+                "diagnostico_funcional": "Operativo",
+                "diagnostico_estetico": "Bueno",
+            },
+        ).status_code
+        == 201
+    )
+    assert (
+        dev_c.post(
+            "/api/v1/devices/final-destination",
+            headers=auditor_h,
+            json={
+                "codigo_qr": "QR-SEC-01",
+                "id_tipo_destino": 1,
+                "entidad_receptora": "Fundación",
+                "certificado_numero": "ACT-SEC-01",
+                "fecha_entrega": date.today().isoformat(),
+                "observaciones": "Intento auditor",
+            },
+        ).status_code
+        == 403
+    )
+    ev_id = ev_c.get("/api/v1/evidences/list/QR-SEC-01", headers=auditor_h).json()["evidencias"][0]["id_evidencia"]
+    assert ev_c.delete(f"/api/v1/evidences/{ev_id}", headers=auditor_h).status_code == 403
+
+    # SEC-06: Logout revoca el token JWT inmediatamente
+    assert auth_c.post("/api/v1/auth/logout", headers=auditor_h).status_code == 200
+    assert auth_c.get("/api/v1/auth/me", headers=auditor_h).status_code == 401
+    assert dev_c.get("/api/v1/devices", headers=auditor_h).status_code == 401
+
+    # SEC-05: Bloqueo temporal tras 5 intentos fallidos de login (429 + Retry-After)
+    monkeypatch.setenv("LOGIN_MAX_FAILED_ATTEMPTS", "5")
+    monkeypatch.setenv("LOGIN_WINDOW_SECONDS", "60")
+    for _ in range(5):
+        r = auth_c.post("/api/v1/auth/login", data={"username": "auditor_qa", "password": "wrong"})
+        assert r.status_code == 401
+    blocked = auth_c.post("/api/v1/auth/login", data={"username": "auditor_qa", "password": TEST_PASSWORD})
+    assert blocked.status_code == 429
+    assert int(blocked.headers.get("retry-after", "0")) >= 1
