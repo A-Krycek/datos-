@@ -1,6 +1,6 @@
 # Bases de datos · Qué se diseñó, qué ejecuta la aplicación y cómo defenderlo
 
-**Pregunta de apertura. ¿Por qué aparecen 51, 11, 12 o 13 tablas?** El script académico de SQL Server de fase 3 declara 51 tablas. Las once entidades funcionales del prototipo son rol_sistema, usuario, categoria_dispositivo, centro_acopio, lote, estado_dispositivo, dispositivo, historial_estado, evaluacion_tecnica, destino_final y evidencia. La migración inicial añade auditoria_eventos, que suma doce. El ejecutor registra versiones en schema_migrations. En una instalación limpia con las dos migraciones se esperan por tanto trece tablas contando el control técnico. Comprobar el catálogo del entorno antes de afirmar su estado real.
+**Pregunta de apertura. ¿Por qué aparecen 51, 11, 12, 13 o 14 tablas?** El script académico de SQL Server de fase 3 declara 51 tablas. Las once entidades funcionales del prototipo son rol_sistema, usuario, categoria_dispositivo, centro_acopio, lote, estado_dispositivo, dispositivo, historial_estado, evaluacion_tecnica, destino_final y evidencia. La migración inicial añade auditoria_eventos, que suma doce. El ejecutor registra versiones en schema_migrations. Con v001 y v002 se esperan trece tablas contando el control técnico. La migración v003 añade arista_red y eleva el total a catorce. Comprobar el catálogo del entorno antes de afirmar su estado real.
 
 ## Corrección del 19 de octubre
 
@@ -19,7 +19,7 @@ El diagrama entidad-relación extendido (EER) describe significado y cardinalida
 
 ## Consulta de control de PostgreSQL
 
-Ejecutar en una conexión autorizada al esquema de la aplicación. El resultado esperado para una base recién migrada es versiones 1 y 2, y diez referencias de la segunda migración validadas. Las bases ampliadas pueden tener más restricciones.
+Ejecutar en una conexión autorizada al esquema de la aplicación. El resultado esperado para una base recién migrada es versiones 1, 2 y 3, y diez referencias de la segunda migración validadas. Las bases ampliadas pueden tener más restricciones.
 
 ```sql
 SELECT version FROM schema_migrations ORDER BY version;

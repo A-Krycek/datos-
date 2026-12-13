@@ -1,6 +1,8 @@
 import importlib.util
 import io
 import json
+import runpy
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -82,6 +84,61 @@ def _login(auth_client: TestClient, username: str = "admin_sys") -> str:
     res = auth_client.post("/api/v1/auth/login", data={"username": username, "password": TEST_PASSWORD})
     assert res.status_code == 200, res.text
     return res.json()["access_token"]
+
+
+def test_network_reads_changed_capacities_and_never_fabricates_data(micro_clients):
+    from microservices.shared.database import init_db
+
+    client = micro_clients["network"]
+    headers = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    url = "/api/v1/network/optimize-flow"
+    result = client.get(url, headers=headers).json()
+    assert "ejemplo" in result["origen_datos"]
+    assert result["corte_minimo_capacidad_kg"] == result["flujo_maximo_total_kg"] == 3100
+    assert len(result["detalle_aristas"]) == 9
+    db = sqlite3.connect(micro_clients["db_file"])
+    try:
+        db.execute("""UPDATE arista_red SET capacidad_max_kg=900
+                      WHERE codigo_origen='CAMPUS_MATRIZ' AND codigo_destino='GESTOR_RECICLAJE'""")
+        db.commit()
+        init_db()
+        summary = client.get("/api/v1/network/capacity-summary", headers=headers).json()
+        assert summary["flujo_maximo_base_kg"] == 2500
+        assert summary["flujo_maximo_contingencia_kg"] == 2000
+        assert summary["impacto_contingencia_pct"] == 20
+        db.execute("""UPDATE arista_red SET capacidad_max_kg=100
+                      WHERE codigo_origen='CAMPUS_MATRIZ' AND codigo_destino='GESTOR_RECICLAJE'""")
+        db.commit()
+        low = client.get(url + "?escenario=CONTINGENCIA", headers=headers).json()
+        assert low["flujo_maximo_total_kg"] == low["corte_minimo_capacidad_kg"] == 1700
+        db.execute("UPDATE arista_red SET activa = 0")
+        db.commit()
+        assert client.get(url, headers=headers).status_code == 503
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize("mode", ["solo_aristas", "aristas_y_nodos"])
+def test_quito_flow_and_cut(mode):
+    path = ROOT_DIR.parent / "archivo_academico/math/datasets/red_logistica_quito_corregida.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    algorithm = ROOT_DIR / "microservices/network-service/app/edmonds_karp.py"
+    net = runpy.run_path(str(algorithm))["EdmondsKarpFlowNetwork"]()
+    outputs = {}
+    for node in data["nodos"]:
+        name = node["id"]
+        outputs[name] = name
+        if mode == "aristas_y_nodos" and "capacidad_max" in node:
+            outputs[name] = name + "_SALIDA"
+            net.add_edge(name, outputs[name], node["capacidad_max"])
+    for edge in data["aristas"]:
+        net.add_edge(outputs[edge["origen"]], edge["destino"], edge["capacidad"])
+    source = data["origen_super_fuente"]
+    flow, _ = net.compute_max_flow(source, data["sumidero_super_destino"])
+    _, _, cut = net.compute_min_cut(source)
+    expected = data["resultados_esperados"][mode]
+    assert flow == sum(cap for _, _, cap in cut) == expected["flujo_maximo"]
+    assert sorted([u, v] for u, v, _ in cut) == sorted(expected["corte_minimo"])
 
 
 def test_all_microservices_health_and_observability_headers(micro_clients):

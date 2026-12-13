@@ -205,7 +205,7 @@ foreach ($name in 'Auth','Devices','Evidences','Network') {
 
 ## 6. Completar el primer arranque
 
-1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1 y 2, administrador con acceso y un centro activo. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
+1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1, 2 y 3, administrador con acceso y un centro activo. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
 2. **Ihair.** En Lambda seleccionar `ecoraee-evidence-validator-dev` para dev, comprobar el ARN contra `EvidenceValidatorFunctionArn` y revisar las notificaciones existentes del bucket de evidencias. Si falta, usar **Añadir desencadenador → S3**, elegir ese bucket en la misma región, eventos de creación de objetos y prefijo exacto `evidencias/`. Verificar permiso de invocación para S3 limitado a ese bucket y cuenta. Conservar las notificaciones existentes y evitar filtros solapados. Registrar esta configuración manual para futuras recreaciones. [Eventos de S3 y Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html).
 3. **Daniel.** Abrir la raíz de CloudFront. Verificar la configuración servida y, si la versión está en caché, seguir la invalidación en la guía 04. El servidor local usa /app/ y la web de AWS usa /.
 
@@ -224,7 +224,7 @@ Buscar el prefijo y la función correctos en S3, el permiso de invocación y el 
 | Web e identidad | Abrir CloudFront en ventana privada, iniciar sesión y comprobar que el formulario ofrece centros activos. |
 | Registro y persistencia | Crear un QR ficticio único con foto, actualizar un dato, recargar y volver a abrirlo. Matias confirma la fila en RDS. |
 | Integración | En la consulta autenticada de `/api/v1/devices/{qr}/full-dossier`, revisar que service_status indica ok para evidencias y red. Recuperar la imagen guardada. |
-| Custodia | Registrar evaluación y destino compatibles. Consultar `/api/v1/devices/{qr}/traceability` y contrastar el historial con la base. Probar la baja con otro registro de ensayo y conservar el expediente principal. |
+| Custodia | Verificar que el portal invoque POST /devices/evaluations y POST /devices/final-destination bajo /api/v1. Consultar el historial y contrastar evaluación, receptor, fecha y certificado en la base. Si solo aparece transition-state, dejar CP-14 pendiente. Usar otro QR para probar la baja. |
 | Eventos | Buscar el mismo QR en la tabla indicada por AuditEventsTableName. Comprobar un evento de dispositivo y EVIDENCE_VERIFIED para la foto. Un informe con fotos podría existir aunque falte el evento de auditoría. |
 | Operación | En CloudWatch consultar el panel EcoRAEE-Cloud-Parte3-dev, CPU y memoria de ECS, errores del ALB, CPU de RDS y mensajes pendientes en la cola de fallos. Registrar hora, intervalo y lectura. |
 

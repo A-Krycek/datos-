@@ -1,6 +1,6 @@
 # Capa Serverless — EcoRAEE Cloud (Parte III)
 
-Esta carpeta implementa los componentes sin servidor de EcoRAEE Cloud sobre AWS:
+La [plantilla SAM](../../../produccion/serverless/template.yaml) define tres funciones. Para demostrar su ejecución hace falta comprobar los eventos en el entorno desplegado.
 
 - **`EcoRAEEHttpApi` (Amazon API Gateway HTTP API):** Expone endpoints públicos con CORS, throttling y Access Logs hacia CloudWatch.
 - **`TraceabilityAuditFunction` (AWS Lambda):**
@@ -10,14 +10,17 @@ Esta carpeta implementa los componentes sin servidor de EcoRAEE Cloud sobre AWS:
   - Expone `GET /api/v1/serverless/traceability-audit/{codigo_qr}` vía API Gateway.
 - **`ComplianceCertificateFunction` (AWS Lambda):**
   - Expone `GET /api/v1/serverless/compliance-report/{codigo_qr}` vía API Gateway.
-  - Consulta la línea de auditoría en DynamoDB y las evidencias digitales en **Amazon S3**, generando un reporte consolidado (y archivo JSON firmado opcional con `?archive=true`).
+  - Consulta la línea de auditoría en DynamoDB y las evidencias digitales en **Amazon S3**, generando un reporte consolidado (y archivo JSON opcional con enlace prefirmado al usar `?archive=true`).
 - **`EvidenceValidatorFunction` (AWS Lambda):**
   - Valida objetos subidos a `evidencias/*` en Amazon S3 (extensión, tamaño `<= 5 MB` y metadato `sha256`), registrando el resultado en DynamoDB y alertando por SNS ante anomalías.
 
-## Despliegue rápido con AWS SAM
+El validador comprueba que exista el metadato sha256. La notificación de S3 requiere configuración y prueba. El informe marca CERRADO_CERTIFICADO cuando encuentra FINAL_DESTINATION_RECORDED. Un cambio genérico de estado solo genera STATE_CHANGED.
+
+## Compilación desde la raíz del repositorio
 
 ```bash
-cd serverless
+cd produccion/serverless
 sam build
-sam deploy --guided --parameter-overrides EnvironmentName=dev EvidencesBucketName=<TU_BUCKET_S3>
 ```
+
+Para publicar ambos stacks, consultar la [guía de AWS](../../guias_ejecucion_e_infraestructura/02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md).

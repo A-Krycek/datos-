@@ -169,6 +169,7 @@ class AristaInfo(BaseModel):
 
 
 class NetworkOptimizationResponse(BaseModel):
+    origen_datos: str
     escenario: str
     flujo_maximo_total_kg: float
     corte_minimo_capacidad_kg: float
@@ -180,6 +181,7 @@ class NetworkOptimizationResponse(BaseModel):
 
 
 class NetworkSummaryResponse(BaseModel):
+    origen_datos: str
     flujo_maximo_base_kg: float
     flujo_maximo_contingencia_kg: float
     impacto_contingencia_pct: float

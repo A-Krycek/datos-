@@ -6,6 +6,8 @@
 
 ---
 
+Las referencias a EC2 y PM2 describen el trabajo anterior. Para la demostración modular, consultar la [guía vigente por integrante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md).
+
 ## 1. Resumen Ejecutivo de Distribución de Roles
 
 | Integrante | Usuario GitHub / Identificador | Rol Principal | Asignaturas Lideradas | Carga Estimada |
@@ -76,8 +78,8 @@
 ## 3. Guía Rápida de Qué Debe Saber Defender Cada Integrante Sobre las Partes del Otro
 
 * **Si te preguntan a ti (Ihair) sobre Base de Datos o Matemática:**  
-  Recuerda que el DDL académico completo tiene **51 tablas** (`01_DDL.sql`), mientras el MVP backend usa **11 tablas operativas** (`MATRIZ_CORRESPONDENCIA_DATOS.md`), que corregimos `DETALLE_MOVIMIENTO` añadiendo clave parcial `numero_linea`, y que tu router `/network/optimize-flow` consume directamente `edmonds_karp.py` con $O(V \cdot E^2)$ obteniendo **3,100 kg/sem** (base) y **2,000 kg/sem** (contingencia).
+  Recuerda que el DDL académico completo tiene **51 tablas** (`01_DDL.sql`), mientras el MVP backend usa **11 tablas operativas iniciales más arista_red** (`MATRIZ_CORRESPONDENCIA_DATOS.md`), que corregimos `DETALLE_MOVIMIENTO` añadiendo clave parcial `numero_linea`, y que tu router `/network/optimize-flow` consume directamente `edmonds_karp.py` con $O(V \cdot E^2)$ obteniendo **3,100 kg/sem** (base) y **2,000 kg/sem** (contingencia).
 * **Si le preguntan a Daniel sobre Cloud o Backend:**  
-  Debe explicar que su frontend valida foto obligatoria, envía el JWT al backend (`/evidences/upload/{qr}`), que el backend valida MIME/tamaño/UUID, guarda en S3 privado con Presigned URLs y registra metadatos en la tabla `evidencia`, y que EC2 corre bajo PM2 detrás de Nginx HTTPS.
+  El formulario exige una foto. Comprobar la subida y la lectura posterior. Compose usa almacenamiento local y la plantilla AWS prevé S3 privado. CloudFront sirve el portal y remite las rutas de las cuatro API al balanceador que distribuye hacia ECS Fargate.
 * **Si le preguntan a Matias sobre Cloud o Arquitectura Empresarial:**  
-  Debe explicar cómo sus tablas `NODO_RED`/`ARISTA_RED` y triggers responden a los objetos de información `D3` de TOGAF y la regla ética `RN-04`, y cómo la BD corre en RDS PostgreSQL dentro de subredes privadas sin acceso público (`PubliclyAccessible: false`).
+  Separar el diseño académico NODO_RED y ARISTA_RED del esquema reducido en PostgreSQL. La migración v003 incorpora arista_red con códigos directos de origen y destino. El resultado de ejemplo requiere una prueba adicional con datos reales de red para acreditar CP-09.

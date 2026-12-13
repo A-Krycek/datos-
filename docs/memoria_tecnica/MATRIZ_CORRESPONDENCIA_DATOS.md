@@ -1,6 +1,6 @@
 # Matriz de correspondencia de datos — EcoRAEE
 
-Esta matriz separa el modelo académico completo de la superficie MVP implementada por la API. El DDL de Fase 3 declara 51 tablas. La versión modular tiene 11 entidades del MVP, una tabla de auditoría y otra para controlar migraciones. [Consulta y recuento](../notebooklm/05_Datos_y_correcciones.md).
+Esta matriz separa el modelo académico completo de la superficie MVP implementada por la API. El DDL de Fase 3 declara 51 tablas. La versión modular tiene 11 entidades del MVP inicial, la tabla de rutas, una tabla de auditoría y otra para controlar migraciones. [Consulta y recuento](../notebooklm/05_Datos_y_correcciones.md).
 
 ## Tablas MVP implementadas por la API
 
@@ -18,11 +18,12 @@ Esta matriz separa el modelo académico completo de la superficie MVP implementa
 | `destino_final` | `/devices/final-destination` | Cierre de trazabilidad |
 | `evidencia` | `/evidences` | Metadatos S3, hash y auditoría de carga |
 | `auditoria_eventos` | Publicador compartido | Registra evento, QR y modo de entrega |
+| `arista_red` | `/network` | Capacidades semanales por par dirigido, límite de contingencia y origen de ejemplo |
 | `schema_migrations` | Ejecutor de migraciones | Versiones ya aplicadas |
 
 ## Modelo académico de Fase 3
 
-Las restantes tablas del DDL —personas, especializaciones de dispositivo, movimientos, detalle de movimiento, inventario, órdenes, tratamientos, componentes, red, auditoría, alertas e indicadores— permanecen como entregable académico y no deben presentarse como endpoints MVP implementados hasta que exista migración, router y prueba de integración correspondiente.
+Las restantes tablas del DDL —personas, especializaciones de dispositivo, movimientos, detalle de movimiento, inventario, órdenes, tratamientos, componentes, modelo ampliado de red, auditoría, alertas e indicadores— permanecen como entregable académico y no deben presentarse como endpoints MVP implementados hasta que exista migración, router y prueba de integración correspondiente.
 
 ## Compatibilidad con la corrección docente
 

@@ -734,40 +734,15 @@ const ApiService = {
     },
 
     async getNetworkOptimization(scenario) {
-        if (appState.apiAvailable) {
-            try {
-                const res = await fetch(`${API_BASE_URL}/network/optimize-flow?escenario=${scenario}`, {
-                    headers: this.token ? { "Authorization": `Bearer ${this.token}` } : {}
-                });
-                if (res.ok) return await res.json();
-            } catch (e) {
-                console.warn("[EcoRAEE API] Algoritmo en fallback local:", e);
-            }
-        }
-        if (scenario === "BASE") {
-            return {
-                escenario: "BASE",
-                flujo_maximo_total_kg: 3100.0,
-                corte_minimo_capacidad_kg: 3100.0,
-                aristas_criticas_cuello_botella: [
-                    "Campus Matriz -> ReciclaMetal Sur (Capacidad: 1500.0 kg)",
-                    "Taller Lab-300 -> ReciclaMetal Sur (Capacidad: 1000.0 kg)",
-                    "Taller Lab-300 -> Fundación Calderón (Capacidad: 600.0 kg)"
-                ],
-                mensaje_decision: "Operación normal óptima. El flujo total (3,100 kg/sem) evacúa todos los excedentes de los campus. El cuello de botella estructural está en la tasa de egreso del Taller Técnico (1,600 kg)."
-            };
-        } else {
-            return {
-                escenario: "CONTINGENCIA",
-                flujo_maximo_total_kg: 2000.0,
-                corte_minimo_capacidad_kg: 2000.0,
-                aristas_criticas_cuello_botella: [
-                    "Campus Matriz -> ReciclaMetal Sur (Capacidad estrangulada: 400.0 kg)",
-                    "Taller Lab-300 -> ReciclaMetal Sur (Capacidad: 1000.0 kg)",
-                    "Taller Lab-300 -> Fundación Calderón (Capacidad: 600.0 kg)"
-                ],
-                mensaje_decision: "Alerta de contingencia vial: Capacidad reducida a 2,000.00 kg/sem (-35.5%). La arista Matriz -> ReciclaMetal está estrangulada a 400 kg por cierre vial. Se acumulan 1,100 kg en bodegas de Campus Matriz. Decisión: Activar fletes nocturnos alternativos."
-            };
+        if (!this.token) return null;
+        try {
+            const res = await fetch(`${API_BASE_URL}/network/optimize-flow?escenario=${scenario}`, {
+                headers: { Authorization: `Bearer ${this.token}` },
+                cache: "no-store"
+            });
+            return res.ok ? await res.json() : null;
+        } catch {
+            return null;
         }
     },
 
@@ -1125,7 +1100,19 @@ function initDashboard() {
     });
 }
 
+let flowRequest = 0;
+async function renderBaseFlow() {
+    const request = ++flowRequest;
+    const kpi = document.getElementById("kpiNetworkFlow");
+    kpi.textContent = "…";
+    const result = await ApiService.getNetworkOptimization("BASE");
+    if (request !== flowRequest) return;
+    kpi.textContent = result ? `${result.flujo_maximo_total_kg} kg/sem` : "N/D";
+    kpi.nextElementSibling.textContent = result ? `Flujo base · ${result.origen_datos}` : "Red sin consultar";
+}
+
 function renderDashboard() {
+    renderBaseFlow();
     const devices = appState.data.devices;
     const totalUnits = devices.length;
     const totalKg = devices.reduce((sum, d) => sum + (parseFloat(d.peso_kg) || 0), 0);
@@ -2288,7 +2275,7 @@ async function renderHybridCloudStatus(qr) {
         ? Object.entries(dossier.service_status).map(([svc, st]) => `${escapeHtml(svc)}: ${escapeHtml(st)}`).join(" | ")
         : "Modo local";
     const netText = dossier && dossier.red_logistica
-        ? `Flujo Base ${Number(dossier.red_logistica.flujo_maximo_base_kg || 0).toFixed(0)} kg/sem`
+        ? `Flujo base ${Number(dossier.red_logistica.flujo_maximo_base_kg).toFixed(2)} kg/sem · ${escapeHtml(dossier.red_logistica.origen_datos || "origen pendiente")}`
         : "N/D";
     const slsText = serverlessReport
         ? `${escapeHtml(serverlessReport.estado_cumplimiento || "ACTIVO")} (${Number(serverlessReport.total_eventos_auditados || 0)} eventos DynamoDB)`
@@ -2453,19 +2440,28 @@ function initNetwork() {
         });
     });
 
-    renderNetworkScenario("BASE");
 }
 
+let networkRequest = 0;
 async function renderNetworkScenario(scenario) {
-    const result = await ApiService.getNetworkOptimization(scenario);
-
+    const request = ++networkRequest;
+    const output = document.getElementById("maxFlowValue");
+    const decision = document.getElementById("decisionText");
     document.getElementById("scenarioBadge").textContent = `Escenario: ${scenario}`;
-    document.getElementById("maxFlowValue").innerHTML = `${result.flujo_maximo_total_kg.toFixed(2)} <span class="unit">kg/semana</span>`;
-    document.getElementById("cutCapValue").textContent = `Capacidad del Corte Mínimo: ${result.corte_minimo_capacidad_kg.toFixed(2)} kg/semana (Teorema Max-Flow Min-Cut)`;
-    document.getElementById("decisionText").innerHTML = `
-        <strong>Dictamen para Decisiones Logísticas:</strong>
-        <p>${result.mensaje_decision}</p>
-    `;
+    output.textContent = "…";
+    for (const id of ["cutCapValue", "bottleneckList", "networkSvg", "edgesTableBody", "decisionText"]) {
+        document.getElementById(id).replaceChildren();
+    }
+    const result = await ApiService.getNetworkOptimization(scenario);
+    if (request !== networkRequest) return;
+    if (!result) {
+        output.textContent = "N/D";
+        decision.textContent = "No se pudo consultar la red. Revisa la sesión, el servicio y las rutas activas.";
+        return;
+    }
+    output.textContent = `${result.flujo_maximo_total_kg.toFixed(2)} kg/semana`;
+    document.getElementById("cutCapValue").textContent = `Corte mínimo: ${result.corte_minimo_capacidad_kg.toFixed(2)} kg/semana`;
+    decision.textContent = `Origen: ${result.origen_datos}. ${result.mensaje_decision}`;
 
     const list = document.getElementById("bottleneckList");
     list.innerHTML = "";
@@ -2475,12 +2471,12 @@ async function renderNetworkScenario(scenario) {
         list.appendChild(li);
     });
 
-    renderNetworkSvg(scenario);
+    renderNetworkSvg(result);
 }
 
-function renderNetworkSvg(scenario) {
+function renderNetworkSvg(result) {
     const svg = document.getElementById("networkSvg");
-    const isBase = scenario === "BASE";
+
 
     const nodes = {
         S: { x: 50, y: 180, label: "S* (Fuente)", type: "source" },
@@ -2491,29 +2487,18 @@ function renderNetworkSvg(scenario) {
         FUN: { x: 540, y: 270, label: "Fundación Calderón", type: "sink" }
     };
 
-    let edges = [];
-    if (isBase) {
-        edges = [
-            { from: "S", to: "MAT", flow: 2700, cap: 5000, sat: false },
-            { from: "S", to: "GRA", flow: 400, cap: 1500, sat: false },
-            { from: "MAT", to: "TAL", flow: 1200, cap: 1200, sat: true },
-            { from: "GRA", to: "TAL", flow: 400, cap: 800, sat: false },
-            { from: "MAT", to: "REC", flow: 1500, cap: 1500, sat: true },
-            { from: "TAL", to: "REC", flow: 1000, cap: 1000, sat: true },
-            { from: "TAL", to: "FUN", flow: 600, cap: 600, sat: true }
-        ];
-    } else {
-        edges = [
-            { from: "S", to: "MAT", flow: 1600, cap: 5000, sat: false },
-            { from: "S", to: "GRA", flow: 400, cap: 1500, sat: false },
-            { from: "MAT", to: "TAL", flow: 1200, cap: 1200, sat: true },
-            { from: "GRA", to: "TAL", flow: 400, cap: 800, sat: false },
-            { from: "MAT", to: "REC", flow: 400, cap: 400, sat: true },
-            { from: "TAL", to: "REC", flow: 1000, cap: 1000, sat: true },
-            { from: "TAL", to: "FUN", flow: 600, cap: 600, sat: true }
-        ];
-    }
-
+    const ids = new Map(Object.entries({
+        SUPER_FUENTE: "S", CAMPUS_MATRIZ: "MAT", CAMPUS_GRANADOS: "GRA", TALLER_LAB300: "TAL",
+        GESTOR_RECICLAJE: "REC", FUNDACION_SOCIAL: "FUN", SUPER_SUMIDERO: "T"
+    }));
+    nodes.T = { x: 715, y: 180, label: "T* (Sumidero)", type: "sink" };
+    const edges = result.detalle_aristas.map(a => ({
+        from: ids.get(a.origen), to: ids.get(a.destino),
+        origin: a.origen, destination: a.destino,
+        flow: a.flujo_asignado_kg, cap: a.capacidad_kg, sat: a.saturada,
+        cut: result.particion_s_fuente.includes(a.origen) && result.particion_t_sumidero.includes(a.destino)
+    }));
+    const campus = edges.every(e => e.from && e.to);
     let svgHtml = `
         <defs>
             <marker id="arrow-green" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -2526,6 +2511,7 @@ function renderNetworkSvg(scenario) {
     `;
 
     edges.forEach(e => {
+        if (!campus) return;
         const p1 = nodes[e.from];
         const p2 = nodes[e.to];
         const color = e.sat ? "#ef4444" : "#10b981";
@@ -2553,7 +2539,8 @@ function renderNetworkSvg(scenario) {
         `;
     }
 
-    svg.innerHTML = svgHtml;
+    svg.innerHTML = campus ? svgHtml :
+        '<text x="35" y="170" fill="currentColor">Red personalizada. Consulta la tabla de rutas.</text>';
 
     const tbody = document.getElementById("edgesTableBody");
     tbody.innerHTML = "";
@@ -2561,14 +2548,14 @@ function renderNetworkSvg(scenario) {
         const residual = e.cap - e.flow;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td><strong>${nodes[e.from].label}</strong></td>
-            <td><strong>${nodes[e.to].label}</strong></td>
+            <td><strong>${escapeHtml(e.origin)}</strong></td>
+            <td><strong>${escapeHtml(e.destination)}</strong></td>
             <td class="font-mono">${e.cap.toFixed(1)}</td>
             <td class="font-mono">${e.flow.toFixed(1)}</td>
             <td class="font-mono">${residual.toFixed(1)}</td>
             <td>
                 <span class="badge ${e.sat ? 'badge-red' : 'badge-green'}">
-                    ${e.sat ? 'SATURADA (Corte Mínimo)' : 'DISPONIBLE'}
+                    ${e.cut ? 'CORTE MÍNIMO' : e.sat ? 'SATURADA' : 'DISPONIBLE'}
                 </span>
             </td>
         `;
@@ -2624,8 +2611,8 @@ function initTestCases() {
         { id: "CP-02", name: "Registro y Código QR Único", desc: "El sistema bloquea la inserción de códigos QR repetidos.", action: () => { openModal("modalCreateDevice"); document.getElementById("createQr").value = "QR-UIDA-PC-001"; showToast("CP-02: Intenta guardar con QR duplicado QR-UIDA-PC-001.", "warning"); } },
         { id: "CP-03", name: "Transición de Estado Atómica", desc: "Verifica que el ciclo de vida avance de forma inmutable sellando secuencias.", action: () => { trackFromAnywhere("QR-UIDA-PC-002"); showToast("CP-03: Consulta la secuencia inmutable de estados.", "info"); } },
         { id: "CP-04", name: "Integridad Referencial y Auditoría", desc: "La eliminación de dispositivos requiere perfil Administrador y motivo formal de baja.", action: () => { openDeleteModal("QR-UIDA-NT-029"); } },
-        { id: "CP-07", name: "Flujo Máximo (Edmonds-Karp)", desc: "Comprueba el cálculo de 3,100 kg/semana en la red del campus UIDA.", action: () => { navigateTo("network"); } },
-        { id: "CP-08", name: "Corte Mínimo y Cuellos de Botella", desc: "Alterna al Escenario 2 y comprueba la caída a 2,000 kg/semana por cierre vial.", action: () => { navigateTo("network"); document.querySelector('[data-scenario="CONTINGENCIA"]').click(); } },
+        { id: "CP-07", name: "Flujo Máximo (Edmonds-Karp)", desc: "Comprueba el cálculo de 3,100 kg/semana en la red de ejemplo original.", action: () => { navigateTo("network"); } },
+        { id: "CP-08", name: "Corte Mínimo y Cuellos de Botella", desc: "Alterna al Escenario 2 y comprueba la caída a 2,000 kg/semana en la red de ejemplo original.", action: () => { navigateTo("network"); document.querySelector('[data-scenario="CONTINGENCIA"]').click(); } },
         { id: "CP-09", name: "Integración Matemática con API", desc: "Conexión en vivo con el endpoint /network/optimize-flow.", action: () => { navigateTo("network"); showToast("CP-09: Verificando datos con el motor de optimización.", "info"); } },
         { id: "CP-14", name: "Trazabilidad Extremo a Extremo", desc: "Línea de vida completa desde REGISTRADO hasta TRAZABILIDAD_CERRADA.", action: () => { trackFromAnywhere("QR-UIDA-PC-001"); } },
         { id: "CP-15", name: "Usabilidad e Inclusión Digital", desc: "Verificación de alto contraste, tipografía adaptada e iconografía universal.", action: () => { document.body.classList.toggle("high-contrast"); } }

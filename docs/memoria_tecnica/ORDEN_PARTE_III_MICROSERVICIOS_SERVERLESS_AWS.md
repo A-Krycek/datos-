@@ -49,4 +49,4 @@ Evolucionar **EcoRAEE Cloud** desde la arquitectura monolítica de entregas ante
 ## 3. Trazabilidad con Implementación en el Repositorio
 * **Diseño e instrucciones Lucidchart:** [`docs/arquitectura_cloud_parte3/01_ARQUITECTURA_FINAL_HIBRIDA_AWS.md`](../arquitectura_cloud_parte3/01_ARQUITECTURA_FINAL_HIBRIDA_AWS.md)
 * **Guía de despliegue, teardown y guion de video (10 min):** [`docs/arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md`](../arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md)
-* **Registro de cambios del PR #4:** [`CAMBIOS_PARTE_3_AWS.md`](../../CAMBIOS_PARTE_3_AWS.md)
+* **Registro de cambios del PR #4:** [`CAMBIOS_PARTE_3_AWS.md`](../historial/CAMBIOS_PARTE_3_AWS.md)

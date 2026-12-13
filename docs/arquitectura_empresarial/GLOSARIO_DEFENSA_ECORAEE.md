@@ -159,7 +159,7 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | Alternativas consideradas | 1) Desplegar el algoritmo en un microservicio aparte y contratar AWS ALB pago para TLS; 2) Ejecutar el grafo solo en scripts offline y mantener HTTP plano; 3) Integrar Edmonds-Karp en FastAPI + reverse proxy Nginx TLS en EC2 + bcrypt/CORS. |
 | Decisión adoptada | Se integró EdmondsKarpFlowNetwork en GET /api/v1/network/optimize-flow, se endureció auth.py/security.py con bcrypt estricto y seed_dev.py separado, y se definió 04_CONFIGURACION_REVERSE_PROXY_NGINX_HTTPS.conf para terminar TLS en EC2 cerrando el puerto 8000 público. |
 | Justificación de negocio | Brinda soporte cuantitativo inmediato (3,100 kg/sem base; 2,000 kg/sem contingencia) a costo $0/mes y elimina brechas críticas de seguridad antes de abrir el sistema a usuarios del campus. |
-| Consecuencias / riesgos | Positiva: Latencia mínima y cero credenciales hardcodeadas. Riesgo: Mientras no exista la tabla arista_red en las 11 tablas MVP, network.py usa la topología estándar en código; además, HTTPS productivo requiere registrar un dominio real con certificado Let's Encrypt. |
+| Consecuencias / riesgos | Positiva: Latencia mínima y cero credenciales hardcodeadas. Riesgo: En la Parte II se usó una topología de respaldo. En la versión modular v003 el cálculo depende de las rutas activas en arista_red. En el diseño anterior, HTTPS productivo requiere registrar un dominio real con certificado Let's Encrypt. |
 
 ## Vocabulario para responder sin memorizar frases
 

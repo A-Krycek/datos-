@@ -25,8 +25,11 @@ class EdmondsKarpFlowNetwork:
 
         if v not in self.adj[u]:
             self.adj[u].append(v)
-            self.capacity[u][v] = cap
+            self.capacity[u][v] = 0.0
             self.flow[u][v] = 0.0
+
+        # An existing reverse residual edge may also carry real capacity.
+        self.capacity[u][v] += cap
 
         if u not in self.adj[v]:
             self.adj[v].append(u)

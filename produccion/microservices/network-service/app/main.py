@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI, Query
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 root_path = Path(__file__).resolve().parents[3]
@@ -55,45 +55,29 @@ attach_observability(app, "network-service")
 router = APIRouter(prefix=f"{settings.API_V1_STR}/network", tags=["Optimización Matemática y Flujo Logístico"])
 
 
-def _build_network_from_db_or_default(escenario: str, db) -> EdmondsKarpFlowNetwork:
+def _load_edges(db):
+    cursor = db.cursor()
+    cursor.execute("""
+        SELECT codigo_origen, codigo_destino, capacidad_max_kg, limite_contingencia_kg, es_ejemplo
+        FROM arista_red WHERE activa = 1 ORDER BY codigo_origen, codigo_destino
+    """)
+    edges = cursor.fetchall()
+    if not edges:
+        raise HTTPException(503, "La red no tiene rutas activas. Revisar arista_red.")
+    return edges
+
+
+def _solve_scenario(escenario: str, edges) -> NetworkOptimizationResponse:
     net = EdmondsKarpFlowNetwork()
-    try:
-        cursor = db.cursor()
-        cursor.execute("SELECT * FROM arista_red WHERE activa = 1")
-        aristas = cursor.fetchall()
-    except Exception:
-        aristas = []
-
-    if aristas:
-        net.add_edge("SUPER_FUENTE", "CAMPUS_MATRIZ", 5000.0)
-        net.add_edge("SUPER_FUENTE", "CAMPUS_GRANADOS", 1500.0)
-        for row in aristas:
-            item = dict(row)
-            origen = item.get("codigo_origen") or f"N_{item.get('id_nodo_origen', 'UNK')}"
-            destino = item.get("codigo_destino") or f"N_{item.get('id_nodo_destino', 'UNK')}"
-            capacidad = float(item.get("capacidad_max_kg", 0.0))
-            if escenario == "CONTINGENCIA" and "MATRIZ" in origen and "RECICLAJE" in destino:
-                capacidad = 400.0
-            net.add_edge(origen, destino, capacidad)
-        net.add_edge("N_GESTOR_RECICLAJE", "SUPER_SUMIDERO", 10000.0)
-        net.add_edge("N_FUNDACION_SOCIAL", "SUPER_SUMIDERO", 1000.0)
-        return net
-
-    net.add_edge("SUPER_FUENTE", "CAMPUS_MATRIZ", 5000.0)
-    net.add_edge("SUPER_FUENTE", "CAMPUS_GRANADOS", 1500.0)
-    net.add_edge("CAMPUS_MATRIZ", "TALLER_LAB300", 1200.0)
-    net.add_edge("CAMPUS_GRANADOS", "TALLER_LAB300", 800.0)
-    cap_directa = 1500.0 if escenario == "BASE" else 400.0
-    net.add_edge("CAMPUS_MATRIZ", "GESTOR_RECICLAJE", cap_directa)
-    net.add_edge("TALLER_LAB300", "GESTOR_RECICLAJE", 1000.0)
-    net.add_edge("TALLER_LAB300", "FUNDACION_SOCIAL", 600.0)
-    net.add_edge("GESTOR_RECICLAJE", "SUPER_SUMIDERO", 10000.0)
-    net.add_edge("FUNDACION_SOCIAL", "SUPER_SUMIDERO", 1000.0)
-    return net
-
-
-def _solve_scenario(escenario: str, db) -> NetworkOptimizationResponse:
-    net = _build_network_from_db_or_default(escenario, db)
+    demo = any(row["es_ejemplo"] for row in edges)
+    for row in edges:
+        cap = float(row["capacidad_max_kg"])
+        limit = row["limite_contingencia_kg"]
+        if escenario == "CONTINGENCIA" and limit is not None:
+            cap = min(cap, float(limit))
+        net.add_edge(row["codigo_origen"], row["codigo_destino"], cap)
+    if not {"SUPER_FUENTE", "SUPER_SUMIDERO"} <= net.nodes:
+        raise HTTPException(503, "Falta la fuente o el sumidero de la red.")
     max_flow, _ = net.compute_max_flow("SUPER_FUENTE", "SUPER_SUMIDERO")
     set_s, set_t, cut_edges = net.compute_min_cut("SUPER_FUENTE")
 
@@ -104,7 +88,7 @@ def _solve_scenario(escenario: str, db) -> NetworkOptimizationResponse:
     for u in sorted(net.nodes):
         for v in sorted(net.adj.get(u, [])):
             if net.capacity[u][v] > 0:
-                flujo = net.flow[u][v]
+                flujo = max(0.0, net.flow[u][v])
                 cap = net.capacity[u][v]
                 sat = abs(flujo - cap) < 1e-9 and cap > 0
                 detalle_aristas.append(
@@ -117,23 +101,17 @@ def _solve_scenario(escenario: str, db) -> NetworkOptimizationResponse:
                     )
                 )
 
-    for u, v, cap in cut_edges:
+    for u, v, cap in sorted(cut_edges):
         aristas_criticas.append(f"{u} -> {v} (Capacidad: {cap:.1f} kg)")
         cap_corte += cap
 
-    if escenario == "BASE":
-        msg = (
-            f"Operación normal balanceada. Flujo máximo: {max_flow:.2f} kg/sem. "
-            "El cuello de botella principal reside en la capacidad de salida del Taller Técnico (1600 kg)."
-        )
-    else:
-        msg = (
-            f"ALERTA CONTINGENCIA: Capacidad reducida a {max_flow:.2f} kg/sem (-35.5%). "
-            "La arista Matriz -> Reciclador está estrangulada a 400 kg. "
-            "Se recomienda habilitar fletes auxiliares nocturnos."
-        )
-
+    msg = (
+        f"Flujo máximo de {max_flow:.2f} kg/semana. "
+        f"El corte mínimo suma {cap_corte:.2f} kg/semana."
+        if max_flow else "No hay un camino con capacidad disponible entre la fuente y el sumidero."
+    )
     return NetworkOptimizationResponse(
+        origen_datos="arista_red (incluye datos de ejemplo)" if demo else "arista_red",
         escenario=escenario,
         flujo_maximo_total_kg=max_flow,
         corte_minimo_capacidad_kg=cap_corte,
@@ -152,7 +130,7 @@ def optimizar_flujo_red(
     _current_user: dict = Depends(get_current_user),
 ):
     """Calcula flujo máximo y corte mínimo en la red logística de RAEE."""
-    return _solve_scenario(escenario, db)
+    return _solve_scenario(escenario, _load_edges(db))
 
 
 @router.get("/capacity-summary", response_model=NetworkSummaryResponse)
@@ -161,14 +139,16 @@ def resumen_capacidad_red(
     _current_user: dict = Depends(get_current_user),
 ):
     """Resumen compacto consumido por devices-service y el dashboard ejecutivo."""
-    base = _solve_scenario("BASE", db)
-    contingencia = _solve_scenario("CONTINGENCIA", db)
+    edges = _load_edges(db)
+    base = _solve_scenario("BASE", edges)
+    contingencia = _solve_scenario("CONTINGENCIA", edges)
     impacto = (
         round(((base.flujo_maximo_total_kg - contingencia.flujo_maximo_total_kg) / base.flujo_maximo_total_kg) * 100, 1)
         if base.flujo_maximo_total_kg > 0
         else 0.0
     )
     return NetworkSummaryResponse(
+        origen_datos=base.origen_datos,
         flujo_maximo_base_kg=base.flujo_maximo_total_kg,
         flujo_maximo_contingencia_kg=contingencia.flujo_maximo_total_kg,
         impacto_contingencia_pct=impacto,

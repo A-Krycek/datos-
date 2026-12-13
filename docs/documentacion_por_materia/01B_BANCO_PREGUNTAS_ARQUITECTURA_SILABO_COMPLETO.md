@@ -18,7 +18,7 @@
 **P2. Según el enfoque de los "Six Types of Enterprise Architecture Artifacts" (CSVLOD: Considerations, Standards, Visions, Landscapes, Outlines, Designs), identifique un artefacto real de su proyecto para cada uno de los 6 tipos.**  
 > **Respuesta Modelo:**  
 > 1. **Considerations (Principios y Reglas):** Los principios arquitectónicos y reglas de negocio (`RN-01` a `RN-08`, ej. `RN-04` prohibición de donar chatarra a beneficiarios) más los 5 `ADR` en `docs/adr/`.  
-> 2. **Standards (Estándares):** El *Technology Standards Catalog* de Fase D (Python 3.10+, FastAPI, PostgreSQL 16, BPMN 2.0, PM2) y el código de pruebas `CP-01` a `CP-16`.  
+> 2. **Standards (Estándares):** El *Technology Standards Catalog* de Fase D (Python 3.10+, FastAPI, PostgreSQL 16, BPMN 2.0, PM2) y los casos de prueba oficiales `CP-01` a `CP-15`. El CP-16 es interno. PM2 corresponde al monolito anterior.
 > 3. **Visions (Visiones):** La propuesta de valor y arquitectura objetivo resumida en la vista integrada `D6_Vista_Integrada_TO-BE` y el objetivo de economía circular.  
 > 4. **Landscapes (Mapas de Panorama):** El mapa de capacidades `D1_Mapa_Capacidades_TO-BE` y el *Technology Portfolio Catalog* / blueprint AWS (`01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md`).  
 > 5. **Outlines (Esbozos de Solución):** El análisis de brechas (`Gap Analysis`) y la hoja de ruta de transformación entre AS-IS y TO-BE en `AEI-02`.  

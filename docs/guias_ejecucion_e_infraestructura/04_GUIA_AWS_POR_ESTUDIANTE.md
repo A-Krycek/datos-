@@ -95,7 +95,7 @@ Estos ejemplos usan el usuario y base predeterminados de .env.example. Sustitúy
 
 La migración PostgreSQL actual crea diez relaciones verificadas. Si detecta referencias huérfanas, muestra las claves y revierte la transacción. Revisa esas filas antes de volver a ejecutarla. Una migración ya aplicada conserva su número de versión; un cambio posterior necesita una nueva versión registrada en el ejecutor de migraciones.
 
-El esquema de ejecución contiene menos entidades que el modelo académico de SQL Server. Antes de declarar 3FN completa, contrasta los catálogos de modelo, condición, clasificación y destino con las dependencias funcionales aprobadas. El servicio de red utiliza un grafo de respaldo si la consulta de arista_red falla. Comprueba si el resultado procede del grafo esperado antes de presentar la prueba como evidencia de integración con RDS.
+El esquema de ejecución contiene menos entidades que el modelo académico de SQL Server. Antes de declarar 3FN completa, contrasta los catálogos de modelo, condición, clasificación y destino con las dependencias funcionales aprobadas. La versión v003 crea arista_red. El servicio lee las rutas activas y devuelve 503 si faltan. Comprueba si el resultado procede del grafo esperado antes de presentar la prueba como evidencia de integración con RDS.
 
 ### Entregar para AWS
 
@@ -117,15 +117,22 @@ SELECT conrelid::regclass AS tabla, conname, convalidated
 FROM pg_constraint WHERE contype = 'f' ORDER BY tabla, conname;
 SELECT count(*) FROM centro_acopio;
 SELECT count(*) FROM lote;
+SELECT codigo_origen, codigo_destino, capacidad_max_kg, limite_contingencia_kg, es_ejemplo FROM arista_red WHERE activa = 1;
 ```
 
 El stack habilita autenticación IAM en RDS, pero el usuario SQL, su permiso rds_iam y la conexión privada requieren preparación adicional si se elige ese método. El rol DataRole de 05_roles_equipo.yaml concede rds-db:connect a un usuario concreto; los privilegios dentro de PostgreSQL se asignan por separado. [Configuración de autenticación IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Enabling.html), [usuarios PostgreSQL para IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.DBAccounts.html).
+
+### Preparar el grafo para CP-09
+
+En producción, incluida la infraestructura de ensayo AWS, v003 crea la tabla sin insertar rutas. En una base vacía de laboratorio autorizada, Matias puede ejecutar el contenido de `produccion/microservices/shared/migrations/campus_ejemplo.sql` desde su cliente SQL. El script marca nueve rutas de ejemplo. Para uso real cargar las capacidades aprobadas, con conexión desde SUPER_FUENTE hasta SUPER_SUMIDERO. La unidad es kg por semana. El límite opcional de contingencia solo puede reducir el flujo disponible.
+
+Comparar una consulta de la API con las filas y repetir después de cambiar una capacidad de prueba. La ficha 04 documenta el control local de 3100 a 2500. Conservar la evidencia del entorno RDS por separado.
 
 ### Primera carga y prueba de persistencia
 
 RDS admite el grupo de seguridad de tareas. Para trabajar con psql, el administrador debe proporcionar una estación privada autorizada, con ruta y reglas de red válidas. La conexión anterior usa contraseña personal. Para autenticación IAM se usa un token temporal y el usuario configurado para ese fin. [Conexión a PostgreSQL con IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Connecting.AWSCLI.PostgreSQL.html).
 
-Comprobar versiones 1 y 2, diez relaciones de la migración v002 validadas y estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
+Comprobar versiones 1, 2 y 3, diez relaciones de la migración v002 validadas y estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
 
 ```sql
 SELECT id_estado, codigo FROM estado_dispositivo ORDER BY id_estado;
@@ -323,6 +330,7 @@ Anota la cuenta, región, entorno y fecha junto a cada evidencia. Los secretos s
 | Cuatro destinos ALB y cuatro conexiones a RDS | Pendiente |
 | URL CloudFront, QR ficticio y consulta posterior | Pendiente |
 | Foto en S3, evento en DynamoDB y registro de Lambda | Pendiente |
+| CP-14 · Daniel identifica las peticiones, Matias comprueba evaluacion_tecnica y destino_final e Ihair contrasta FINAL_DESTINATION_RECORDED con el informe del mismo QR | Pendiente |
 | Error observado, corrección y nueva prueba | Pendiente |
 | Evidencias guardadas, decisión de cierre y responsable de costos | Pendiente |
 
