@@ -294,6 +294,13 @@ def eliminar_evidencia(
     if not row:
         raise HTTPException(status_code=404, detail="Evidencia no encontrada")
 
+    from microservices.shared.custody import lock_inventory
+    lock_inventory(cursor)
+    cursor.execute("""SELECT 1 FROM detalle_movimiento WHERE id_evidencia=?
+                      UNION ALL SELECT 1 FROM destino_final WHERE id_dispositivo=?""",
+                   (id_evidencia, row["id_dispositivo"]))
+    if cursor.fetchone():
+        raise HTTPException(409, "La evidencia forma parte de un expediente de custodia.")
     s3_key = row["s3_key"]
     bucket_name = os.getenv("S3_BUCKET_NAME", settings.S3_BUCKET_NAME)
     region = os.getenv("AWS_REGION", settings.AWS_REGION)

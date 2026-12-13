@@ -30,9 +30,9 @@ flowchart TD
     Q --> L[Lambda de auditoría]
     L --> T[(DynamoDB)]
     L --> S[SNS para eventos críticos]
-    F -.->|Configurar notificación| V[Lambda de validación]
+    F -->|ObjectCreated| V[Lambda de validación]
     V --> T
-    U --> G[API Gateway]
+    D -->|Informe firmado| G[API Gateway]
     G --> L & C[Lambda de informes]
     C --> T & F
 ```
@@ -106,8 +106,9 @@ La consulta comprueba la combinación fijada en la [plantilla principal](../../p
 
 - **Cuenta y costo.** Confirmar región, cuotas de red, disponibilidad de Fargate, permisos para crear roles y presupuesto del laboratorio. Fijar responsable y hora de cierre. ALB, tareas, direcciones públicas, RDS, almacenamiento y registros pueden generar cargos.
 - **Entorno existente.** En CloudFormation revisar parámetros, eventos y salidas de ambos stacks. Confirmar EnvironmentName y guardar ImageTag, commit web y copia recuperable de la base. Esperar cualquier operación en curso. Para otro entorno, usar nombres de stacks distintos y revisar colisiones de nombres físicos. Cambiar solo el parámetro de entorno sobre el mismo stack podría reemplazar recursos.
-- **Protección de datos.** La plantilla tiene origen CloudFront → ALB en HTTP, entrada pública al ALB y usuario maestro de PostgreSQL compartido. SAM expone consultas sin autorizador declarado. Usar datos ficticios en el laboratorio. Para datos reales se requiere HTTPS al origen con certificado y nombre compatibles, limitar el acceso directo al ALB, separar privilegios SQL y proteger las rutas de auditoría e informes. CORS configura acceso del navegador y deja pendiente la autorización del solicitante.
-- **Primer acceso.** Acordar antes del despliegue el acceso privado para cargar centros y cómo crear el administrador. El paso 6 explica las dependencias. El script tampoco activa el disparador de fotos ni crea roles para los estudiantes.
+- **Protección de datos.** Usa datos sintéticos. El script consulta la lista administrada de CloudFront. Verifica permisos para ec2:DescribeManagedPrefixLists, iam:PassRole, iam:GetRole y la cuota de reglas del grupo de seguridad. Revisa las notificaciones S3 existentes antes de aplicar la plantilla para conservar las que ya estén en uso. SAM exige IAM. Cada servicio usa un usuario SQL diferente.
+- **Origen HTTPS.** Antes del paso 3, para staging y prod configura `$env:ECO_ORIGIN_DOMAIN` con un nombre DNS propio sin esquema y `$env:ECO_ORIGIN_CERTIFICATE_ARN` con el certificado ACM emitido en la región del ALB que cubre ese nombre. En Bash exporta ambas variables. En cuanto se cree el ALB apunta ese nombre a ALBDnsName mediante alias o CNAME y verifica su resolución antes de probar CloudFront. Solo dev admite omitir ambas variables, lo que deja el tramo al origen en HTTP. No uses esa opción para datos sensibles.
+- **Primer acceso.** Acordar acceso privado para preparar centros, rutas y usuarios de aplicación. La plantilla 05 de roles del equipo se administra aparte.
 
 ## 3. Publicar una vez desde produccion
 
@@ -187,7 +188,7 @@ aws ecs describe-services --cluster $Cluster --services $Services --region $Regi
 
 ## 5. Probar los cuatro destinos del balanceador
 
-En ECS se esperan cuatro filas, cada una con 1 deseada, 1 en ejecución y 0 pendientes en esta configuración. En EC2 → Grupos de destino → Destinos, comprobar al menos un destino sano por grupo. El ALB tiene una respuesta predeterminada 200. Consultar cada ruta y validar identidad y conexión evita confundir esa respuesta con una API operativa.
+En ECS se esperan cuatro servicios, cada uno con una tarea deseada, una en ejecución y cero pendientes. El ALB responde 403 si la petición llega al listener sin una regla válida. Prueba cada prefijo vía CloudFront. El chequeo interno del grupo de destino usa /health directamente en la tarea.
 
 ```powershell
 foreach ($name in 'Auth','Devices','Evidences','Network') {
@@ -205,8 +206,8 @@ foreach ($name in 'Auth','Devices','Evidences','Network') {
 
 ## 6. Completar el primer arranque
 
-1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1, 2 y 3, administrador con acceso y un centro activo. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
-2. **Ihair.** En Lambda seleccionar `ecoraee-evidence-validator-dev` para dev, comprobar el ARN contra `EvidenceValidatorFunctionArn` y revisar las notificaciones existentes del bucket de evidencias. Si falta, usar **Añadir desencadenador → S3**, elegir ese bucket en la misma región, eventos de creación de objetos y prefijo exacto `evidencias/`. Verificar permiso de invocación para S3 limitado a ese bucket y cuenta. Conservar las notificaciones existentes y evitar filtros solapados. Registrar esta configuración manual para futuras recreaciones. [Eventos de S3 y Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html).
+1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1 a 4, administrador y técnico distintos, dos centros activos y ruta que los conecte. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
+2. **Ihair.** Comprobar que el segundo despliegue de la plantilla 04 recibió ValidatorArn y ReportApiId de SAM. El bucket debe tener una notificación de creación con prefijo `evidencias/` hacia EvidenceValidatorFunctionArn. SAM restringe la invocación de S3 al bucket y cuenta. Si falta, revisar eventos del stack y salidas antes de agregar manualmente disparadores duplicados. [Eventos de S3 y Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html).
 3. **Daniel.** Abrir la raíz de CloudFront. Verificar la configuración servida y, si la versión está en caché, seguir la invalidación en la guía 04. El servidor local usa /app/ y la web de AWS usa /.
 
 ```powershell
@@ -215,7 +216,7 @@ aws lambda get-policy --function-name $Values.EvidenceValidatorFunctionArn --reg
 aws lambda list-event-source-mappings --event-source-arn $Values.RAEEEventsQueueArn --region $Region --query 'EventSourceMappings[*].[FunctionArn,State]' --output table
 ```
 
-Buscar el prefijo y la función correctos en S3, el permiso de invocación y el consumidor SQS de auditoría en estado Enabled. Confirmar con una carga **posterior** a la configuración. La función comprueba extensión, tamaño y presencia del metadato sha256. Para comprobar los bytes, comparar el hash del archivo descargado con el original. [Código del validador](../../produccion/serverless/functions/evidence_validator/handler.py).
+Buscar el prefijo y la función correctos en S3, el permiso de invocación y el consumidor SQS de auditoría en estado Enabled. Confirmar con una carga **posterior** a la configuración. La función comprueba extensión, tamaño y coincidencia del SHA-256 recalculado con el metadato. Para comprobar los bytes, comparar el hash del archivo descargado con el original. [Código del validador](../../produccion/serverless/functions/evidence_validator/handler.py).
 
 ## 7. Aceptación antes de grabar
 
@@ -224,20 +225,13 @@ Buscar el prefijo y la función correctos en S3, el permiso de invocación y el 
 | Web e identidad | Abrir CloudFront en ventana privada, iniciar sesión y comprobar que el formulario ofrece centros activos. |
 | Registro y persistencia | Crear un QR ficticio único con foto, actualizar un dato, recargar y volver a abrirlo. Matias confirma la fila en RDS. |
 | Integración | En la consulta autenticada de `/api/v1/devices/{qr}/full-dossier`, revisar que service_status indica ok para evidencias y red. Recuperar la imagen guardada. |
-| Custodia | Verificar que el portal invoque POST /devices/evaluations y POST /devices/final-destination bajo /api/v1. Consultar el historial y contrastar evaluación, receptor, fecha y certificado en la base. Si solo aparece transition-state, dejar CP-14 pendiente. Usar otro QR para probar la baja. |
+| Custodia | Evaluar como técnico en POST /api/v1/devices/evaluations. Como administrador despachar, recibir y cerrar mediante /api/v1/devices/final-destination. Volver a entrar y verificar dictamen, centro, fecha, receptor y certificado del mismo QR. |
 | Eventos | Buscar el mismo QR en la tabla indicada por AuditEventsTableName. Comprobar un evento de dispositivo y EVIDENCE_VERIFIED para la foto. Un informe con fotos podría existir aunque falte el evento de auditoría. |
 | Operación | En CloudWatch consultar el panel EcoRAEE-Cloud-Parte3-dev, CPU y memoria de ECS, errores del ALB, CPU de RDS y mensajes pendientes en la cola de fallos. Registrar hora, intervalo y lectura. |
 
-Para probar las rutas SAM actuales usar solo el QR ficticio creado. Conservar el sufijo de etapa de ServerlessApiUrl. Si se incorporó un autorizador, utilizar la sesión autorizada del cliente. Evitar capturar el contenido completo de respuestas o cabeceras.
+En el expediente, con permisos de administración, logística o auditoría, comprueba en la pestaña Red la respuesta de GET /api/v1/devices/reports/{qr}. El servicio firma la consulta a API Gateway con su rol. Exige el mismo QR, foto y CERRADO_CERTIFICADO tras procesar FINAL_DESTINATION_RECORDED. Para la consulta directa de auditoría se necesita una identidad con execute-api:Invoke sobre esa ruta y solicitud firmada con SigV4. Una solicitud anónima debe fallar. Oculta tokens y respuestas sensibles.
 
 ```powershell
-$Qr = [uri]::EscapeDataString((Read-Host 'QR de prueba registrado'))
-foreach ($route in 'traceability-audit','compliance-report') {
-    $result = Invoke-RestMethod "$ServerlessUrl/api/v1/serverless/$route/$Qr" -TimeoutSec 20
-    if ($route -eq 'traceability-audit' -and $result.total_eventos_auditoria -lt 1) { throw 'Falta auditoría del QR' }
-    if ($route -eq 'compliance-report' -and $result.total_evidencias_s3 -lt 1) { throw 'Falta evidencia en el informe' }
-    $result | Select-Object codigo_qr,total_eventos_auditoria,total_eventos_auditados,total_evidencias_s3,estado_cumplimiento
-}
 aws logs tail "/ecs/ecoraee/$EnvironmentName/devices-service" --since 15m --region $Region
 aws logs tail "/aws/lambda/ecoraee-evidence-validator-$EnvironmentName" --since 15m --region $Region
 ```

@@ -2,7 +2,7 @@
 
 Antes de grabar, completar el paso 7 de la [guía general](../guias_ejecucion_e_infraestructura/02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md) y la bitácora de la [guía por integrante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md). Abrir las consolas necesarias con sesiones personales, ocultar secretos y preparar un equipo ficticio. La aplicación debe estar en línea durante la grabación.
 
-**Antes de presentar el cierre como funcional**, comprobar que la evaluación y el destino se guardan en sus tablas, que llega FINAL_DESTINATION_RECORDED y que el informe del mismo QR indica CERRADO_CERTIFICADO. Los formularios revisados envían cambios de estado. Si persiste esa diferencia, registrar el caso pendiente y distinguir la prueba directa de API de la demostración desde el portal.
+**Antes de presentar el cierre como funcional**, comprobar que la evaluación y el destino se guardan en sus tablas, que llega FINAL_DESTINATION_RECORDED y que el informe del mismo QR indica CERRADO_CERTIFICADO. Cambiar de administrador a técnico para el dictamen y volver al administrador para registrar el destino. Mostrar el resultado tras recargar.
 
 | Tiempo | Quién | Qué demostrar en vivo |
 |---|---|---|

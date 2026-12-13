@@ -86,7 +86,16 @@ def get_connection() -> AdaptableConnection:
         import psycopg2
         from psycopg2.extras import RealDictCursor
 
-        raw = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+        import os
+
+        options = {}
+        if os.getenv("PG_USE_IAM") == "1":
+            import boto3
+
+            options["password"] = boto3.client("rds", region_name=os.environ["AWS_REGION"]).generate_db_auth_token(
+                DBHostname=os.environ["PGHOST"], Port=5432, DBUsername=os.environ["PGUSER"]
+            )
+        raw = psycopg2.connect(db_url, cursor_factory=RealDictCursor, **options)
         return AdaptableConnection(raw, is_pg=True)
 
     db_path = sqlite_path_from_url(db_url)

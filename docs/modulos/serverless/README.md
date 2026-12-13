@@ -2,7 +2,7 @@
 
 La [plantilla SAM](../../../produccion/serverless/template.yaml) define tres funciones. Para demostrar su ejecución hace falta comprobar los eventos en el entorno desplegado.
 
-- **`EcoRAEEHttpApi` (Amazon API Gateway HTTP API):** Expone endpoints públicos con CORS, throttling y Access Logs hacia CloudWatch.
+- **EcoRAEEHttpApi** requiere autorización IAM y solicitudes firmadas. El portal obtiene el informe por devices-service.
 - **`TraceabilityAuditFunction` (AWS Lambda):**
   - Se dispara automáticamente con **Amazon SQS** (`RAEEEventsQueue`, con `ReportBatchItemFailures` y respaldo `RAEEEventsDLQ`).
   - Persiste cada evento de dominio (`DEVICE_REGISTERED`, `STATE_CHANGED`, `EVALUATION_RECORDED`, `EVIDENCE_UPLOADED`, `FINAL_DESTINATION_RECORDED`) en **Amazon DynamoDB** (`ecoraee-audit-events`).
@@ -14,7 +14,7 @@ La [plantilla SAM](../../../produccion/serverless/template.yaml) define tres fun
 - **`EvidenceValidatorFunction` (AWS Lambda):**
   - Valida objetos subidos a `evidencias/*` en Amazon S3 (extensión, tamaño `<= 5 MB` y metadato `sha256`), registrando el resultado en DynamoDB y alertando por SNS ante anomalías.
 
-El validador comprueba que exista el metadato sha256. La notificación de S3 requiere configuración y prueba. El informe marca CERRADO_CERTIFICADO cuando encuentra FINAL_DESTINATION_RECORDED. Un cambio genérico de estado solo genera STATE_CHANGED.
+La plantilla 04 recibe el ARN de SAM y conecta los objetos nuevos de evidencias/ al validador. Este recalcula SHA-256 y lo compara con el metadato. El informe busca FINAL_DESTINATION_RECORDED para mostrar CERRADO_CERTIFICADO. Verificar los eventos en la cuenta de ensayo.
 
 ## Compilación desde la raíz del repositorio
 

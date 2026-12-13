@@ -222,7 +222,7 @@ def test_devices_crud_events_and_network_optimization(micro_clients, monkeypatch
     # Cambio de estado y verificación de evento publicado hacia SQS
     moved = micro_clients["devices"].post(
         "/api/v1/devices/QR-MICRO-001/transition-state",
-        json={"id_estado_nuevo": 3, "observacion": "Evaluado en Lab-300"},
+        json={"id_estado_nuevo": 2, "observacion": "Recibido"},
         headers=headers,
     )
     assert moved.status_code == 200
@@ -306,3 +306,92 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
         "evidences-service": "ok",
         "network-service": "ok",
     }
+
+
+def test_custody_roles_delivery_and_dashboard(micro_clients):
+    from datetime import date
+    from contextlib import closing
+
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute("""INSERT INTO usuario(username,password_hash,role,activo)
+                      SELECT 'tecnico',password_hash,'ROL_TECNICO',1 FROM usuario WHERE id_usuario=1""")
+        db.commit()
+    admin = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    tech = {"Authorization": "Bearer " + _login(micro_clients["auth"], "tecnico")}
+    client = micro_clients["devices"]
+    root = "/api/v1/devices"
+    qr = "1"  # collision with the internal ID of the first seeded device
+    device = dict(codigo_qr=qr, id_modelo=1, id_condicion=1, peso_kg=5, id_centro_inicial=1,
+                  modelo="Prueba", categoria="Computadoras")
+    assert client.post(root, headers=admin, json=dict(device, codigo_qr="../")).status_code == 422
+    assert client.post(root, headers=admin, json=device).status_code == 201
+    assert client.get(root + "/1", headers=admin).json()["codigo_qr"] == qr
+    assert client.get(root + "/id/1", headers=admin).json()["codigo_qr"] != qr
+    target = dict(codigo_qr=qr, id_tipo_destino=1, entidad_receptora="Laboratorio", certificado_numero="TEST",
+                  fecha_entrega=date.today().isoformat())
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    assert client.post(root + "/" + qr + "/transition-state", headers=admin,
+                       json=dict(id_estado_nuevo=7, observacion="cierre")).status_code == 409
+    evaluation = dict(codigo_qr=qr, id_clasificacion=4, aprobado_reutilizacion=True,
+                      diagnostico_funcional="Sin arranque", diagnostico_estetico="Desgaste")
+    assert client.post(root + "/evaluations", headers=admin, json=evaluation).status_code == 403
+    assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 400
+    evaluation["aprobado_reutilizacion"] = False
+    assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 201
+    movement = dict(origen=1, destino=2, transportista="Prueba", codigos=[qr])
+    assert client.post(root + "/movements", headers=admin, json=movement).status_code == 409
+    image = {"file": ("test.png", b"\x89PNG\r\n\x1a\nimage", "image/png")}
+    upload = micro_clients["evidences"].post("/api/v1/evidences/upload/" + qr, files=image, headers=admin)
+    assert upload.status_code == 200, upload.text
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    target["id_tipo_destino"] = 2
+    trip = client.post(root + "/movements", headers=admin, json=movement)
+    assert trip.status_code == 201, trip.text
+    assert client.post(root + "/movements", headers=admin, json=movement).status_code == 409
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    delivery = root + "/movements/" + str(trip.json()["id_movimiento"]) + "/deliver"
+    assert client.post(delivery, headers=admin).status_code == 200
+    assert client.post(delivery, headers=admin).status_code == 409
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 200
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    saved = client.get(root + "/" + qr, headers=admin).json()
+    assert saved["id_centro_actual"] == 2
+    assert saved["destino"]["certificado_numero"] == "TEST"
+    assert saved["evaluacion"]["id_tecnico"] == 3
+    assert saved["historial"][-1]["id_estado"] == 7
+    stats = client.get(root + "/stats/dashboard", headers=admin).json()
+    assert stats["total_dispositivos"] == 5
+    assert stats["tasa_reciclaje_pct"] == 20
+    assert stats["tasa_reutilizacion_pct"] == 0
+    assert stats["distribucion_categorias"]["Computadoras"] == 1
+
+
+def test_inventory_empty_and_rollback(micro_clients):
+    from contextlib import closing
+
+    headers = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    client = micro_clients["devices"]
+    root = "/api/v1/devices"
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute("UPDATE dispositivo SET activo=0")
+        db.commit()
+        stats = client.get(root + "/stats/dashboard", headers=headers).json()
+        assert stats["total_dispositivos"] == stats["total_kg"] == 0
+        assert stats["distribucion_estados"] == stats["distribucion_categorias"] == {}
+        db.execute("UPDATE dispositivo SET activo=1 WHERE id_dispositivo IN (1,2)")
+        db.execute("""INSERT INTO evidencia(id_dispositivo,id_usuario,s3_key,nombre_archivo_original,formato_mime,peso_bytes)
+                      SELECT id_dispositivo,1,codigo_qr,'prueba.png','image/png',20 FROM dispositivo WHERE activo=1""")
+        db.execute("UPDATE arista_red SET capacidad_max_kg=10")
+        db.commit()
+        body = dict(origen=1, destino=2, transportista="Test", codigos=["QR-UIDA-PC-001","QR-UIDA-PC-002"])
+        assert client.post(root + "/movements", headers=headers, json=body).status_code == 409
+        db.execute("UPDATE arista_red SET capacidad_max_kg=100")
+        db.commit()
+        trip = client.post(root + "/movements", headers=headers, json=body)
+        assert trip.status_code == 201
+        db.execute("UPDATE dispositivo SET activo=0 WHERE id_dispositivo=2")
+        db.commit()
+        delivery = root + "/movements/" + str(trip.json()["id_movimiento"]) + "/deliver"
+        assert client.post(delivery, headers=headers).status_code == 409
+        assert db.execute("SELECT id_centro_actual FROM dispositivo WHERE id_dispositivo=1").fetchone() == (1,)
+        assert db.execute("SELECT fecha_entrega FROM movimiento").fetchone() == (None,)

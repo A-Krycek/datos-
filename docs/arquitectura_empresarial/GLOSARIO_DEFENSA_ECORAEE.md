@@ -137,7 +137,7 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | Alternativas consideradas | 1) Mantener SQLAlchemy ORM con dialectos personalizados; 2) Exigir PostgreSQL local mediante Docker para todo desarrollador; 3) Implementar adaptador SQL nativo dual (AdaptableConnection/AdaptableCursor) con matriz de correspondencia explícita. |
 | Decisión adoptada | Se eliminó SQLAlchemy y se implementó database.py con soporte nativo para SQLite (PRAGMA foreign_keys=ON) y PostgreSQL (psycopg2), formalizando en MATRIZ_CORRESPONDENCIA_DATOS.md qué 11 tablas están en el MVP y cuáles 40 permanecen como modelo académico futuro. |
 | Justificación de negocio | Permite arranque local en < 1 s, reduce consumo de memoria en instancias Free Tier y evita presentar ante la institución funcionalidades no implementadas como si estuvieran en producción. |
-| Consecuencias / riesgos | Positiva: Cero fricción de claves autoincrementales entre motores. Riesgo/deuda: Requiere mantener paridad SQL manual entre SQLite/PostgreSQL y sustituir init_db() por migraciones versionadas antes de activar las tablas restantes (ej. movimiento). |
+| Consecuencias y riesgos | La versión modular ya ejecuta migraciones hasta v004. Comprobar por separado restricciones, transacciones y permisos en SQLite y PostgreSQL. |
 
 ### Almacenamiento privado de evidencias digitales en Amazon S3 con validación previa, tabla relacional evidencia y URLs prefirmadas · Estado: Aprobada e implementada en código (ADR-002 + remediación C-06).
 

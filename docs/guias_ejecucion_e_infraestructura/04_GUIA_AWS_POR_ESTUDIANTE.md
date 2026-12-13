@@ -55,13 +55,13 @@ Validar siempre con `aws sts get-caller-identity` después de seleccionar la ses
 
 ### Reparto de accesos
 
-La [plantilla 05](../../produccion/infrastructure/aws/cloudformation/05_roles_equipo.yaml) se administra por separado. El administrador indica las identidades de confianza en FrontendPrincipal, BackendPrincipal y DataPrincipal, además de FrontendBucket, BackendLogGroup, DatabaseResourceId y DatabaseUser. Usar identificadores reales del entorno. Para DatabaseResourceId corresponde el DbiResourceId de RDS.
+La [plantilla 05](../../produccion/infrastructure/aws/cloudformation/05_roles_equipo.yaml) se administra por separado. Indicar ARN de usuario o rol IAM para cada integrante, bucket web, DistributionId físico de FrontendDistribution, grupo de logs y DatabaseResourceId y DatabaseUser de la cuenta SQL personal. Comprobar que cada integrante pueda asumir su rol y que se rechace una acción fuera de su área.
 
 | Persona | Alcance previsto por la plantilla | Preparación adicional |
 |---|---|---|
 | Matias | DataRole permite rds-db:connect para un usuario | Preparar conectividad, autenticación IAM y privilegios SQL, o usar la cuenta SQL personal autorizada. |
-| Ihair | BackendRole permite logs:GetLogEvents en un grupo | Usar un rol de publicación autorizado por el administrador. La consulta de logs con tail también necesita logs:FilterLogEvents. |
-| Daniel | FrontendRole permite listar, leer y escribir en el bucket web | Ihair puede invalidar CloudFront o delegar CreateInvalidation y GetInvalidation sobre la distribución concreta. |
+| Ihair | BackendRole permite leer y filtrar eventos del grupo autorizado | Para desplegar requiere un rol de publicación independiente. |
+| Daniel | FrontendRole permite listar, leer y escribir en el bucket web y crear y consultar invalidaciones | Comprobar que DistributionId corresponda al sitio de ese entorno. |
 
 Los roles de tarea de los cuatro contenedores son identidades de ejecución. Cada estudiante conserva su identidad personal. Para el flujo integrado, la sesión de publicación de Ihair también necesita sincronizar el bucket web.
 
@@ -70,7 +70,7 @@ Los roles de tarea de los cuatro contenedores son identidades de ejecución. Cad
 1. Matias aprueba las migraciones y los catálogos requeridos para la primera operación.
 2. Ihair crea la infraestructura base, despliega SAM, construye las cuatro imágenes, ejecuta la migración en una tarea ECS y activa los servicios.
 3. Ihair y Matias aprovisionan el administrador inicial y los centros y lotes reales.
-4. Ihair configura el disparador S3 del paso 6 de la guía general y entrega a Daniel la URL CloudFront, los nombres de ambos buckets, la URL de API Gateway y el identificador de distribución.
+4. Ihair verifica el disparador S3 del paso 6 de la guía general y entrega a Daniel la URL CloudFront, los nombres de ambos buckets, la URL de API Gateway y el identificador de distribución.
 5. Daniel verifica la interfaz que ya publicó el script y prueba el registro de un equipo con su fotografía.
 6. Los tres registran commit, etiqueta de imagen, cuenta, región y resultados en la bitácora del equipo.
 
@@ -132,7 +132,7 @@ Comparar una consulta de la API con las filas y repetir después de cambiar una 
 
 RDS admite el grupo de seguridad de tareas. Para trabajar con psql, el administrador debe proporcionar una estación privada autorizada, con ruta y reglas de red válidas. La conexión anterior usa contraseña personal. Para autenticación IAM se usa un token temporal y el usuario configurado para ese fin. [Conexión a PostgreSQL con IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Connecting.AWSCLI.PostgreSQL.html).
 
-Comprobar versiones 1, 2 y 3, diez relaciones de la migración v002 validadas y estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
+Comprobar versiones 1 a 4, diez relaciones de la migración v002 validadas más las ocho referencias de v004 en PostgreSQL y los estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
 
 ```sql
 SELECT id_estado, codigo FROM estado_dispositivo ORDER BY id_estado;
@@ -142,6 +142,8 @@ VALUES ('LAB-G8', 'Centro de prueba G8', 'Sede simulada', 50, 250, 1)
 ON CONFLICT (codigo_centro) DO NOTHING;
 SELECT id_centro, codigo_centro, activo FROM centro_acopio WHERE activo = 1;
 ```
+
+Para traslados preparar dos centros activos y una arista activa. Asignar a cada centro el código aprobado de su extremo en centro_acopio.nodo_logistico si difiere de codigo_centro. El ejemplo anterior de un solo centro permite el alta. Comprueba primero el [procedimiento de custodia](../ESTADO_MODULAR.md).
 
 Entregar a Daniel el nombre del centro activo. El dispositivo admite lote opcional. Para demostrar lotes crear uno desde el portal con un rol autorizado. Tras el registro en navegador, ejecutar en psql con el mismo QR.
 
@@ -204,6 +206,8 @@ aws ecs execute-command --cluster $Cluster --task $TaskArn --container auth-serv
 ```
 
 El módulo pide la contraseña dos veces, con mínimo 12 caracteres y máximo 72 bytes. Si falta ECS Exec, el administrador puede ejecutar el mismo módulo desde un entorno interactivo del proyecto con acceso privado y configuración de producción dirigida a esa misma base. Verificar PGHOST y ecoraee_db antes de crear el usuario. Con la configuración local por defecto se crearía en otra base. Comprueba la preparación descrita en la documentación oficial antes de usar ese comando. [Requisitos de ECS Exec](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-exec.html).
+
+Para el dictamen crear además un técnico con `python -m microservices.shared.create_admin tecnico_ecoraee --role ROL_TECNICO` en el entorno autorizado. En la alternativa siguiente, repetir el bloque cambiando sys.argv por `["create_admin", "tecnico_ecoraee", "--role", "ROL_TECNICO"]`. El administrador carece del permiso de evaluación.
 
 ### Alternativa sin ECS Exec desde una estación privada
 

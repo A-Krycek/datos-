@@ -111,6 +111,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: !Ref EnvironmentName
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
       CorsConfiguration:
         AllowOrigins:
           - !Ref FrontendOrigin
@@ -145,8 +148,10 @@ Resources:
       Handler: handler.lambda_handler
       Description: Consume eventos SQS de microservicios, registra auditoria en DynamoDB y expone consulta HTTP
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AuditEventsTable
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:Query]
+              Resource: !GetAtt AuditEventsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt EcoRAEEAlertsTopic.TopicName
       Events:
@@ -186,13 +191,15 @@ Resources:
               Action:
                 - s3:ListBucket
               Resource: !Sub arn:aws:s3:::${EvidencesBucketName}
+              Condition:
+                StringLike:
+                  s3:prefix: "evidencias/*"
             - Sid: S3ObjectReadWriteReports
               Effect: Allow
               Action:
                 - s3:GetObject
                 - s3:PutObject
               Resource:
-                - !Sub arn:aws:s3:::${EvidencesBucketName}/evidencias/*
                 - !Sub arn:aws:s3:::${EvidencesBucketName}/reportes/*
       Events:
         GetComplianceReportApi:
@@ -207,6 +214,15 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/ecoraee-evidence-validator-${EnvironmentName}
       RetentionInDays: 14
+
+  S3ValidatorPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref EvidenceValidatorFunction
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub arn:aws:s3:::${EvidencesBucketName}
 
   EvidenceValidatorFunction:
     Type: AWS::Serverless::Function
@@ -225,7 +241,6 @@ Resources:
               Effect: Allow
               Action:
                 - s3:GetObject
-                - s3:HeadObject
               Resource: !Sub arn:aws:s3:::${EvidencesBucketName}/evidencias/*
 
   # ============================================================================

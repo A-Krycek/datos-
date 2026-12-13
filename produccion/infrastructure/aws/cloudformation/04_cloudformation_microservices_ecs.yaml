@@ -4,6 +4,21 @@ Description: >
   RDS PostgreSQL + S3 + Secrets Manager + IAM Minimo Privilegio + CloudWatch Dashboard y Alarmas).
 
 Parameters:
+  CloudFrontPrefixList:
+    Type: String
+    AllowedPattern: 'pl-[a-z0-9]+'
+  OriginDomain:
+    Type: String
+    Default: ''
+  OriginCertificateArn:
+    Type: String
+    Default: ''
+  ValidatorArn:
+    Type: String
+    Default: ''
+  ReportApiId:
+    Type: String
+    Default: ''
   EnvironmentName:
     Type: String
     Default: dev
@@ -37,7 +52,22 @@ Parameters:
     AllowedValues: ["true", "false"]
     Description: Cambiar a true despues de subir las imagenes a Amazon ECR
 
+Rules:
+  OriginSettings:
+    Assertions:
+      - Assert: !Or
+          - !And
+            - !Not [!Equals [!Ref OriginDomain, '']]
+            - !Not [!Equals [!Ref OriginCertificateArn, '']]
+          - !And
+            - !Equals [!Ref EnvironmentName, dev]
+            - !Equals [!Ref OriginDomain, '']
+            - !Equals [!Ref OriginCertificateArn, '']
+        AssertDescription: Set both origin DNS and regional certificate. HTTP is limited to dev.
 Conditions:
+  OriginTLS: !Not [!Equals [!Ref OriginDomain, '']]
+  HasValidator: !Not [!Equals [!Ref ValidatorArn, '']]
+  HasReportApi: !Not [!Equals [!Ref ReportApiId, '']]
   ShouldDeployServices: !Equals [!Ref DeployServices, "true"]
   HasSQSArn: !Not [!Equals [!Ref SQSQueueArn, ""]]
 
@@ -143,17 +173,13 @@ Resources:
   ALBSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Acceso HTTP/HTTPS publico al Application Load Balancer
+      GroupDescription: Entrada desde CloudFront
       VpcId: !Ref EcoRAEEVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
-          CidrIp: 0.0.0.0/0
-        - IpProtocol: tcp
-          FromPort: 443
-          ToPort: 443
-          CidrIp: 0.0.0.0/0
+          FromPort: !If [OriginTLS, 443, 80]
+          ToPort: !If [OriginTLS, 443, 80]
+          SourcePrefixListId: !Ref CloudFrontPrefixList
 
   ECSTasksSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -234,6 +260,13 @@ Resources:
         PasswordLength: 24
         ExcludePunctuation: true
 
+  OriginSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      GenerateSecretString:
+        PasswordLength: 48
+        ExcludePunctuation: true
+
   JWTSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
@@ -277,6 +310,17 @@ Resources:
   EvidenciasS3Bucket:
     Type: AWS::S3::Bucket
     Properties:
+      NotificationConfiguration: !If
+        - HasValidator
+        - LambdaConfigurations:
+            - Event: s3:ObjectCreated:*
+              Function: !Ref ValidatorArn
+              Filter:
+                S3Key:
+                  Rules:
+                    - Name: prefix
+                      Value: evidencias/
+        - !Ref AWS::NoValue
       BucketName: !Sub ecoraee-evidencias-storage-${EnvironmentName}-${AWS::AccountId}
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -324,8 +368,13 @@ Resources:
             OriginAccessControlId: !GetAtt FrontendOAC.Id
             S3OriginConfig: {OriginAccessIdentity: ''}
           - Id: api
-            DomainName: !GetAtt EcoRAEEALB.DNSName
-            CustomOriginConfig: {OriginProtocolPolicy: http-only}
+            DomainName: !If [OriginTLS, !Ref OriginDomain, !GetAtt EcoRAEEALB.DNSName]
+            OriginCustomHeaders:
+              - HeaderName: X-Eco-Origin
+                HeaderValue: !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: !If [OriginTLS, https-only, http-only]
+              OriginSSLProtocols: [TLSv1.2]
         CacheBehaviors:
           - PathPattern: /health
             TargetOriginId: api
@@ -386,6 +435,31 @@ Resources:
       LogGroupName: !Sub /ecs/ecoraee/${EnvironmentName}/network-service
       RetentionInDays: 14
 
+  MigrationExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub EcoRAEE-Migration-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadEcoRAEESecretsOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref DBMasterSecret
+                  - !Ref JWTSecret
+
   ECSTaskExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -408,7 +482,6 @@ Resources:
                 Action:
                   - secretsmanager:GetSecretValue
                 Resource:
-                  - !Ref DBMasterSecret
                   - !Ref JWTSecret
 
   AuthServiceTaskRole:
@@ -422,6 +495,14 @@ Resources:
             Principal:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ConnectRds
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rds-db:connect
+                Resource: !Sub arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${PostgreSQLRDSInstance.DbiResourceId}/eco_auth
 
   NetworkServiceTaskRole:
     Type: AWS::IAM::Role
@@ -434,6 +515,14 @@ Resources:
             Principal:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ConnectRds
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rds-db:connect
+                Resource: !Sub arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${PostgreSQLRDSInstance.DbiResourceId}/eco_network
 
   DevicesServiceTaskRole:
     Type: AWS::IAM::Role
@@ -447,6 +536,23 @@ Resources:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
       Policies:
+        - PolicyName: ConnectRds
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rds-db:connect
+                Resource: !Sub arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${PostgreSQLRDSInstance.DbiResourceId}/eco_devices
+        - !If
+          - HasReportApi
+          - PolicyName: ReadCompliance
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: execute-api:Invoke
+                  Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ReportApiId}/${EnvironmentName}/GET/api/v1/serverless/compliance-report/*
+          - !Ref AWS::NoValue
         - !If
           - HasSQSArn
           - PolicyName: PublishRAEEEventsToSQS
@@ -470,6 +576,13 @@ Resources:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
       Policies:
+        - PolicyName: ConnectRds
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rds-db:connect
+                Resource: !Sub arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${PostgreSQLRDSInstance.DbiResourceId}/eco_evidences
         - PolicyName: S3EvidencesScopedAccess
           PolicyDocument:
             Version: '2012-10-17'
@@ -557,14 +670,15 @@ Resources:
     Type: AWS::ElasticLoadBalancingV2::Listener
     Properties:
       LoadBalancerArn: !Ref EcoRAEEALB
-      Port: 80
-      Protocol: HTTP
+      Port: !If [OriginTLS, 443, 80]
+      Protocol: !If [OriginTLS, HTTPS, HTTP]
+      Certificates: !If [OriginTLS, [{CertificateArn: !Ref OriginCertificateArn}], !Ref AWS::NoValue]
       DefaultActions:
         - Type: fixed-response
           FixedResponseConfig:
-            StatusCode: '200'
+            StatusCode: '403'
             ContentType: application/json
-            MessageBody: '{"sistema":"EcoRAEE Cloud ALB","estado":"OPERATIVO"}'
+            MessageBody: '{"detail":"Acceso denegado"}'
 
   AuthListenerRule:
     Type: AWS::ElasticLoadBalancingV2::ListenerRule
@@ -572,6 +686,11 @@ Resources:
       ListenerArn: !Ref ALBHttpListener
       Priority: 10
       Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Eco-Origin
+            Values:
+              - !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
         - Field: path-pattern
           Values: ['/api/v1/auth*']
       Actions:
@@ -584,6 +703,11 @@ Resources:
       ListenerArn: !Ref ALBHttpListener
       Priority: 20
       Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Eco-Origin
+            Values:
+              - !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
         - Field: path-pattern
           Values: ['/api/v1/devices*']
       Actions:
@@ -596,6 +720,11 @@ Resources:
       ListenerArn: !Ref ALBHttpListener
       Priority: 30
       Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Eco-Origin
+            Values:
+              - !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
         - Field: path-pattern
           Values: ['/api/v1/evidences*']
       Actions:
@@ -608,6 +737,11 @@ Resources:
       ListenerArn: !Ref ALBHttpListener
       Priority: 40
       Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Eco-Origin
+            Values:
+              - !Sub '{{resolve:secretsmanager:${OriginSecret}:SecretString}}'
         - Field: path-pattern
           Values: ['/api/v1/network*']
       Actions:
@@ -686,10 +820,10 @@ Resources:
             - Name: PGHOST
               Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
             - Name: PGUSER
-              Value: !Ref DBMasterUsername
+              Value: eco_auth
+            - Name: PG_USE_IAM
+              Value: '1'
           Secrets:
-            - Name: PGPASSWORD
-              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -730,10 +864,12 @@ Resources:
             - Name: PGHOST
               Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
             - Name: PGUSER
-              Value: !Ref DBMasterUsername
+              Value: eco_devices
+            - Name: PG_USE_IAM
+              Value: '1'
+            - Name: REPORT_API_URL
+              Value: !If [HasReportApi, !Sub 'https://${ReportApiId}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}', '']
           Secrets:
-            - Name: PGPASSWORD
-              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -776,10 +912,10 @@ Resources:
             - Name: PGHOST
               Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
             - Name: PGUSER
-              Value: !Ref DBMasterUsername
+              Value: eco_evidences
+            - Name: PG_USE_IAM
+              Value: '1'
           Secrets:
-            - Name: PGPASSWORD
-              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:
@@ -814,10 +950,10 @@ Resources:
             - Name: PGHOST
               Value: !GetAtt PostgreSQLRDSInstance.Endpoint.Address
             - Name: PGUSER
-              Value: !Ref DBMasterUsername
+              Value: eco_network
+            - Name: PG_USE_IAM
+              Value: '1'
           Secrets:
-            - Name: PGPASSWORD
-              ValueFrom: !Sub "${DBMasterSecret}:password::"
             - Name: SECRET_KEY
               ValueFrom: !Sub "${JWTSecret}:secret_key::"
           LogConfiguration:

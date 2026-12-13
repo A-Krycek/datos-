@@ -1,5 +1,7 @@
 # EcoRAEE Cloud
 
+[Estado modular v004, reglas y pruebas](docs/ESTADO_MODULAR.md) · [Arranque local](docs/guias_ejecucion_e_infraestructura/01_COMO_LEVANTAR_PROYECTO_EN_LOCAL_PASO_A_PASO.md)
+
 Abre **EcoRAEE-App.code-workspace** para trabajar en VS Code. La aplicación y su infraestructura viven en [produccion/](produccion/README.md).
 
 | Carpeta | Uso |

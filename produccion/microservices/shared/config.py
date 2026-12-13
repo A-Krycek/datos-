@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 def database_url_default() -> str:
     if os.getenv("PGHOST"):
         user = quote(os.environ["PGUSER"], safe="")
-        password = quote(os.environ["PGPASSWORD"], safe="")
+        password = "" if os.getenv("PG_USE_IAM") == "1" else quote(os.environ["PGPASSWORD"], safe="")
         return f"postgresql://{user}:{password}@{os.environ['PGHOST']}:5432/ecoraee_db?sslmode=require"
     return "sqlite:///./ecoraee_dev.db"
 

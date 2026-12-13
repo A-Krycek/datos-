@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from datetime import datetime, timezone
@@ -51,13 +52,19 @@ def lambda_handler(
             reasons.append(f"Extension no autorizada ({ext})")
 
         sha256_meta = ""
-        try:
-            head = s3.head_object(Bucket=bucket, Key=key)
-            sha256_meta = (head.get("Metadata") or {}).get("sha256", "")
-            if not sha256_meta:
-                reasons.append("Falta metadata sha256 de integridad")
-        except Exception as exc:
-            reasons.append(f"No se pudo inspeccionar objeto S3: {exc}")
+        if not reasons:
+            # Transient storage errors should trigger a retry instead of a false rejection.
+            result = s3.get_object(Bucket=bucket, Key=key, Range=f"bytes=0-{MAX_EVIDENCE_BYTES}")
+            sha256_meta = (result.get("Metadata") or {}).get("sha256", "")
+            body = result["Body"]
+            try:
+                content = body.read(MAX_EVIDENCE_BYTES + 1)
+            finally:
+                body.close()
+            if len(content) != size:
+                reasons.append("Longitud del archivo diferente del evento")
+            if hashlib.sha256(content).hexdigest() != sha256_meta:
+                reasons.append("La huella SHA-256 no coincide")
 
         validation_status = "VERIFIED" if not reasons else "REJECTED"
         now_iso = datetime.now(timezone.utc).isoformat()

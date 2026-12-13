@@ -2,7 +2,7 @@
  * ==============================================================================
  * ECORAEE CLOUD — FRONTEND SPA CORE APPLICATION (VANILLA ES6+ ZERO-BUILD)
  * Universidad Internacional del Ecuador (UIDE) / Arizona State University (ASU)
- * Casos de Prueba Verificados: CP-01 a CP-15
+ * Casos de prueba de referencia: CP-01 a CP-15
  * Reglas de Negocio Implementadas: RN-01, RN-02, RN-03, RN-04, RN-05, RN-06, RN-08
  * Principio de Mínimo Privilegio (PoLP) y Gestión de Identidad RBAC
  * Sin uso de emojis — Iconografía y componentes corporativos estrictos
@@ -49,440 +49,16 @@ function safeExternalUrl(value) {
 }
 
 // ==============================================================================
-// 1. DATASET SEMILLA INICIAL DEL CAMPUS UIDA
-// ==============================================================================
-const INITIAL_SEED_DATA = {
-    users: [
-        {
-            id: 1,
-            username: "admin_sys",
-            nombres: "Administrador",
-            apellidos: "General",
-            correo: "admin.ecoraee@uide.edu.ec",
-            telefono: "0991234567",
-            direccion: "Campus UIDA, Av. Simón Bolívar, Bloque Administrativo",
-            cargo: "Administrador de Plataforma Cloud",
-            departamento: "Tecnologías de la Información",
-            rol: "ROL_ADMIN",
-            rolTitulo: "Administrador General",
-            permisos: [
-                "Acceso total a gobernanza, reportería y configuración",
-                "Autorización y ejecución de bajas físicas en inventario (CP-04)",
-                "Gestión de cuentas de usuario y políticas de seguridad RBAC",
-                "Monitoreo global de la red logística y cálculo de Edmonds-Karp"
-            ],
-            restricciones: []
-        },
-        {
-            id: 2,
-            username: "carlos.operador",
-            nombres: "Carlos",
-            apellidos: "Mendoza",
-            correo: "carlos.operador@uide.edu.ec",
-            telefono: "0987654321",
-            direccion: "Bodega General de Activos, Campus Matriz Bloque A",
-            cargo: "Operador de Centro de Acopio",
-            departamento: "Bodega y Logística de Entrada",
-            rol: "ROL_OPERADOR",
-            rolTitulo: "Operador de Acopio",
-            permisos: [
-                "Recepción física y pesaje de lotes entregados",
-                "Registro de dispositivos y generación de códigos QR únicos (CP-02)",
-                "Impresión de etiquetas físicas y asignación de estantería inicial",
-                "Consulta general de activos en tránsito"
-            ],
-            restricciones: [
-                "Restricción PoLP: No puede emitir dictámenes ni clasificaciones técnicas en taller (RN-02)",
-                "Restricción PoLP: No puede autorizar donaciones sociales a escuelas (RN-04)",
-                "Restricción PoLP: No puede dar de baja activos del sistema (CP-04)",
-                "Restricción PoLP: No puede formalizar ni sellar certificados de destino final (RN-08)"
-            ]
-        },
-        {
-            id: 3,
-            username: "maria.tecnico",
-            nombres: "María",
-            apellidos: "Salazar",
-            correo: "maria.tecnico@uide.edu.ec",
-            telefono: "0976543210",
-            direccion: "Laboratorio de Hardware y Taller Lab-302",
-            cargo: "Técnico Especialista de Diagnóstico",
-            departamento: "Facultad de Ingeniería / Taller de Hardware",
-            rol: "ROL_TECNICO",
-            rolTitulo: "Técnico de Diagnóstico",
-            permisos: [
-                "Diagnóstico funcional y estético en banco de pruebas de taller",
-                "Emisión de dictámenes y clasificación ambiental oficial (RN-02)",
-                "Aprobación de equipos aptos para donación o reacondicionamiento",
-                "Gestión de despiece y canibalización de partes operativas"
-            ],
-            restricciones: [
-                "Restricción PoLP: No puede autorizar donación de equipos clasificados como No Recuperables (RN-04)",
-                "Restricción PoLP: No puede eliminar dispositivos del sistema (CP-04)",
-                "Restricción PoLP: No puede alterar configuraciones de transporte ni despachar fletes"
-            ]
-        },
-        {
-            id: 4,
-            username: "diego.logistica",
-            nombres: "Diego",
-            apellidos: "Andrade",
-            correo: "diego.logistica@uide.edu.ec",
-            telefono: "0965432109",
-            direccion: "Centro de Despacho y Logística, Campus Matriz",
-            cargo: "Coordinador de Rutas y Logística",
-            departamento: "Operaciones y Fletes",
-            rol: "ROL_LOGISTICA",
-            rolTitulo: "Coordinador Logístico",
-            permisos: [
-                "Programación y despacho de manifiestos de traslado entre nodos (RN-03)",
-                "Comprobación de capacidades máximas de flete y centros (RN-05)",
-                "Confirmación de recepción y entrega de fletes en destino",
-                "Análisis de cuellos de botella y simulación de contingencia vial (CP-08)"
-            ],
-            restricciones: [
-                "Restricción PoLP: No puede emitir dictámenes técnicos de laboratorio",
-                "Restricción PoLP: No puede dar de baja activos del inventario (CP-04)"
-            ]
-        },
-        {
-            id: 5,
-            username: "ana.auditora",
-            nombres: "Ana",
-            apellidos: "Paredes",
-            correo: "ana.auditora@uide.edu.ec",
-            telefono: "0954321098",
-            direccion: "Oficina de Sostenibilidad y Calidad Ambiental",
-            cargo: "Auditora de Sostenibilidad y Cumplimiento",
-            departamento: "Dirección de Aseguramiento de Calidad",
-            rol: "ROL_AUDITOR",
-            rolTitulo: "Auditora de Calidad",
-            permisos: [
-                "Auditoría integral de la trazabilidad ininterrumpida (CP-14)",
-                "Verificación de actas y evidencias fotográficas asociadas",
-                "Formalización y sellado definitivo de certificados de destino final (RN-08)",
-                "Generación de reportes de cumplimiento ambiental para el MAATE"
-            ],
-            restricciones: [
-                "Restricción PoLP: No puede alterar especificaciones técnicas ni números de serie",
-                "Restricción PoLP: No puede eliminar activos sin autorización del Administrador"
-            ]
-        }
-    ],
-    centers: [
-        { id: 1, code: "CA-MATRIZ", name: "Campus Principal Matriz", address: "Av. Simón Bolívar, Quito", maxUnits: 500, maxKg: 3500.0, currentKg: 125.4, currentUnits: 20 },
-        { id: 2, code: "CA-GRANADOS", name: "Punto Satélite Granados", address: "Av. Granados y Colimes, Quito", maxUnits: 150, maxKg: 900.0, currentKg: 14.8, currentUnits: 8 },
-        { id: 3, code: "TALLER-LAB300", name: "Taller Lab-300", address: "Campus Matriz, Bloque E", maxUnits: 100, maxKg: 600.0, currentKg: 18.2, currentUnits: 4 },
-        { id: 4, code: "GESTOR-SUR", name: "ReciclaMetal Sur", address: "Parque Industrial Guamaní", maxUnits: 2500, maxKg: 20000.0, currentKg: 4.6, currentUnits: 2 },
-        { id: 5, code: "DEST-CALDERON", name: "Fundación Calderón", address: "Sector San Juan de Calderón", maxUnits: 80, maxKg: 500.0, currentKg: 10.1, currentUnits: 2 }
-    ],
-    batches: [
-        { id: 1, code: "LOT-2026-001", generator: "Facultad de Ciencias de la Computación", center: "Campus Principal Matriz", date: "2026-10-08", declaredUnits: 15, declaredKg: 110.0, status: "PROCESADO", notes: "Baja programada de Laboratorio Lab-301" },
-        { id: 2, code: "LOT-2026-002", generator: "Dirección Administrativa y Financiera", center: "Punto Satélite Granados", date: "2026-10-10", declaredUnits: 12, declaredKg: 35.0, status: "EN_RECEPCION", notes: "Laptops y monitores por renovación de oficinas" },
-        { id: 3, code: "LOT-2026-003", generator: "Donación Estudiantil Voluntaria", center: "Campus Principal Matriz", date: "2026-10-12", declaredUnits: 5, declaredKg: 18.0, status: "PROCESADO", notes: "Campaña Punto Verde Ánforas Campus Matriz" }
-    ],
-    devices: [
-        {
-            id: 1,
-            codigo_qr: "QR-UIDA-PC-001",
-            numero_serie: "SN-DELL-OPT7-01",
-            categoria: "Computadoras",
-            modelo: "Dell OptiPlex 7070 SFF",
-            lote: "LOT-2026-001",
-            centro: "Fundación Calderón",
-            peso_kg: 8.20,
-            condicion: "Operativo con Desgaste",
-            estado_actual: "TRAZABILIDAD_CERRADA",
-            specs: "Core i5-8500, 16GB RAM, 512GB SSD NVMe",
-            observaciones: "Donación social completada a escuela rural",
-            clasificacion: "REUTILIZABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-10 09:00", user: "admin_sys", obs: "Ingreso inicial por baja de laboratorio" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-10 11:00", user: "carlos.operador", obs: "Recepción y pesaje en Campus Matriz" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-11 14:00", user: "maria.tecnico", obs: "Diagnóstico: 100% operativo, memorias y disco íntegros" },
-                { sec: 4, estado: "LISTO_DONACION", fecha: "2026-10-12 10:00", user: "maria.tecnico", obs: "Aprobado dictamen de donación social comunitaria" },
-                { sec: 5, estado: "TRAZABILIDAD_CERRADA", fecha: "2026-10-14 16:30", user: "ana.auditora", obs: "Destino final confirmado en Fundación Calderón. Acta ACTA-DON-2026-001." }
-            ]
-        },
-        {
-            id: 2,
-            codigo_qr: "QR-UIDA-PC-002",
-            numero_serie: "SN-DELL-OPT7-02",
-            categoria: "Computadoras",
-            modelo: "Dell OptiPlex 7070 SFF",
-            lote: "LOT-2026-001",
-            centro: "Taller Lab-300",
-            peso_kg: 8.25,
-            condicion: "Dañado pero Reparable",
-            estado_actual: "EN_REACONDICIONAMIENTO",
-            specs: "Core i5-8500, 8GB RAM, 500GB HDD",
-            observaciones: "En banco de pruebas para cambio de fuente",
-            clasificacion: "REPARABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-09 08:30", user: "admin_sys", obs: "Declarado en lote de sistemas" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-09 10:15", user: "carlos.operador", obs: "Recepción en bodega" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-10 09:00", user: "maria.tecnico", obs: "Falla en fuente interna de 240W. Placa íntegra." },
-                { sec: 4, estado: "EN_REACONDICIONAMIENTO", fecha: "2026-10-10 16:00", user: "maria.tecnico", obs: "Ingresado a banco de taller para reemplazo de módulo" }
-            ]
-        },
-        {
-            id: 3,
-            codigo_qr: "QR-UIDA-PC-003",
-            numero_serie: "SN-DELL-OPT7-03",
-            categoria: "Computadoras",
-            modelo: "Dell OptiPlex 7070 SFF",
-            lote: "LOT-2026-001",
-            centro: "Campus Principal Matriz",
-            peso_kg: 8.10,
-            condicion: "Operativo con Desgaste",
-            estado_actual: "LISTO_DONACION",
-            specs: "Core i5-8500, 8GB RAM, 256GB SSD",
-            observaciones: "Listo para próximo lote de donación",
-            clasificacion: "REUTILIZABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-11 09:30", user: "admin_sys", obs: "Baja regular de oficina" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-11 11:20", user: "carlos.operador", obs: "Pesaje conforme" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-12 14:00", user: "maria.tecnico", obs: "Equipo operativo, formateo seguro aplicado" },
-                { sec: 4, estado: "LISTO_DONACION", fecha: "2026-10-13 10:00", user: "maria.tecnico", obs: "Certificado de reacondicionamiento emitido" }
-            ]
-        },
-        {
-            id: 11,
-            codigo_qr: "QR-UIDA-LP-011",
-            numero_serie: "SN-HP-PB450-11",
-            categoria: "Computadoras",
-            modelo: "HP ProBook 450 G6 Laptop",
-            lote: "LOT-2026-002",
-            centro: "Campus Principal Matriz",
-            peso_kg: 1.90,
-            condicion: "Operativo con Desgaste",
-            estado_actual: "EVALUADO",
-            specs: "Core i5-8265U, 8GB RAM, 256GB SSD, Pantalla 15.6\"",
-            observaciones: "Teclado con teclas borradas pero funcional",
-            clasificacion: "REPARABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-12 08:30", user: "carlos.operador", obs: "Recepción con cargador original" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-12 10:00", user: "carlos.operador", obs: "Ingresado a estante de laptops" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-13 11:30", user: "maria.tecnico", obs: "Batería al 84%, requiere limpieza y pasta térmica" }
-            ]
-        },
-        {
-            id: 12,
-            codigo_qr: "QR-UIDA-LP-012",
-            numero_serie: "SN-HP-PB450-12",
-            categoria: "Computadoras",
-            modelo: "HP ProBook 450 G6 Laptop",
-            lote: "LOT-2026-002",
-            centro: "Taller Lab-300",
-            peso_kg: 1.95,
-            condicion: "Dañado pero Reparable",
-            estado_actual: "EN_REACONDICIONAMIENTO",
-            specs: "Core i5-8265U, 8GB RAM, 256GB SSD",
-            observaciones: "Batería inflada retirada de forma segura",
-            clasificacion: "REPARABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-12 08:30", user: "carlos.operador", obs: "Recepción por baja docente" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-12 10:15", user: "carlos.operador", obs: "Almacenado temporalmente" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-13 12:00", user: "maria.tecnico", obs: "Batería hinchada, riesgo de perforación" },
-                { sec: 4, estado: "EN_REACONDICIONAMIENTO", fecha: "2026-10-14 09:00", user: "maria.tecnico", obs: "Batería extraída para celda de seguridad; equipo opera conectado" }
-            ]
-        },
-        {
-            id: 16,
-            codigo_qr: "QR-UIDA-MN-016",
-            numero_serie: "SN-DELL-U24-16",
-            categoria: "Monitores",
-            modelo: "Dell UltraSharp U2415b 24\"",
-            lote: "LOT-2026-002",
-            centro: "Campus Principal Matriz",
-            peso_kg: 4.30,
-            condicion: "Operativo en Buen Estado",
-            estado_actual: "LISTO_DONACION",
-            specs: "Panel IPS 1920x1200, HDMI/DisplayPort",
-            observaciones: "Excelente estado visual sin píxeles muertos",
-            clasificacion: "REUTILIZABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-12 09:00", user: "carlos.operador", obs: "Ingreso de monitor administrativo" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-12 11:00", user: "carlos.operador", obs: "Verificado cable HDMI" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-13 15:00", user: "maria.tecnico", obs: "Test de pantalla superado" },
-                { sec: 4, estado: "LISTO_DONACION", fecha: "2026-10-14 10:00", user: "maria.tecnico", obs: "Asignado a lote de donación aula comunitaria" }
-            ]
-        },
-        {
-            id: 20,
-            codigo_qr: "QR-UIDA-MN-020",
-            numero_serie: "SN-DELL-U24-20",
-            categoria: "Monitores",
-            modelo: "Dell UltraSharp U2415b 24\"",
-            lote: "LOT-2026-001",
-            centro: "ReciclaMetal Sur",
-            peso_kg: 4.40,
-            condicion: "Obsoleto / Chatarra",
-            estado_actual: "TRANSFERIDO_RECICLAJE",
-            specs: "Panel LCD quebrado internamente por impacto",
-            observaciones: "Placa lógica utilizable, pantalla destruida",
-            clasificacion: "RECICLABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-10 10:00", user: "admin_sys", obs: "Baja por daño físico" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-10 11:30", user: "carlos.operador", obs: "Recepción chasis fisurado" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-11 16:00", user: "maria.tecnico", obs: "Panel LCD roto sin reparación posible" },
-                { sec: 4, estado: "TRANSFERIDO_RECICLAJE", fecha: "2026-10-14 14:00", user: "diego.logistica", obs: "Despachado a ReciclaMetal Sur para valorización de metales" }
-            ]
-        },
-        {
-            id: 21,
-            codigo_qr: "QR-UIDA-TB-021",
-            numero_serie: "SN-APL-IPD-21",
-            categoria: "Tablets",
-            modelo: "iPad 9th Generation",
-            lote: "LOT-2026-002",
-            centro: "Fundación Calderón",
-            peso_kg: 0.49,
-            condicion: "Operativo en Buen Estado",
-            estado_actual: "TRAZABILIDAD_CERRADA",
-            specs: "Retina 10.2\", 64GB, iPadOS 17",
-            observaciones: "Donado para rincón de lectura infantil",
-            clasificacion: "REUTILIZABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-12 14:00", user: "carlos.operador", obs: "Baja de biblioteca digital" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-12 15:00", user: "carlos.operador", obs: "Recepción con funda protectora" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-13 09:30", user: "maria.tecnico", obs: "Batería al 94%, táctil perfecto" },
-                { sec: 4, estado: "LISTO_DONACION", fecha: "2026-10-13 16:00", user: "maria.tecnico", obs: "Restablecido a valores de fábrica" },
-                { sec: 5, estado: "TRAZABILIDAD_CERRADA", fecha: "2026-10-15 11:00", user: "ana.auditora", obs: "Entregado con acta ACTA-DON-2026-002" }
-            ]
-        },
-        {
-            id: 7,
-            codigo_qr: "QR-UIDA-MO-007",
-            numero_serie: "SN-SAM-A52-27",
-            categoria: "Teléfonos",
-            modelo: "Samsung Galaxy A52",
-            lote: "LOT-2026-003",
-            centro: "ReciclaMetal Sur",
-            peso_kg: 0.19,
-            condicion: "Obsoleto / Chatarra",
-            estado_actual: "TRAZABILIDAD_CERRADA",
-            specs: "Placa partida e impacto severo. No recuperable.",
-            observaciones: "Entregado a gestor autorizado con certificado MAATE",
-            clasificacion: "NO_RECUPERABLE",
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-12 16:00", user: "admin_sys", obs: "Donación en ánfora comunitaria" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-13 09:00", user: "carlos.operador", obs: "Recepción en Campus Granados" },
-                { sec: 3, estado: "EVALUADO", fecha: "2026-10-13 11:30", user: "maria.tecnico", obs: "Impacto destructivo en placa. Chatarra electrónica." },
-                { sec: 4, estado: "TRANSFERIDO_RECICLAJE", fecha: "2026-10-14 15:00", user: "diego.logistica", obs: "Despachado en flete de chatarra hacia planta sur" },
-                { sec: 5, estado: "TRAZABILIDAD_CERRADA", fecha: "2026-10-15 10:00", user: "ana.auditora", obs: "Certificado de destrucción CERT-REC-2026-088. Destino final cerrado." }
-            ]
-        },
-        {
-            id: 29,
-            codigo_qr: "QR-UIDA-NT-029",
-            numero_serie: "SN-CSCO-2960-29",
-            categoria: "Equipos de Red",
-            modelo: "Cisco Catalyst 2960-X Switch",
-            lote: "LOT-2026-001",
-            centro: "Campus Principal Matriz",
-            peso_kg: 4.80,
-            condicion: "Operativo con Desgaste",
-            estado_actual: "RECOLECTADO",
-            specs: "24 puertos Gigabit Ethernet, 4 SFP, Rackeable",
-            observaciones: "Switch de laboratorio de redes, listo para pruebas",
-            clasificacion: null,
-            historial: [
-                { sec: 1, estado: "REGISTRADO", fecha: "2026-10-10 11:30", user: "admin_sys", obs: "Baja por renovación de rack en Centro de Cómputo" },
-                { sec: 2, estado: "RECOLECTADO", fecha: "2026-10-10 14:00", user: "carlos.operador", obs: "Recepción en bodega central con cable de poder" }
-            ]
-        }
-    ],
-    movements: [
-        {
-            id: 1,
-            code: "MOV-2026-001",
-            origin: "Punto Satélite Granados",
-            destination: "Campus Principal Matriz",
-            carrier: "Diego Andrade (Furgoneta UIDA)",
-            devicesCount: 8,
-            weightKg: 28.5,
-            status: "ENTREGADO",
-            date: "2026-10-11",
-            notes: "Consolidación de recolección semanal"
-        },
-        {
-            id: 2,
-            code: "MOV-2026-002",
-            origin: "Campus Principal Matriz",
-            destination: "Taller Lab-300",
-            carrier: "Diego Andrade (Carro interno)",
-            devicesCount: 4,
-            weightKg: 19.3,
-            status: "ENTREGADO",
-            date: "2026-10-13",
-            notes: "Traslado de equipos con dictamen de reparación"
-        },
-        {
-            id: 3,
-            code: "MOV-2026-003",
-            origin: "Campus Principal Matriz",
-            destination: "ReciclaMetal Sur",
-            carrier: "Transportes Ambientales del Sur",
-            devicesCount: 3,
-            weightKg: 9.8,
-            status: "EN_TRANSITO",
-            date: "2026-10-15",
-            notes: "Guía de remisión GR-2026-0994"
-        }
-    ]
-};
+// El inventario pertenece a la sesión autenticada. No se mezcla con ejemplos del navegador.
+const states = ["SIN_HISTORIAL", "REGISTRADO", "RECOLECTADO", "EVALUADO", "EN_REACONDICIONAMIENTO",
+                "LISTO_DONACION", "TRANSFERIDO_RECICLAJE", "TRAZABILIDAD_CERRADA", "BAJA_TECNICA"];
+const classifications = [null, "REUTILIZABLE", "REPARABLE", "RECICLABLE", "NO_RECUPERABLE"];
+function emptyData() {
+    return { devices: [], centers: [], batches: [], movements: [] };
+}
 
-// ==============================================================================
-// 2. SERVICIO DE PERSISTENCIA LOCAL (STORAGE SERVICE)
-// ==============================================================================
-const StorageService = {
-    STORAGE_KEY: "ECORAEE_CLOUD_DB_V2",
-
-    init() {
-        const stored = localStorage.getItem(this.STORAGE_KEY);
-        if (!stored) {
-            this.save(INITIAL_SEED_DATA);
-            return INITIAL_SEED_DATA;
-        }
-        try {
-            const parsed = JSON.parse(stored);
-            // Asegurar que contenga la estructura completa
-            if (!parsed.users || parsed.users.length === 0) {
-                parsed.users = INITIAL_SEED_DATA.users;
-                this.save(parsed);
-            }
-            return parsed;
-        } catch {
-            this.save(INITIAL_SEED_DATA);
-            return INITIAL_SEED_DATA;
-        }
-    },
-
-    get() {
-        try {
-            const data = localStorage.getItem(this.STORAGE_KEY);
-            return data ? JSON.parse(data) : INITIAL_SEED_DATA;
-        } catch {
-            return INITIAL_SEED_DATA;
-        }
-    },
-
-    save(data) {
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data));
-    },
-
-    reset() {
-        this.save(INITIAL_SEED_DATA);
-        return INITIAL_SEED_DATA;
-    }
-};
-
-// ==============================================================================
-// 3. ESTADO GLOBAL DE LA SPA (APP STATE)
-// ==============================================================================
 const appState = {
-    data: StorageService.init(),
+    data: emptyData(),
     currentUser: null,
     apiAvailable: false,
     activeView: "dashboard",
@@ -519,7 +95,7 @@ const ApiService = {
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 2500);
-            const res = await fetch(`${API_BASE_URL.replace('/api/v1', '')}/health`, {
+            const res = await fetch(`${API_BASE_URL}/auth/health`, {
                 method: "GET",
                 signal: controller.signal
             });
@@ -538,24 +114,10 @@ const ApiService = {
         } catch {
             appState.apiAvailable = false;
             badge.className = "system-status-badge online";
-            if (isMixedContent) {
-                badge.style.background = "#fef2f2";
-                badge.style.color = "#991b1b";
-                text.textContent = "HTTPS bloquea HTTP (Usa S3 Website)";
-                badge.title = "La página se abrió con HTTPS pero la API de EC2 es HTTP. El navegador bloquea la conexión por seguridad de Contenido Mixto. Haz clic aquí para ir al endpoint HTTP de S3 Website.";
-                badge.style.cursor = "pointer";
-                badge.onclick = () => {
-                    const httpUrl = "http://ecoraee-frontend-uide.s3-website.us-east-2.amazonaws.com";
-                    if (confirm("Para conectar con la API de EC2 en HTTP, el navegador requiere abrir el endpoint HTTP de S3 Website:\n\n" + httpUrl + "\n\n¿Deseas abrirlo ahora?")) {
-                        window.location.href = httpUrl;
-                    }
-                };
-            } else {
-                badge.style.background = "#eff6ff";
-                badge.style.color = "#1e40af";
-                text.textContent = "Sistema Activo (Modo Local)";
-                badge.title = `Sin conexión directa a ${API_BASE_URL}. Operando con base de datos local y almacenamiento de contingencia.`;
-            }
+            badge.style.background = "#fef2f2";
+            badge.style.color = "#991b1b";
+            text.textContent = isMixedContent ? "Se requiere una API HTTPS" : "API no disponible";
+            badge.title = "Comprueba la conexión con el servidor.";
             return false;
         }
     },
@@ -582,155 +144,91 @@ const ApiService = {
                 throw e;
             }
         }
-        // Validación local de credenciales
-        throw new Error("La API no esta disponible para autenticar la sesion.");
-        throw new Error("Nombre de usuario o contraseña incorrectos.");
+        throw new Error("Verifica tu usuario, contraseña y conexión con la API.");
     },
 
-    async getDevices() {
-        if (appState.apiAvailable) {
-            try {
-                const res = await fetch(`${API_BASE_URL}/devices`, {
-                    headers: this.token ? { "Authorization": `Bearer ${this.token}` } : {}
-                });
-                if (res.ok) {
-                    const apiDevices = await res.json();
-                    if (apiDevices && apiDevices.length > 0) return apiDevices;
-                }
-            } catch (e) {
-                console.warn("[EcoRAEE API] Fallback a datos locales:", e);
-            }
+    async request(path, method = "GET", data) {
+        if (!this.token) throw new Error("Inicia sesión para continuar.");
+        const response = await fetch(API_BASE_URL + "/devices" + path, {
+            method, cache: "no-store",
+            headers: { Authorization: "Bearer " + this.token, "Content-Type": "application/json" },
+            body: data ? JSON.stringify(data) : undefined
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            const message = Array.isArray(error.detail) ? error.detail.map(e => e.msg).join(". ") : error.detail;
+            throw new Error(message || "El servidor rechazó la operación (" + response.status + ").");
         }
-        return appState.data.devices;
+        return response.status === 204 ? null : response.json();
     },
 
-    async createDevice(deviceData) {
-        if (!appState.apiAvailable || !this.token) {
-            throw new Error("Debe existir una sesion autenticada en el backend para registrar dispositivos.");
+    async refresh() {
+        const token = this.token;
+        const [centers, batches, movements] = await Promise.all(
+            ["/centers", "/batches", "/movements"].map(path => this.request(path))
+        );
+        const devices = [];
+        for (;;) {
+            const page = await this.request("?paginated=true&limit=100&offset=" + devices.length);
+            devices.push(...page.items);
+            if (!page.items.length || devices.length >= page.total) break;
         }
-        if (appState.apiAvailable) {
-            try {
-                const res = await fetch(`${API_BASE_URL}/devices`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        ...(this.token ? { "Authorization": `Bearer ${this.token}` } : {})
-                    },
-                    body: JSON.stringify({
-                        codigo_qr: deviceData.codigo_qr,
-                        numero_serie: deviceData.numero_serie,
-                        id_modelo: 1,
-                        id_lote: deviceData.id_lote,
-                        id_condicion: deviceData.id_condicion,
-                        peso_kg: deviceData.peso_kg,
-                        observaciones: deviceData.observaciones,
-                        id_centro_inicial: deviceData.id_centro_inicial
-                    })
-                });
-                if (!res.ok) {
-                    const err = await res.json();
-                    throw new Error(err.detail || "Error al registrar en backend");
-                }
-            } catch (e) {
-                throw e;
-            }
+        if (this.token !== token) return;
+        appState.data = {
+            centers: centers.map(c => ({ id: c.id_centro, name: c.nombre,
+                maxUnits: c.capacidad_max_unidades, maxKg: c.capacidad_max_kg })),
+            batches: batches.map(b => ({ id: b.id_lote, code: b.codigo_lote,
+                generator: b.generador_nombre || "Generador " + b.id_generador,
+                center: b.centro_nombre || "Sin asignar", date: b.fecha_registro.slice(0,10),
+                declaredUnits: b.cantidad_declarada, declaredKg: b.peso_declarado_kg || 0,
+                status: "EN_RECEPCION", notes: b.observaciones || "" })),
+            movements: movements.map(m => ({ id: m.id_movimiento, code: m.codigo,
+                origin: m.nombre_origen, destination: m.nombre_destino, carrier: m.transportista,
+                status: m.fecha_entrega ? "ENTREGADO" : "EN_TRANSITO", devicesCount: m.detalle.length,
+                weightKg: m.detalle.reduce((n, item) => n + item.peso_kg, 0) })),
+            devices: devices.map(d => ({
+                ...d, id: d.id_dispositivo, modelo: d.modelo || "Modelo " + d.id_modelo,
+                categoria: d.categoria || "Sin categoría", specs: d.specs || "",
+                condicion: document.getElementById("createCondition").options[d.id_condicion - 1]?.value || "Sin condición",
+                lote: batches.find(b => b.id_lote === d.id_lote)?.codigo_lote || "Sin lote",
+                centro: centers.find(c => c.id_centro === d.id_centro_actual)?.nombre || "Sin centro",
+                estado_actual: states[d.historial.at(-1)?.id_estado || 1],
+                clasificacion: classifications[d.evaluacion?.id_clasificacion],
+                historial: d.historial.map(h => ({ sec: h.numero_secuencia, estado: states[h.id_estado],
+                    fecha: h.fecha_inicio, user: "Usuario " + h.id_usuario, obs: h.observacion || "" }))
+            }))
+        };
+        for (const id of ["movOrigin","movDestination","batchCenter","filterCenter"]) {
+            const input = document.getElementById(id);
+            const old = input.value;
+            input.replaceChildren(...centers.map(c => new Option(c.nombre, id.startsWith("mov") ? c.id_centro : c.nombre)));
+            if (id === "filterCenter") input.prepend(new Option("Todos los centros", ""));
+            if ([...input.options].some(o => o.value === old)) input.value = old;
         }
-        appState.data.devices.unshift(deviceData);
-        StorageService.save(appState.data);
-        return deviceData;
+        document.getElementById("movOrigin").dispatchEvent(new Event("change"));
     },
 
-    async updateDevice(qr, updatedFields) {
-        if (!appState.apiAvailable || !this.token) {
-            throw new Error("Debe existir una sesion autenticada en el backend para actualizar dispositivos.");
+    async mutate(path, method, data) {
+        try {
+            await this.request(path, method, data);
+        } catch (error) {
+            showToast(error.message, "error");
+            return false;
         }
-        if (appState.apiAvailable) {
-            try {
-                await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(qr)}`, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                        ...(this.token ? { "Authorization": `Bearer ${this.token}` } : {})
-                    },
-                    body: JSON.stringify(updatedFields)
-                });
-            } catch (e) {
-                console.warn("[EcoRAEE API] Error al actualizar en API:", e);
-            }
+        try {
+            await this.refresh();
+            renderAllViews();
+        } catch {
+            showToast("El servidor guardó el cambio. Actualiza la sesión para consultar los datos.", "warning");
         }
-        const dev = appState.data.devices.find(d => d.codigo_qr === qr);
-        if (dev) {
-            Object.assign(dev, updatedFields);
-            StorageService.save(appState.data);
-        }
-        return dev;
-    },
-
-    async deleteDevice(qr) {
-        if (!appState.apiAvailable || !this.token) {
-            throw new Error("Debe existir una sesion autenticada en el backend para retirar dispositivos.");
-        }
-        if (appState.apiAvailable) {
-            try {
-                await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(qr)}`, {
-                    method: "DELETE",
-                    headers: this.token ? { "Authorization": `Bearer ${this.token}` } : {}
-                });
-            } catch (e) {
-                console.warn("[EcoRAEE API] Error al eliminar en API:", e);
-            }
-        }
-        appState.data.devices = appState.data.devices.filter(d => d.codigo_qr !== qr);
-        StorageService.save(appState.data);
         return true;
     },
 
-    async transitionState(qr, newStateId, newObs) {
-        if (!appState.apiAvailable || !this.token) {
-            throw new Error("Debe existir una sesion autenticada en el backend para cambiar estados.");
-        }
-        const stateNames = {
-            2: "RECOLECTADO",
-            3: "EVALUADO",
-            4: "EN_REACONDICIONAMIENTO",
-            5: "LISTO_DONACION",
-            6: "TRANSFERIDO_RECICLAJE",
-            7: "TRAZABILIDAD_CERRADA"
-        };
-        const newStateName = stateNames[newStateId] || "EVALUADO";
-
-        if (appState.apiAvailable) {
-            try {
-                await fetch(`${API_BASE_URL}/devices/${encodeURIComponent(qr)}/transition-state`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        ...(this.token ? { "Authorization": `Bearer ${this.token}` } : {})
-                    },
-                    body: JSON.stringify({
-                        id_estado_nuevo: newStateId,
-                        observacion: newObs
-                    })
-                });
-            } catch (e) {
-                console.warn("[EcoRAEE API] Error en API transition:", e);
-            }
-        }
-
-        const dev = appState.data.devices.find(d => d.codigo_qr === qr);
-        if (dev) {
-            const nextSec = dev.historial.length + 1;
-            dev.historial.push({
-                sec: nextSec,
-                estado: newStateName,
-                fecha: new Date().toISOString().replace('T', ' ').substring(0, 16),
-                user: appState.currentUser.username,
-                obs: newObs
-            });
-            dev.estado_actual = newStateName;
-            StorageService.save(appState.data);
-        }
-        return dev;
+    async createDevice(d) {
+        const { codigo_qr, numero_serie, categoria, modelo, specs, id_lote, id_condicion,
+                peso_kg, observaciones, id_centro_inicial } = d;
+        await this.request("", "POST", { codigo_qr, numero_serie, categoria, modelo, specs, id_modelo: 1,
+            id_lote, id_condicion, peso_kg, observaciones, id_centro_inicial });
     },
 
     async getNetworkOptimization(scenario) {
@@ -771,17 +269,7 @@ const ApiService = {
                 console.warn("[EcoRAEE API] Error al listar evidencias S3:", e);
             }
         }
-        const dev = appState.data.devices.find(d => d.codigo_qr === codigoQr);
-        return (dev && Array.isArray(dev.evidencias)) ? dev.evidencias : [];
-    },
-
-    _persistLocalEvidence(codigoQr, evidenceObj) {
-        const dev = appState.data.devices.find(d => d.codigo_qr === codigoQr);
-        if (dev) {
-            if (!Array.isArray(dev.evidencias)) dev.evidencias = [];
-            dev.evidencias.push(evidenceObj);
-            StorageService.save(appState.data);
-        }
+        throw new Error("No se pudo verificar la evidencia.");
     },
 
     async getFullDossier(codigoQr) {
@@ -804,7 +292,7 @@ const ApiService = {
             return null;
         }
         try {
-            const res = await fetch(`${SERVERLESS_BASE_URL}/api/v1/serverless/compliance-report/${encodeURIComponent(codigoQr)}`);
+            const res = await fetch(`${API_BASE_URL}/devices/reports/${encodeURIComponent(codigoQr)}`, { headers: { Authorization: "Bearer " + this.token } });
             if (res.ok) return await res.json();
         } catch (e) {
             console.warn("[EcoRAEE Serverless] Reporte Lambda no disponible:", e);
@@ -903,17 +391,17 @@ function initSessionAndAuth() {
         const alertBox = document.getElementById("loginAlertBox");
 
         try {
+            if (!appState.apiAvailable) await ApiService.checkHealth();
             const authResult = await ApiService.login(username, pass);
-            const foundUser = appState.data.users.find(u => u.username === authResult.username) || {
-                username: authResult.username,
-                nombres: authResult.username,
-                apellidos: "",
-                rol: authResult.role,
-                rolTitulo: authResult.role,
-                permisos: ["Acceso institucional asignado"],
-                restricciones: []
+            appState.data = emptyData();
+            appState.trackedQr = null;
+            document.getElementById("traceabilityDetails").classList.add("d-none");
+            const foundUser = {
+                username: authResult.username, nombres: authResult.username, apellidos: "",
+                rol: authResult.role, rolTitulo: authResult.role, permisos: [], restricciones: [],
+                cargo: authResult.role, departamento: "EcoRAEE"
             };
-
+            await ApiService.refresh();
             appState.currentUser = foundUser;
             updateSessionUI();
             applyLeastPrivilege();
@@ -955,7 +443,7 @@ function updateSessionUI() {
 function applyLeastPrivilege() {
     const role = appState.currentUser.rol;
     const isAdmin = role === "ROL_ADMIN";
-    const isTech = role === "ROL_TECNICO" || isAdmin;
+    const isTech = role === "ROL_TECNICO";
     const isLogistics = role === "ROL_LOGISTICA" || isAdmin;
     const isAuditor = role === "ROL_AUDITOR" || isAdmin;
 
@@ -990,7 +478,6 @@ function initUserProfile() {
         u.telefono = document.getElementById("userPhone").value.trim();
         u.direccion = document.getElementById("userAddress").value.trim();
 
-        StorageService.save(appState.data);
         updateSessionUI();
         renderUserProfile();
 
@@ -1091,12 +578,11 @@ function renderUserProfile() {
 // ==============================================================================
 function initDashboard() {
     document.getElementById("btnRefreshDashboard").addEventListener("click", () => {
-        renderDashboard();
-        showToast("Métricas y capacidades recalculadas.", "success");
+        ApiService.refresh().then(renderAllViews).catch(error => showToast(error.message, "error"));
     });
 
     document.getElementById("btnDashNewDevice").addEventListener("click", () => {
-        openModal("modalCreateDevice");
+        document.getElementById("btnOpenCreateDevice").click();
     });
 }
 
@@ -1111,43 +597,36 @@ async function renderBaseFlow() {
     kpi.nextElementSibling.textContent = result ? `Flujo base · ${result.origen_datos}` : "Red sin consultar";
 }
 
-function renderDashboard() {
+let dashboardRequest = 0;
+async function renderDashboard() {
+    const request = ++dashboardRequest;
     renderBaseFlow();
+    const fields = ["kpiTotalKg", "kpiTotalUnits", "kpiReutRate", "kpiRecicRate", "kpiLotesCount", "kpiActivosCount"];
+    for (const id of fields) document.getElementById(id).textContent = "N/D";
+    for (const id of ["categoryChartContainer","lifecycleChartContainer","centersCapacityGrid","dashboardRecentTableBody"]) {
+        document.getElementById(id).replaceChildren();
+    }
+    let stats;
+    try {
+        stats = await ApiService.request("/stats/dashboard");
+    } catch (error) {
+        if (request === dashboardRequest) document.getElementById("kpiLotesCount").textContent = error.message;
+        return;
+    }
+    if (request !== dashboardRequest) return;
     const devices = appState.data.devices;
-    const totalUnits = devices.length;
-    const totalKg = devices.reduce((sum, d) => sum + (parseFloat(d.peso_kg) || 0), 0);
-
-    let reutilizables = 0;
-    let reciclaje = 0;
-    const statusCounts = {};
-    const categoryCounts = {};
-
-    devices.forEach(d => {
-        statusCounts[d.estado_actual] = (statusCounts[d.estado_actual] || 0) + 1;
-        categoryCounts[d.categoria] = (categoryCounts[d.categoria] || 0) + 1;
-
-        if (d.estado_actual === "LISTO_DONACION" || (d.estado_actual === "TRAZABILIDAD_CERRADA" && d.clasificacion === "REUTILIZABLE")) {
-            reutilizables++;
-        }
-        if (d.estado_actual === "TRANSFERIDO_RECICLAJE" || (d.estado_actual === "TRAZABILIDAD_CERRADA" && (d.clasificacion === "RECICLABLE" || d.clasificacion === "NO_RECUPERABLE"))) {
-            reciclaje++;
-        }
-    });
-
-    const reutRate = totalUnits > 0 ? ((reutilizables / totalUnits) * 100).toFixed(1) : 0;
-    const recicRate = totalUnits > 0 ? ((reciclaje / totalUnits) * 100).toFixed(1) : 0;
-
-    document.getElementById("kpiTotalKg").innerHTML = `${totalKg.toFixed(2)} <span class="unit">kg</span>`;
-    document.getElementById("kpiTotalUnits").innerHTML = `${totalUnits} <span class="unit">equipos</span>`;
-    document.getElementById("kpiReutRate").innerHTML = `${reutRate} <span class="unit">%</span>`;
-    document.getElementById("kpiRecicRate").innerHTML = `${recicRate} <span class="unit">%</span>`;
-    document.getElementById("kpiLotesCount").textContent = `${appState.data.batches.length} Lotes recibidos en el semestre`;
-    document.getElementById("kpiActivosCount").textContent = `${devices.filter(d => d.estado_actual !== 'TRAZABILIDAD_CERRADA').length} equipos en proceso activo`;
+    const totalUnits = stats.total_dispositivos;
+    const categoryCounts = stats.distribucion_categorias;
+    const statusCounts = stats.distribucion_estados;
+    const values = [stats.total_kg.toFixed(2) + " kg", totalUnits + " equipos",
+        stats.tasa_reutilizacion_pct + " %", stats.tasa_reciclaje_pct + " %",
+        stats.total_lotes + " lotes registrados", stats.equipos_en_proceso + " equipos sin destino final"];
+    fields.forEach((id, i) => document.getElementById(id).textContent = values[i]);
 
     // Gráfico de Categorías
     const catContainer = document.getElementById("categoryChartContainer");
     catContainer.innerHTML = "";
-    const allCategories = ["Computadoras", "Monitores", "Tablets", "Teléfonos", "Equipos de Red"];
+    const allCategories = Object.keys(categoryCounts);
     allCategories.forEach(cat => {
         const count = categoryCounts[cat] || 0;
         const pct = totalUnits > 0 ? ((count / totalUnits) * 100).toFixed(1) : 0;
@@ -1155,7 +634,7 @@ function renderDashboard() {
         row.className = "chart-bar-row";
         row.innerHTML = `
             <div class="chart-bar-header">
-                <span>${cat}</span>
+                <span>${escapeHtml(cat)}</span>
                 <span><strong>${count}</strong> (${pct}%)</span>
             </div>
             <div class="chart-bar-track">
@@ -1169,6 +648,7 @@ function renderDashboard() {
     const lifeContainer = document.getElementById("lifecycleChartContainer");
     lifeContainer.innerHTML = "";
     const statuses = [
+        { code: "SIN_HISTORIAL", label: "Sin historial", color: "#64748b" },
         { code: "REGISTRADO", label: "Registrado", color: "#64748b" },
         { code: "RECOLECTADO", label: "Recolectado / En Bodega", color: "#3b82f6" },
         { code: "EVALUADO", label: "Evaluado Técnicamente", color: "#8b5cf6" },
@@ -1199,7 +679,7 @@ function renderDashboard() {
     const centersGrid = document.getElementById("centersCapacityGrid");
     centersGrid.innerHTML = "";
     appState.data.centers.forEach(c => {
-        const devsInCenter = devices.filter(d => d.centro.includes(c.name) || c.name.includes(d.centro));
+        const devsInCenter = devices.filter(d => d.id_centro_actual === c.id && !d.destino);
         const realKg = devsInCenter.reduce((acc, d) => acc + (parseFloat(d.peso_kg) || 0), 0);
         const realUnits = devsInCenter.length;
         const pctOcupacion = ((realKg / c.maxKg) * 100).toFixed(1);
@@ -1208,7 +688,7 @@ function renderDashboard() {
         card.className = "center-card";
         card.innerHTML = `
             <div class="center-card-header">
-                <h4>${c.name}</h4>
+                <h4>${escapeHtml(c.name)}</h4>
                 <span class="badge ${pctOcupacion > 75 ? 'badge-amber' : 'badge-green'}">${pctOcupacion}% Ocupado</span>
             </div>
             <div class="chart-bar-track">
@@ -1228,14 +708,14 @@ function renderDashboard() {
     devices.slice(0, 6).forEach(d => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td class="font-mono"><strong>${d.codigo_qr}</strong></td>
-            <td>${d.modelo}</td>
-            <td>${d.centro}</td>
+            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></td>
+            <td>${escapeHtml(d.modelo)}</td>
+            <td>${escapeHtml(d.centro)}</td>
             <td>${parseFloat(d.peso_kg).toFixed(2)}</td>
             <td><span class="badge badge-gray">${d.condicion}</span></td>
             <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${d.estado_actual}</span></td>
             <td>
-                <button class="btn btn-secondary btn-sm" onclick="trackFromAnywhere('${d.codigo_qr}')">
+                <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="trackFromAnywhere(this.dataset.qr)">
                     Trazabilidad
                 </button>
             </td>
@@ -1419,6 +899,7 @@ function initDevicesCrud() {
             }
             await ApiService.uploadEvidence(qr, photoFile);
             pendingPhotoQr = null;
+            await ApiService.refresh().catch(() => showToast("Actualiza el inventario para ver el equipo.", "warning"));
             for (const field of createForm.querySelectorAll(":disabled")) field.disabled = false;
             submit.textContent = "Guardar e Ingresar a Inventario";
             showToast(`Equipo ${qr} y fotografía guardados.`, "success");
@@ -1446,13 +927,12 @@ function initDevicesCrud() {
         const updatedData = {
             numero_serie: document.getElementById("editSerial").value.trim(),
             peso_kg: weight,
-            condicion: document.getElementById("editCondition").value,
-            centro: document.getElementById("editCenter").value,
+            id_condicion: document.getElementById("editCondition").selectedIndex + 1,
             specs: document.getElementById("editSpecs").value.trim(),
             observaciones: document.getElementById("editObs").value.trim()
         };
 
-        await ApiService.updateDevice(qr, updatedData);
+        if (!await ApiService.mutate("/" + encodeURIComponent(qr), "PUT", updatedData)) return;
         showToast(`Dispositivo ${qr} actualizado correctamente.`, "success");
         closeModal("modalEditDevice");
         renderAllViews();
@@ -1475,7 +955,7 @@ function initDevicesCrud() {
         }
 
         const qr = document.getElementById("deleteTargetQr").textContent;
-        await ApiService.deleteDevice(qr);
+        if (!await ApiService.mutate("/" + encodeURIComponent(qr), "DELETE", { motivo: reason })) return;
         showToast(`Dispositivo ${qr} eliminado del inventario (CP-04).`, "success");
         closeModal("modalDeleteDevice");
         alertBox.classList.add("d-none");
@@ -1489,8 +969,8 @@ function populateBatchSelectors() {
     sel.innerHTML = "";
     appState.data.batches.forEach(b => {
         const opt = document.createElement("option");
-        opt.value = b.code;
-        opt.textContent = `${b.code} (${b.generator})`;
+        opt.value = b.id;
+        opt.textContent = `${escapeHtml(b.code)} (${escapeHtml(b.generator)})`;
         sel.appendChild(opt);
     });
 }
@@ -1528,21 +1008,21 @@ function renderDevicesTable() {
     filtered.forEach(d => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td class="font-mono"><strong>${d.codigo_qr}</strong></td>
-            <td class="font-mono text-muted">${d.numero_serie || '—'}</td>
+            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></td>
+            <td class="font-mono text-muted">${escapeHtml(d.numero_serie || '—')}</td>
             <td>
-                <div><strong>${d.modelo}</strong></div>
-                <small class="text-muted">${d.categoria}</small>
+                <div><strong>${escapeHtml(d.modelo)}</strong></div>
+                <small class="text-muted">${escapeHtml(d.categoria)}</small>
             </td>
-            <td>${d.centro}</td>
+            <td>${escapeHtml(d.centro)}</td>
             <td class="font-mono">${parseFloat(d.peso_kg).toFixed(2)}</td>
             <td><span class="badge badge-gray">${d.condicion}</span></td>
             <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${d.estado_actual}</span></td>
             <td>
                 <div class="action-btn-group">
-                    <button class="btn btn-outline btn-sm" onclick="openViewModal('${d.codigo_qr}')">Detalle</button>
-                    <button class="btn btn-secondary btn-sm" onclick="openEditModal('${d.codigo_qr}')">Editar</button>
-                    <button class="btn btn-danger btn-sm btn-delete-action" onclick="openDeleteModal('${d.codigo_qr}')" ${!isAdmin ? 'disabled title="Restringido al Administrador"' : ''}>Baja</button>
+                    <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openViewModal(this.dataset.qr)">Detalle</button>
+                    <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openEditModal(this.dataset.qr)">Editar</button>
+                    <button class="btn btn-danger btn-sm btn-delete-action" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openDeleteModal(this.dataset.qr)" ${!isAdmin ? 'disabled title="Restringido al Administrador"' : ''}>Baja</button>
                 </div>
             </td>
         `;
@@ -1560,17 +1040,17 @@ function openViewModal(qr) {
             <div>
                 <h4>Especificaciones Técnicas</h4>
                 <div class="device-summary mt-2">
-                    <p><strong>Código QR:</strong> <span class="font-mono">${dev.codigo_qr}</span></p>
-                    <p><strong>Número de Serie:</strong> <span class="font-mono">${dev.numero_serie || 'N/A'}</span></p>
-                    <p><strong>Modelo:</strong> ${dev.modelo}</p>
-                    <p><strong>Categoría:</strong> ${dev.categoria}</p>
-                    <p><strong>Lote de Procedencia:</strong> <span class="font-mono">${dev.lote || 'LOT-2026-001'}</span></p>
-                    <p><strong>Ubicación Actual:</strong> ${dev.centro}</p>
+                    <p><strong>Código QR:</strong> <span class="font-mono">${escapeHtml(dev.codigo_qr)}</span></p>
+                    <p><strong>Número de Serie:</strong> <span class="font-mono">${escapeHtml(dev.numero_serie || 'N/A')}</span></p>
+                    <p><strong>Modelo:</strong> ${escapeHtml(dev.modelo)}</p>
+                    <p><strong>Categoría:</strong> ${escapeHtml(dev.categoria)}</p>
+                    <p><strong>Lote de Procedencia:</strong> <span class="font-mono">${escapeHtml(dev.lote || 'LOT-2026-001')}</span></p>
+                    <p><strong>Ubicación Actual:</strong> ${escapeHtml(dev.centro)}</p>
                     <p><strong>Peso Físico:</strong> ${parseFloat(dev.peso_kg).toFixed(2)} kg</p>
                     <p><strong>Condición Física:</strong> ${dev.condicion}</p>
                     <p><strong>Clasificación Ambiental:</strong> ${dev.clasificacion || 'Pendiente de Evaluación'}</p>
-                    <p><strong>Detalle Hardware:</strong> ${dev.specs || 'Estándar'}</p>
-                    <p><strong>Observaciones:</strong> ${dev.observaciones || 'Sin novedades'}</p>
+                    <p><strong>Detalle Hardware:</strong> ${escapeHtml(dev.specs || 'Estándar')}</p>
+                    <p><strong>Observaciones:</strong> ${escapeHtml(dev.observaciones || 'Sin novedades')}</p>
                 </div>
             </div>
             <div>
@@ -1583,11 +1063,11 @@ function openViewModal(qr) {
                             <rect x="14" y="14" width="7" height="7"></rect>
                             <rect x="3" y="14" width="7" height="7"></rect>
                         </svg>
-                        <div class="font-mono" style="font-weight: 700; margin-top: 6px;">${dev.codigo_qr}</div>
+                        <div class="font-mono" style="font-weight: 700; margin-top: 6px;">${escapeHtml(dev.codigo_qr)}</div>
                         <div style="font-size: 11px; color: #64748b;">UIDE / EcoRAEE Cloud Campus</div>
                     </div>
                     <div class="mt-3">
-                        <button class="btn btn-secondary btn-sm" onclick="trackFromAnywhere('${dev.codigo_qr}'); closeModal('modalViewDevice');">
+                        <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(dev.codigo_qr)}" onclick="trackFromAnywhere(this.dataset.qr); closeModal('modalViewDevice');">
                             Ver Trazabilidad Completa
                         </button>
                     </div>
@@ -1613,7 +1093,8 @@ function openEditModal(qr) {
     document.getElementById("editSerial").value = dev.numero_serie || "";
     document.getElementById("editWeight").value = dev.peso_kg;
     document.getElementById("editCondition").value = dev.condicion;
-    document.getElementById("editCenter").value = dev.centro;
+    document.getElementById("editCenter").replaceChildren(new Option(dev.centro, dev.centro));
+    document.getElementById("editCenter").disabled = true;
     document.getElementById("editSpecs").value = dev.specs || "";
     document.getElementById("editObs").value = dev.observaciones || "";
 
@@ -1637,7 +1118,7 @@ function exportDevicesCsv() {
     const devices = appState.data.devices;
     let csv = "Codigo_QR,Numero_Serie,Categoria,Modelo,Lote,Centro_Actual,Peso_Kg,Condicion,Estado_Actual,Clasificacion\n";
     devices.forEach(d => {
-        csv += `"${d.codigo_qr}","${d.numero_serie || ''}","${d.categoria}","${d.modelo}","${d.lote}","${d.centro}",${d.peso_kg},"${d.condicion}","${d.estado_actual}","${d.clasificacion || ''}"\n`;
+        csv += `"${escapeHtml(d.codigo_qr)}","${escapeHtml(d.numero_serie || '')}","${escapeHtml(d.categoria)}","${escapeHtml(d.modelo)}","${escapeHtml(d.lote)}","${escapeHtml(d.centro)}",${d.peso_kg},"${d.condicion}","${d.estado_actual}","${d.clasificacion || ''}"\n`;
     });
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1663,7 +1144,7 @@ function initBatchesCrud() {
     });
 
     const form = document.getElementById("batchCreateModalForm");
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         if (appState.currentUser.rol !== "ROL_ADMIN" && appState.currentUser.rol !== "ROL_OPERADOR") {
@@ -1692,8 +1173,10 @@ function initBatchesCrud() {
             notes: document.getElementById("batchNotes").value.trim() || "Ingreso programado"
         };
 
-        appState.data.batches.unshift(newBatch);
-        StorageService.save(appState.data);
+        if (!await ApiService.mutate("/batches", "POST", {
+            codigo_lote: code, cantidad_declarada: newBatch.declaredUnits, peso_declarado_kg: newBatch.declaredKg,
+            observaciones: newBatch.notes, centro_nombre: newBatch.center, generador_nombre: newBatch.generator
+        })) return;
         showToast(`Lote ${code} registrado con éxito.`, "success");
         closeModal("modalCreateBatch");
         form.reset();
@@ -1716,11 +1199,11 @@ function renderBatches() {
         card.className = "batch-card";
         card.innerHTML = `
             <div class="batch-header">
-                <span class="batch-code">${b.code}</span>
+                <span class="batch-code">${escapeHtml(b.code)}</span>
                 <span class="badge ${b.status === 'PROCESADO' ? 'badge-green' : 'badge-amber'}">${b.status}</span>
             </div>
-            <p><strong>Generador:</strong> ${b.generator}</p>
-            <p class="text-muted font-12"><strong>Centro:</strong> ${b.center} | <strong>Fecha:</strong> ${b.date}</p>
+            <p><strong>Generador:</strong> ${escapeHtml(b.generator)}</p>
+            <p class="text-muted font-12"><strong>Centro:</strong> ${escapeHtml(b.center)} | <strong>Fecha:</strong> ${b.date}</p>
             
             <div class="mt-3">
                 <div class="flex-between font-12">
@@ -1737,10 +1220,10 @@ function renderBatches() {
                 <span>Peso pesado: <strong>${actualKg.toFixed(1)} kg</strong></span>
             </div>
 
-            <p class="mt-2 text-muted font-12"><em>${b.notes || ''}</em></p>
+            <p class="mt-2 text-muted font-12"><em>${escapeHtml(b.notes || '')}</em></p>
 
             <div class="mt-3 flex-between">
-                <button class="btn btn-outline btn-sm" onclick="filterByBatch('${b.code}')">Ver ${devs.length} Equipos</button>
+                <button class="btn btn-outline btn-sm" data-batch="${escapeHtml(b.code)}" onclick="filterByBatch(this.dataset.batch)">Ver ${devs.length} Equipos</button>
                 <button class="btn btn-secondary btn-sm" onclick="document.getElementById('btnOpenCreateDevice').click();">Agregar Ítem</button>
             </div>
         `;
@@ -1782,7 +1265,7 @@ function initTechnicalEvaluation() {
         e.preventDefault();
 
         // Control de Rol RN-02 y Mínimo Privilegio
-        if (appState.currentUser.rol !== "ROL_ADMIN" && appState.currentUser.rol !== "ROL_TECNICO") {
+        if (appState.currentUser.rol !== "ROL_TECNICO") {
             showToast("Acceso denegado (RN-02): Solo un Técnico Especialista puede registrar evaluaciones.", "error");
             return;
         }
@@ -1797,40 +1280,16 @@ function initTechnicalEvaluation() {
             return;
         }
 
-        const classNames = {
-            "1": "REUTILIZABLE",
-            "2": "REPARABLE",
-            "3": "RECICLABLE",
-            "4": "NO_RECUPERABLE"
-        };
-        const className = classNames[classVal];
-
-        const targetDev = appState.data.devices.find(d => d.codigo_qr === qr);
-        if (targetDev) {
-            targetDev.clasificacion = className;
-            const boot = document.getElementById("evalBootStatus").value;
-            const func = document.getElementById("evalFuncDiag").value.trim();
-            const aesth = document.getElementById("evalAesthDiag").value.trim();
-
-            const obsText = `Diagnóstico: [Boot: ${boot}] ${func} | Físico: ${aesth} | Clasificación Oficial: ${className}`;
-            
-            const partName = document.getElementById("partName").value.trim();
-            if (partName) {
-                showToast(`Pieza útil "${partName}" ingresada al stock del Taller Lab-300.`, "info");
-            }
-
-            let nextStateId = 3; // EVALUADO
-            if (className === "REPARABLE") nextStateId = 4; // EN_REACONDICIONAMIENTO
-            if (className === "REUTILIZABLE") nextStateId = 5; // LISTO_DONACION
-            if (className === "NO_RECUPERABLE") nextStateId = 6; // TRANSFERIDO_RECICLAJE
-
-            await ApiService.transitionState(qr, nextStateId, obsText);
-            showToast(`Evaluación técnica y dictamen persistidos para ${qr} (RN-02 / RN-04).`, "success");
-            form.reset();
-            classSelect.dispatchEvent(new Event("change"));
-            renderTechnicalView();
-            renderDashboard();
-        }
+        if (!await ApiService.mutate("/evaluations", "POST", {
+            codigo_qr: qr, id_clasificacion: Number(classVal), aprobado_reutilizacion: approveDonation,
+            diagnostico_funcional: document.getElementById("evalBootStatus").value + " · " +
+                document.getElementById("evalFuncDiag").value.trim(),
+            diagnostico_estetico: document.getElementById("evalAesthDiag").value.trim()
+        })) return;
+        showToast("Evaluación guardada para " + qr, "success");
+        form.reset();
+        classSelect.dispatchEvent(new Event("change"));
+        renderTechnicalView();
     });
 }
 
@@ -1839,7 +1298,7 @@ function renderTechnicalView() {
     const roleAlert = document.getElementById("techRoleAlert");
     const submitBtn = document.getElementById("btnSubmitEvaluation");
 
-    const isTech = appState.currentUser.rol === "ROL_TECNICO" || appState.currentUser.rol === "ROL_ADMIN";
+    const isTech = appState.currentUser.rol === "ROL_TECNICO";
     roleBadge.textContent = `Rol Activo: ${appState.currentUser.rolTitulo}`;
     roleBadge.className = `badge ${isTech ? 'badge-green' : 'badge-amber'}`;
     roleAlert.classList.toggle("d-none", isTech);
@@ -1847,7 +1306,7 @@ function renderTechnicalView() {
 
     const select = document.getElementById("evalDeviceSelect");
     select.innerHTML = "";
-    const pending = appState.data.devices.filter(d => d.estado_actual === "REGISTRADO" || d.estado_actual === "RECOLECTADO" || !d.clasificacion);
+    const pending = appState.data.devices.filter(d => !d.destino && !d.en_transito && d.estado_actual !== "TRAZABILIDAD_CERRADA");
 
     if (pending.length === 0) {
         select.innerHTML = `<option value="">Todos los equipos se encuentran evaluados</option>`;
@@ -1856,7 +1315,7 @@ function renderTechnicalView() {
         pending.forEach(d => {
             const opt = document.createElement("option");
             opt.value = d.codigo_qr;
-            opt.textContent = `${d.codigo_qr} — ${d.modelo} (${d.condicion}) en ${d.centro}`;
+            opt.textContent = `${escapeHtml(d.codigo_qr)} — ${escapeHtml(d.modelo)} (${d.condicion}) en ${escapeHtml(d.centro)}`;
             select.appendChild(opt);
         });
     }
@@ -1870,11 +1329,11 @@ function renderTechnicalView() {
         item.className = "subcard mb-2";
         item.innerHTML = `
             <div class="flex-between">
-                <span class="font-mono"><strong>${d.codigo_qr}</strong> (${d.modelo})</span>
+                <span class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong> (${escapeHtml(d.modelo)})</span>
                 <span class="badge ${d.clasificacion === 'REUTILIZABLE' ? 'badge-green' : d.clasificacion === 'REPARABLE' ? 'badge-amber' : 'badge-red'}">${d.clasificacion}</span>
             </div>
-            <p class="font-12 text-muted mt-1">Ubicación: ${d.centro} | Estado: ${d.estado_actual}</p>
-            <p class="font-12 mt-1"><em>${d.specs || ''}</em></p>
+            <p class="font-12 text-muted mt-1">Ubicación: ${escapeHtml(d.centro)} | Estado: ${d.estado_actual}</p>
+            <p class="font-12 mt-1"><em>${escapeHtml(d.specs || '')}</em></p>
         `;
         historyList.appendChild(item);
     });
@@ -1891,7 +1350,7 @@ function initLogistics() {
     const updateChecklist = () => {
         const origin = originSelect.value;
         checklist.innerHTML = "";
-        const available = appState.data.devices.filter(d => d.centro.includes(origin) || origin.includes(d.centro));
+        const available = appState.data.devices.filter(d => d.id_centro_actual === Number(origin) && !d.destino && !d.en_transito);
 
         if (available.length === 0) {
             checklist.innerHTML = `<div class="text-muted font-12 p-2">No hay equipos disponibles en el centro de origen seleccionado.</div>`;
@@ -1902,9 +1361,9 @@ function initLogistics() {
             const div = document.createElement("div");
             div.className = "device-selector-item";
             div.innerHTML = `
-                <input type="checkbox" value="${d.codigo_qr}" data-weight="${d.peso_kg}" id="chk_${d.codigo_qr}">
-                <label for="chk_${d.codigo_qr}" class="font-mono">
-                    <strong>${d.codigo_qr}</strong> — ${d.modelo} (${d.peso_kg} kg) [${d.estado_actual}]
+                <input type="checkbox" value="${escapeHtml(d.codigo_qr)}" data-weight="${d.peso_kg}" id="chk_${escapeHtml(d.codigo_qr)}">
+                <label for="chk_${escapeHtml(d.codigo_qr)}" class="font-mono">
+                    <strong>${escapeHtml(d.codigo_qr)}</strong> — ${escapeHtml(d.modelo)} (${d.peso_kg} kg) [${d.estado_actual}]
                 </label>
             `;
             checklist.appendChild(div);
@@ -1928,80 +1387,19 @@ function initLogistics() {
     }
 
     const form = document.getElementById("movementCreateModalForm");
-    form.addEventListener("submit", (e) => {
-        e.preventDefault();
-
-        if (appState.currentUser.rol !== "ROL_ADMIN" && appState.currentUser.rol !== "ROL_LOGISTICA") {
-            showToast("Acceso denegado: Se requiere rol de Coordinador Logístico o Administrador.", "error");
-            return;
-        }
-
-        const origin = originSelect.value;
-        const dest = destSelect.value;
-
-        if (origin === dest) {
-            const alertBox = document.getElementById("movAlertBox");
-            alertBox.className = "alert-box alert-error";
-            alertBox.textContent = "El centro de origen no puede ser idéntico al centro de destino.";
-            alertBox.classList.remove("d-none");
-            return;
-        }
-
-        const checkedBoxes = checklist.querySelectorAll("input[type='checkbox']:checked");
-        if (checkedBoxes.length === 0) {
-            showToast("Debes seleccionar al menos un equipo para programar el traslado.", "error");
-            return;
-        }
-
-        let totalKg = 0;
-        const qrs = [];
-        checkedBoxes.forEach(c => {
-            totalKg += parseFloat(c.getAttribute("data-weight")) || 0;
-            qrs.push(c.value);
-        });
-
-        const destCenter = appState.data.centers.find(c => c.name.includes(dest) || dest.includes(c.name));
-        if (destCenter && (destCenter.currentKg + totalKg > destCenter.maxKg)) {
-            showToast(`Alerta RN-05: El peso del flete (${totalKg.toFixed(1)} kg) excede la capacidad disponible de ${dest}.`, "error");
-            return;
-        }
-
-        const newMov = {
-            id: appState.data.movements.length + 1,
-            code: `MOV-2026-00${appState.data.movements.length + 1}`,
-            origin: origin,
-            destination: dest,
-            carrier: document.getElementById("movCarrier").value.trim(),
-            devicesCount: qrs.length,
-            weightKg: parseFloat(totalKg.toFixed(2)),
-            status: "EN_TRANSITO",
-            date: new Date().toISOString().substring(0, 10),
-            notes: document.getElementById("movObs").value.trim() || "Flete despachado",
-            qrs: qrs
-        };
-
-        appState.data.movements.unshift(newMov);
-
-        qrs.forEach(qr => {
-            const d = appState.data.devices.find(dev => dev.codigo_qr === qr);
-            if (d) {
-                d.centro = `En tránsito (${dest})`;
-                d.historial.push({
-                    sec: d.historial.length + 1,
-                    estado: d.estado_actual,
-                    fecha: new Date().toISOString().replace('T', ' ').substring(0, 16),
-                    user: appState.currentUser.username,
-                    obs: `Despachado en flete ${newMov.code} hacia ${dest}`
-                });
-            }
-        });
-
-        StorageService.save(appState.data);
-        showToast(`Manifiesto ${newMov.code} programado con éxito (RN-03 / RN-05).`, "success");
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const codigos = [...checklist.querySelectorAll("input:checked")].map(box => box.value);
+        if (!codigos.length) return showToast("Selecciona al menos un equipo.", "error");
+        if (!await ApiService.mutate("/movements", "POST", {
+            origen: Number(originSelect.value), destino: Number(destSelect.value), codigos,
+            transportista: document.getElementById("movCarrier").value.trim(),
+            observaciones: document.getElementById("movObs").value.trim()
+        })) return;
+        showToast("Traslado registrado en el servidor.", "success");
         closeModal("modalCreateMovement");
         form.reset();
-        renderMovements();
-        renderDashboard();
+        updateChecklist();
     });
 }
 
@@ -2013,10 +1411,10 @@ function renderMovements() {
     appState.data.movements.forEach(m => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td class="font-mono"><strong>${m.code}</strong></td>
-            <td>${m.origin}</td>
-            <td>${m.destination}</td>
-            <td>${m.carrier}</td>
+            <td class="font-mono"><strong>${escapeHtml(m.code)}</strong></td>
+            <td>${escapeHtml(m.origin)}</td>
+            <td>${escapeHtml(m.destination)}</td>
+            <td>${escapeHtml(m.carrier)}</td>
             <td>${m.devicesCount} equipos</td>
             <td class="font-mono">${m.weightKg.toFixed(2)}</td>
             <td><span class="badge ${m.status === 'ENTREGADO' ? 'badge-green' : 'badge-amber'}">${m.status}</span></td>
@@ -2034,36 +1432,13 @@ function renderMovements() {
     });
 }
 
-window.confirmMovementDelivery = function(id) {
-    const m = appState.data.movements.find(mov => mov.id === id);
-    if (!m) return;
-
-    m.status = "ENTREGADO";
-    if (m.qrs) {
-        m.qrs.forEach(qr => {
-            const d = appState.data.devices.find(dev => dev.codigo_qr === qr);
-            if (d) {
-                d.centro = m.destination;
-                d.historial.push({
-                    sec: d.historial.length + 1,
-                    estado: d.estado_actual,
-                    fecha: new Date().toISOString().replace('T', ' ').substring(0, 16),
-                    user: appState.currentUser.username,
-                    obs: `Entrega confirmada y recibida en ${m.destination} (RN-03)`
-                });
-            }
-        });
+window.confirmMovementDelivery = async function(id) {
+    if (!confirm("¿Confirmas la recepción de todos los equipos del manifiesto?")) return;
+    if (await ApiService.mutate("/movements/" + id + "/deliver", "POST")) {
+        showToast("Entrega registrada en el inventario.", "success");
     }
-
-    StorageService.save(appState.data);
-    showToast(`Entrega de flete ${m.code} confirmada en ${m.destination} (RN-03).`, "success");
-    renderMovements();
-    renderDashboard();
 };
 
-// ==============================================================================
-// 14. VISTA 6: TRAZABILIDAD EN TIEMPO REAL (CP-14 / RN-01)
-// ==============================================================================
 function initTraceability() {
     const input = document.getElementById("searchQrInput");
     const btnSearch = document.getElementById("btnSearchQr");
@@ -2088,18 +1463,8 @@ function initTraceability() {
         const nextStateId = parseInt(document.getElementById("nextStateSelect").value);
         const obs = document.getElementById("stateObs").value.trim();
 
-        // RBAC validation
-        if (nextStateId === 3 && appState.currentUser.rol !== "ROL_TECNICO" && appState.currentUser.rol !== "ROL_ADMIN") {
-            showToast("Acceso denegado (CP-01): Solo un Técnico puede dictaminar estado EVALUADO.", "error");
-            return;
-        }
-
-        if (nextStateId === 7 && appState.currentUser.rol !== "ROL_AUDITOR" && appState.currentUser.rol !== "ROL_ADMIN") {
-            showToast("Acceso denegado: Solo Auditores o Administradores pueden sellar el destino final.", "error");
-            return;
-        }
-
-        await ApiService.transitionState(appState.trackedQr, nextStateId, obs);
+        if (!await ApiService.mutate("/" + encodeURIComponent(appState.trackedQr) + "/transition-state",
+            "POST", {id_estado_nuevo: nextStateId, observacion: obs})) return;
         showToast(`Transición atómica registrada con éxito para ${appState.trackedQr} (CP-03 / RN-01).`, "success");
         document.getElementById("stateObs").value = "";
         trackDevice(appState.trackedQr);
@@ -2217,15 +1582,15 @@ function trackDevice(qr) {
 
     const summary = document.getElementById("deviceSummaryBox");
     summary.innerHTML = `
-        <p><strong>Código QR:</strong> <span class="font-mono">${found.codigo_qr}</span></p>
-        <p><strong>Número de Serie:</strong> <span class="font-mono">${found.numero_serie || 'N/A'}</span></p>
-        <p><strong>Modelo:</strong> ${found.modelo} (${found.categoria})</p>
-        <p><strong>Lote de Origen:</strong> <span class="font-mono">${found.lote || 'LOT-2026-001'}</span></p>
-        <p><strong>Ubicación Actual:</strong> ${found.centro}</p>
+        <p><strong>Código QR:</strong> <span class="font-mono">${escapeHtml(found.codigo_qr)}</span></p>
+        <p><strong>Número de Serie:</strong> <span class="font-mono">${escapeHtml(found.numero_serie || 'N/A')}</span></p>
+        <p><strong>Modelo:</strong> ${escapeHtml(found.modelo)} (${escapeHtml(found.categoria)})</p>
+        <p><strong>Lote de Origen:</strong> <span class="font-mono">${escapeHtml(found.lote || 'Sin lote')}</span></p>
+        <p><strong>Ubicación Actual:</strong> ${escapeHtml(found.centro)}</p>
         <p><strong>Peso Físico:</strong> ${parseFloat(found.peso_kg).toFixed(2)} kg</p>
         <p><strong>Condición:</strong> ${found.condicion}</p>
         <p><strong>Clasificación Ambiental:</strong> ${found.clasificacion || 'Pendiente'}</p>
-        <p><strong>Especificaciones:</strong> ${found.specs || 'N/A'}</p>
+        <p><strong>Especificaciones:</strong> ${escapeHtml(found.specs || 'N/A')}</p>
         <p class="mt-2 text-muted font-12">Repositorio Digital de Evidencias: <code>EVID-${found.codigo_qr.toLowerCase()}.jpg</code></p>
     `;
 
@@ -2242,7 +1607,7 @@ function trackDevice(qr) {
                     <span class="timeline-title">${h.estado}</span>
                     <span class="timeline-date">${h.fecha}</span>
                 </div>
-                <p class="text-secondary">${h.obs}</p>
+                <p class="text-secondary">${escapeHtml(h.obs)}</p>
                 <div class="timeline-user">Responsable: <strong>${h.user}</strong></div>
             </div>
         `;
@@ -2299,56 +1664,18 @@ function openPrintCertificateModal(qr) {
     const dev = appState.data.devices.find(d => d.codigo_qr === qr);
     if (!dev) return;
 
+    if (!dev.destino) return showToast("El equipo aún no tiene destino certificado.", "error");
     const certContent = document.getElementById("certificatePrintableContent");
-    certContent.innerHTML = `
-        <div class="cert-header">
-            <h2>Universidad Internacional del Ecuador</h2>
-            <p><strong>PROGRAMA DE ECONOMÍA CIRCULAR Y GESTIÓN DE RAEE</strong></p>
-            <p class="font-12 text-muted">Acreditación Ambiental MAATE / Acuerdo Ministerial 061</p>
-        </div>
-
-        <h3 style="text-align: center; margin-bottom: 16px; text-decoration: underline;">
-            CERTIFICADO OFICIAL DE TRAZABILIDAD Y DISPOSICIÓN AMBIENTAL
-        </h3>
-
-        <div class="cert-grid">
-            <div>
-                <p><strong>Identificador Único (QR):</strong> ${dev.codigo_qr}</p>
-                <p><strong>Número de Serie:</strong> ${dev.numero_serie || 'N/A'}</p>
-                <p><strong>Tipo y Modelo:</strong> ${dev.modelo}</p>
-                <p><strong>Categoría RAEE:</strong> ${dev.categoria}</p>
-            </div>
-            <div>
-                <p><strong>Peso Bruto Verificado:</strong> ${parseFloat(dev.peso_kg).toFixed(2)} kg</p>
-                <p><strong>Centro de Origen:</strong> ${dev.centro}</p>
-                <p><strong>Estado Final:</strong> ${dev.estado_actual}</p>
-                <p><strong>Dictamen Técnico:</strong> ${dev.clasificacion || 'Aprobado para Cierre'}</p>
-            </div>
-        </div>
-
-        <div class="subcard mt-3">
-            <strong>Cadena de Custodia Inmutable (Secuencias Auditadas):</strong>
-            <ol style="margin-left: 20px; font-size: 12px; margin-top: 6px;">
-                ${dev.historial.map(h => `<li>[${h.fecha}] ${h.estado} — ${h.obs} (Resp: ${h.user})</li>`).join('')}
-            </ol>
-        </div>
-
-        <p class="mt-4 font-12" style="text-align: justify;">
-            Se certifica que el activo tecnológico detallado cumplió estrictamente con las directrices ambientales de la Universidad Internacional del Ecuador, garantizando el borrado seguro de datos personales y la canalización conforme al principio de jerarquía ambiental.
-        </p>
-
-        <div class="cert-signature-area">
-            <div>
-                <div class="cert-sig-line">Ing. María del Carmen Salazar</div>
-                <div class="font-12 text-muted">Dirección de Sostenibilidad UIDE</div>
-            </div>
-            <div>
-                <div class="cert-sig-line">${dev.historial[dev.historial.length - 1].user}</div>
-                <div class="font-12 text-muted">Oficial de Calidad y Cierre</div>
-            </div>
-        </div>
-    `;
-
+    const target = dev.destino;
+    certContent.replaceChildren();
+    for (const [name, value] of Object.entries({
+        Acta: target.certificado_numero, Equipo: qr, Receptor: target.entidad_receptora,
+        Fecha: String(target.fecha_entrega).slice(0,10), Observaciones: target.observaciones || "—"
+    })) {
+        const line = document.createElement("p");
+        line.textContent = name + ": " + value;
+        certContent.appendChild(line);
+    }
     openModal("modalPrintCertificate");
 }
 
@@ -2371,9 +1698,10 @@ function initFinalDestination() {
         const date = document.getElementById("destDate").value;
         const obs = document.getElementById("destObservations").value.trim();
 
-        const fullObs = `Cierre formal de trazabilidad. Entregado a: ${entity}. Certificado/Acta: ${certNum} (${date}). Notas: ${obs}`;
-
-        await ApiService.transitionState(qr, 7, fullObs);
+        if (!await ApiService.mutate("/final-destination", "POST", {
+            codigo_qr: qr, id_tipo_destino: Number(document.getElementById("destTypeSelect").value),
+            entidad_receptora: entity, certificado_numero: certNum, fecha_entrega: date, observaciones: obs
+        })) return;
         showToast(`Destino final certificado y trazabilidad cerrada para ${qr} (RN-08).`, "success");
         form.reset();
         renderFinalDestinationView();
@@ -2387,7 +1715,7 @@ function renderFinalDestinationView() {
 
     const ready = appState.data.devices.filter(d => 
         (d.estado_actual === "LISTO_DONACION" || d.estado_actual === "TRANSFERIDO_RECICLAJE") &&
-        d.estado_actual !== "TRAZABILIDAD_CERRADA"
+        !d.destino && !d.en_transito
     );
 
     if (ready.length === 0) {
@@ -2398,28 +1726,28 @@ function renderFinalDestinationView() {
         ready.forEach(d => {
             const opt = document.createElement("option");
             opt.value = d.codigo_qr;
-            opt.textContent = `${d.codigo_qr} — ${d.modelo} [${d.estado_actual}] (${d.peso_kg} kg)`;
+            opt.textContent = `${escapeHtml(d.codigo_qr)} — ${escapeHtml(d.modelo)} [${d.estado_actual}] (${d.peso_kg} kg)`;
             select.appendChild(opt);
         });
     }
 
     const list = document.getElementById("closedCertificatesList");
     list.innerHTML = "";
-    const closed = appState.data.devices.filter(d => d.estado_actual === "TRAZABILIDAD_CERRADA");
+    const closed = appState.data.devices.filter(d => d.destino);
 
     closed.forEach(d => {
-        const lastHist = d.historial[d.historial.length - 1];
+        const lastHist = d.historial.at(-1) || { obs: d.destino?.certificado_numero || "" };
         const item = document.createElement("div");
         item.className = "subcard mb-2";
         item.innerHTML = `
             <div class="flex-between">
-                <span class="font-mono"><strong>${d.codigo_qr}</strong></span>
+                <span class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></span>
                 <span class="badge badge-purple">TRAZABILIDAD CERRADA</span>
             </div>
-            <p class="font-12 mt-1"><strong>Equipo:</strong> ${d.modelo} (${d.peso_kg} kg)</p>
-            <p class="font-12 text-muted"><strong>Dictamen:</strong> ${lastHist.obs}</p>
+            <p class="font-12 mt-1"><strong>Equipo:</strong> ${escapeHtml(d.modelo)} (${d.peso_kg} kg)</p>
+            <p class="font-12 text-muted"><strong>Dictamen:</strong> ${escapeHtml(lastHist.obs)}</p>
             <div class="mt-2 text-right">
-                <button class="btn btn-outline btn-sm" onclick="openPrintCertificateModal('${d.codigo_qr}')">Ver Certificado</button>
+                <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openPrintCertificateModal(this.dataset.qr)">Ver Certificado</button>
             </div>
         `;
         list.appendChild(item);
@@ -2581,23 +1909,10 @@ function initAccessibility() {
         showToast("Tamaño de tipografía alternado para inclusión visual (CP-15).", "info");
     });
 
-    btnReset.addEventListener("click", () => {
-        if (confirm("¿Deseas restaurar el dataset original con los 32 dispositivos del campus UIDA?")) {
-            appState.data = StorageService.reset();
-            appState.currentUser = {
-                username: "visitante",
-                nombres: "Visitante",
-                apellidos: "",
-                rol: "ROL_VISITANTE",
-                rolTitulo: "Sin sesión autenticada",
-                permisos: [],
-                restricciones: ["Requiere autenticación del backend para operar"],
-            };
-            updateSessionUI();
-            applyLeastPrivilege();
-            renderAllViews();
-            showToast("Dataset restaurado con éxito.", "success");
-        }
+    btnReset.textContent = "Recargar desde el servidor";
+    btnReset.addEventListener("click", async () => {
+        try { await ApiService.refresh(); renderAllViews(); }
+        catch (error) { showToast(error.message, "error"); }
     });
 }
 
@@ -2666,7 +1981,7 @@ function showToast(msg, type = "info") {
     if (type === "error") tag = "ERROR";
     if (type === "warning") tag = "AVISO";
 
-    toast.innerHTML = `<span class="toast-badge ${type}">[${tag}]</span> <span>${msg}</span>`;
+    toast.innerHTML = `<span class="toast-badge ${type}">[${tag}]</span> <span>${escapeHtml(msg)}</span>`;
     container.appendChild(toast);
 
     setTimeout(() => {

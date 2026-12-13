@@ -87,3 +87,11 @@ La migración v003 añade arista_red. El esquema limpio tiene 14 tablas. En desa
 El servicio obtiene de la base todas las capacidades y límites de contingencia. Se retiraron las cifras de respaldo del servicio y del portal. La tabla distingue saturación y corte. El diagrama tiene posiciones para la red de campus. Para otras topologías se usa el detalle tabular. En una base PostgreSQL 16 temporal se verificaron instalación en producción sin ejemplos, carga explícita de laboratorio, cambio de 3100 a 2500, contingencia de 2000 e idempotencia. Las diez pruebas de servicios y Lambda pasaron con un aviso de Starlette. Se verificó el renderizado con elementos simulados en Node. No se modificó la instalación activa ni se desplegó en AWS.
 
 Para actualizar una instalación local de Compose con su configuración habitual, desde produccion ejecutar `docker compose up -d --build --wait` y comprobar `docker compose ps -a`. La tarea migrate debe terminar con código 0. Confirmar que schema_migrations contiene 1, 2 y 3. Comparar BASE y CONTINGENCIA en el portal con las filas de arista_red. La validación en RDS de CP-09 sigue pendiente.
+
+## Seguimiento de las etapas 4 a 7 · 13 de diciembre de 2026
+
+Se conectaron los formularios de evaluación y cierre con sus tablas y se aplicó el rol técnico. La migración v004 añade manifiestos, recepción y control de capacidad. El tablero calcula tasas sobre equipos activos. Las plantillas de AWS separan usuarios SQL, restringen el acceso al balanceador y exigen firma para los informes. Se actualizó la validación de fotos y su notificación.
+
+Pasaron 18 pruebas locales. Dos recorridos de Chrome en Compose aislado con PostgreSQL completaron alta, foto, evaluación, traslado, recepción y cierre por donación. El segundo registró dos donaciones entre siete equipos activos. Sigue pendiente la validación en una cuenta AWS, Lucidchart y el cuaderno remoto. El informe inicial se conserva como diagnóstico anterior a estas correcciones.
+
+[Estado modular y comprobaciones](../ESTADO_MODULAR.md)

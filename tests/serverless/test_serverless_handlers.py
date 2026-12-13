@@ -1,3 +1,5 @@
+import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -49,8 +51,8 @@ class FakeS3Client:
     def list_objects_v2(self, **_kwargs):
         return {"Contents": self.objects}
 
-    def head_object(self, **_kwargs):
-        return {"Metadata": self.metadata}
+    def get_object(self, **_kwargs):
+        return {"Metadata": self.metadata, "Body": io.BytesIO(b"x" * 2048)}
 
     def put_object(self, **kwargs):
         self.put_calls.append(kwargs)
@@ -152,7 +154,7 @@ def test_evidence_validator_s3_trigger_valid_and_rejected(monkeypatch):
     ddb = FakeDynamoResource(table)
     sns = FakeSNSClient()
 
-    valid_s3 = FakeS3Client(metadata={"sha256": "a" * 64})
+    valid_s3 = FakeS3Client(metadata={"sha256": hashlib.sha256(b"x" * 2048).hexdigest()})
     res_ok = validator_handler(
         {
             "Records": [
@@ -172,6 +174,12 @@ def test_evidence_validator_s3_trigger_valid_and_rejected(monkeypatch):
     assert res_ok["results"][0]["status"] == "VERIFIED"
     assert len(sns.published) == 0
 
+    mismatch = validator_handler(
+        {"Records": [{"s3": {"bucket": {"name": "test-bucket"},
+                             "object": {"key": "evidencias/QR/test.png", "size": 2048}}}]},
+        s3_client=FakeS3Client(metadata={"sha256": "0" * 64}), dynamodb_resource=ddb, sns_client=FakeSNSClient()
+    )
+    assert mismatch["results"][0]["status"] == "REJECTED"
     invalid_s3 = FakeS3Client(metadata={})
     res_bad = validator_handler(
         {

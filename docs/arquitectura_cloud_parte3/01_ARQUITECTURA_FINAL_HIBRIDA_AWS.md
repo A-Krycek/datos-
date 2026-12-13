@@ -14,7 +14,7 @@ En la Parte II, EcoRAEE Cloud operaba como una API FastAPI monolítica ejecután
 
 En la **Parte III**, la plataforma evoluciona hacia una **arquitectura híbrida modular** que combina:
 1. **Alternativa A (Microservicios Contenerizados):** Cuatro servicios FastAPI independientes empaquetados con Docker, publicados en **Amazon ECR**, ejecutados en **Amazon ECS con AWS Fargate**, expuestos mediante un **Application Load Balancer (ALB)** con enrutamiento por prefijo de ruta y descubrimiento interno vía **AWS Cloud Map (`ecoraee.local`)**.
-2. **Capa sin servidor.** Tres funciones AWS Lambda atienden auditoría, informes y validación de fotos. La plantilla SAM define las rutas de API Gateway y el consumo de SQS. La notificación de S3 al validador queda pendiente de configuración y prueba.
+2. **Capa sin servidor.** Tres funciones AWS Lambda atienden auditoría, informes y validación de fotos. La plantilla SAM define las rutas de API Gateway y el consumo de SQS. La plantilla 04 conecta S3 al validador tras obtener su ARN de SAM.
 
 ---
 
@@ -62,8 +62,8 @@ flowchart TB
 
     User -->|HTTPS| CF
     CF -->|Portal| S3Web
-    CF -->|HTTP 80 para /api/*| ALB
-    User -->|HTTPS| APIGW
+    CF -->|HTTPS para /api/* en staging y prod| ALB
+    Devices -->|HTTPS con firma SigV4| APIGW
 
     ALB -->|/api/v1/auth*| Auth
     ALB -->|/api/v1/devices*| Devices
@@ -79,7 +79,7 @@ flowchart TB
     Devices & Evidences -->|Eventos JSON| SQS
 
     SQS --> LambdaAudit
-    S3Evid -.->|ObjectCreated por configurar| LambdaVal
+    S3Evid -->|ObjectCreated en evidencias/| LambdaVal
     APIGW -->|/api/v1/serverless/traceability-audit| LambdaAudit
     APIGW -->|/api/v1/serverless/compliance-report| LambdaCert
 
@@ -113,7 +113,7 @@ flowchart TB
 | :--- | :--- | :--- | :--- |
 | **`TraceabilityAuditFunction`** | SQS (`RAEEEventsQueue`) + API Gateway (`GET /api/v1/serverless/traceability-audit/{codigo_qr}`) | **DynamoDB** + **SNS** | Consume eventos asíncronos de microservicios con soporte `ReportBatchItemFailures` (DLQ tras 3 intentos), registra eventos en DynamoDB y notifica por SNS cierres de trazabilidad o bajas. |
 | **`ComplianceCertificateFunction`** | API Gateway (`GET /api/v1/serverless/compliance-report/{codigo_qr}`) | **DynamoDB** + **S3** | Agrega eventos auditados de DynamoDB y objetos S3 para emitir certificado JSON de cumplimiento ambiental (archiva en S3 con `?archive=true` devolviendo URL prefirmada). |
-| **`EvidenceValidatorFunction`** | Amazon S3 (configurar y comprobar `s3:ObjectCreated:*` en `evidencias/`) | **DynamoDB** + **SNS** | Comprueba presencia del metadato `sha256`, tamaño y extensión de objetos subidos a S3; registra `EVIDENCE_VERIFIED` o `EVIDENCE_REJECTED` y alerta por SNS ante anomalías. |
+| **EvidenceValidatorFunction** | S3 ObjectCreated en evidencias/ | DynamoDB y SNS | Recalcula SHA-256 y compara con el metadato. Verifica extensión y tamaño y registra EVIDENCE_VERIFIED o EVIDENCE_REJECTED. |
 
 ---
 
@@ -166,16 +166,16 @@ sequenceDiagram
 ## 5. Seguridad, IAM (Mínimo Privilegio) y Monitoreo (Parte 4)
 
 ### 5.1 Principio de Mínimo Privilegio en IAM
-* **`ECSTaskExecutionRole`:** Únicamente pull de ECR, escritura en CloudWatch Logs y lectura específica (`secretsmanager:GetSecretValue`) de los 2 secretos `ecoraee/{env}/db-credentials` y `ecoraee/{env}/jwt-secret`.
+* **ECSTaskExecutionRole** permite descargar imágenes, escribir logs y obtener el secreto JWT. La tarea de migración tiene su propio rol de ejecución para el secreto maestro.
 * **`AuthServiceTaskRole` & `NetworkServiceTaskRole`:** Sin acceso a S3 ni SQS.
-* **`DevicesServiceTaskRole`:** Permiso exclusivo `sqs:SendMessage` sobre el ARN exacto de `RAEEEventsQueue`.
+* **DevicesServiceTaskRole** permite enviar a la cola indicada y consultar el informe firmado. Cada rol de tarea obtiene rds-db:connect para su usuario específico.
 * **`EvidencesServiceTaskRole`:** Acceso S3 acotado a `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `arn:aws:s3:::<bucket>/evidencias/*` + `sqs:SendMessage`.
-* **Lambdas.** Revisar por función las políticas de la plantilla SAM, incluidos los prefijos de objetos S3. Las rutas de consulta HTTP carecen de autorizador declarado en esa plantilla.
+* **Lambda y API Gateway.** SAM exige AWS_IAM para las consultas HTTP. Las políticas de las funciones delimitan los recursos necesarios.
 * **Cero credenciales en código fuente:** `config.py` valida en `ENVIRONMENT=production` que `SECRET_KEY` tenga `>= 32` caracteres y no use valores de desarrollo; en AWS los secretos provienen de **AWS Secrets Manager**.
 
 ### 5.2 Seguridad de Red y Datos
 
-**Pendientes del diseño.** El origen del balanceador usa HTTP desde CloudFront. Las cuatro tareas reciben el usuario maestro de PostgreSQL. Para acreditar mínimo privilegio, revisar por separado los roles de AWS y las cuentas SQL.
+**Verificación pendiente en AWS.** Confirmar TLS al origen en staging y prod, lista de prefijos de CloudFront, cabecera privada, regla predeterminada 403, usuarios SQL diferenciados y denegación de consultas sin firma. Dev admite HTTP al origen sin los parámetros TLS.
 
 * **Amazon RDS PostgreSQL (`db.t3.micro`):** En subredes privadas (`PubliclyAccessible: false`, `StorageEncrypted: true`), accesible únicamente desde `ECSTasksSecurityGroup` en el puerto `5432`.
 * **Amazon S3 Evidencias:** `BlockPublicAcls=true`, `BlockPublicPolicy=true`, `IgnorePublicAcls=true`, `RestrictPublicBuckets=true`, cifrado AES-256 y enlaces prefirmados de lectura por 15 minutos para el navegador. Las tareas y funciones usan permisos IAM.
@@ -206,13 +206,13 @@ Para cumplir exactamente con el requisito de la Parte 1 (*"diagrama actualizado 
    * **Derecha Superior (Capa Serverless & Mensajería):** `Amazon SQS` (+ `DLQ`) → `AWS Lambda` (`TraceabilityAudit`), `AWS Lambda` (`ComplianceCertificate`), `AWS Lambda` (`EvidenceValidator`), `Amazon DynamoDB` (`ecoraee-audit-events`), `Amazon SNS` (`ecoraee-alerts`).
    * **Derecha Inferior / Banda Transversal (Gobernanza y Almacenamiento):** `Amazon S3` (`ecoraee-evidencias-storage`, privado), `Amazon ECR` (4 repositorios), `AWS Secrets Manager`, `AWS IAM`, `Amazon CloudWatch`.
 4. Dibujar las flechas etiquetadas con protocolo/puerto:
-   * Navegador → CloudFront por HTTPS. CloudFront → ALB por HTTP en el puerto 80 para `/api/*`. Señalar este tramo pendiente de cifrado y las cuatro reglas por prefijo del ALB.
-   * `Users` → `API Gateway`: `HTTPS :443` (`/api/v1/serverless/*`).
+   * Navegador → CloudFront por HTTPS. CloudFront → ALB por HTTPS en staging y prod con cuatro reglas de servicio.
+   * Devices → API Gateway mediante firma SigV4 para el informe. Consulta de auditoría con una identidad autorizada.
    * `devices-service` ↔ `evidences-service` & `network-service`: `HTTP interno (ecoraee.local)`.
    * Todos los microservicios → `Amazon RDS`: `PostgreSQL :5432 (SG restringido)`.
    * `evidences-service` → `Amazon S3`: `Boto3 Put/Get + Presigned URLs`.
    * `devices-service` & `evidences-service` → `Amazon SQS`: `Eventos JSON asíncronos`.
    * `Amazon SQS` → `Lambda Audit` → `DynamoDB` + `SNS`.
-   * S3 ⇢ Lambda Validator → DynamoDB y SNS. Usar línea discontinua para la notificación pendiente de configurar y probar.
+   * S3 → Lambda Validator → DynamoDB y SNS. La asociación está declarada y requiere comprobación en AWS.
    * Todos los servicios → `Amazon CloudWatch`: `Logs JSON & Métricas`.
 5. Exportar desde Lucidchart en PNG/PDF y guardar el enlace compartido para la entrega.
