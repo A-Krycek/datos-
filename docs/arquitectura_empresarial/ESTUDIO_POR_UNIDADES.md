@@ -99,6 +99,10 @@ Repasa [gobierno y recuperación](GLOSARIO_DEFENSA_ECORAEE.md#semanas-12-a-16--g
 
 **30. ¿Cómo defenderías Green IT sin exagerar el impacto?** Para el resultado ambiental mediría kilogramos con destino certificado por tipo de tratamiento, evitando contar dos veces un equipo transferido. Para la huella tecnológica mediría almacenamiento por expediente y horas de tareas ociosas. Evaluaría comprimir imágenes conservando legibilidad y requisitos de auditoría. Estimar emisiones evitadas requeriría definir escenario base y factores de emisión.
 
+**31. ¿Basta con reciclar equipos para decir que aplicamos biomímesis?** Para defenderlo tendría que identificar la estrategia natural que inspiró el diseño y explicar cómo la adapté. Tomaría como modelo el ciclo de nutrientes de un bosque. Una computadora retirada podría aportar memoria compatible a otra en reparación. El sistema tendría que conectar las piezas validadas con las solicitudes del taller y registrar su destino. Es una mejora propuesta. [Ejemplo desarrollado en la guía](GUIA_DEFENSA_ECORAEE.md#biomímesis-y-economía-circular)
+
+**Repregunta. ¿Cómo medirías el resultado?** Seguiría durante 90 días las piezas validadas en un mismo mes. Si se instalaron 12 de 20, la tasa de reutilización fue del 60 %. Comprobaría cada instalación con la orden de reparación. El plazo y las cifras son ejemplos de práctica.
+
 ## Semana 16 · Simulacro de defensa
 
 **Caso.** En una jornada ingresan 40 equipos. Hay 38 cierres con acta y evidencia, 39 equipos con alguna foto válida y 40 intentos iniciales de alta más dos reintentos rechazados por QR. El responsable pide declarar cumplidas todas las metas y ampliar a otro centro.
