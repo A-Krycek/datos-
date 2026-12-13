@@ -1,10 +1,14 @@
 # Defensa oral de EcoRAEE por unidades
 
+Antes de ensayar, consulta [cómo leer los códigos de los entregables](GLOSARIO_DEFENSA_ECORAEE.md). Repasa las siglas de cada bloque y después intenta explicar el ejemplo en voz alta sin usar iniciales.
+
 El temario aporta títulos y actividades. Las preguntas son simulaciones para practicar. Las referencias a D1–D6 corresponden a AEI-02. Los riesgos, metas y plazos proceden de AEI-03. Los ejemplos numéricos de práctica son hipotéticos.
 
 **Ensayo de 20 minutos.** Dedica cuatro minutos a cada unidad. Lee solo las preguntas en negrita, responde en voz alta y contrasta tu respuesta con el texto. Reserva los últimos cuatro minutos para el caso final. Por cada respuesta intenta nombrar una decisión, a quién beneficia, dónde se comprueba y qué sigue pendiente.
 
 ## Unidad 1 · Semanas 1 a 5 · Fundamentos y marcos
+
+Repasa [los marcos y sus nombres completos](GLOSARIO_DEFENSA_ECORAEE.md#semanas-1-a-5--fundamentos-y-marcos). Recuerda que ADM es el método de desarrollo de arquitectura dentro del marco TOGAF.
 
 **1. Si mañana cambiamos de proveedor cloud, ¿qué parte de la arquitectura empresarial permanece?** La organización sigue necesitando identificar el equipo, asignar custodia, decidir su destino y justificar el cierre. Cambiarían la infraestructura, los permisos técnicos y las integraciones. Empezaría por el proceso y sus reglas para decidir qué debe preservar la migración. [D6, vista integrada](diagramas_fuentes_y_renders/D6_Vista_Integrada_TO-BE.png)
 
@@ -39,6 +43,8 @@ Referencias para profundizar en [ISA-95](https://www.isa.org/standards/isa-95-se
 
 ## Unidad 2 · Semanas 6 a 8 · Negocio e información
 
+Repasa [procesos y datos](GLOSARIO_DEFENSA_ECORAEE.md#semanas-6-a-8--negocio-e-información). Al leer IA en esta unidad piensa en arquitectura de información.
+
 **8. ¿Cómo diferencias capacidad, proceso y aplicación?** CAP-09 expresa la capacidad de analizar la red. En el proceso, logística revisa la capacidad antes de despachar. MOD-07 aporta el cálculo. Si el cálculo se externaliza, logística conserva la responsabilidad de decidir. [D1, capacidades](diagramas_fuentes_y_renders/D1_Mapa_Capacidades_TO-BE.png) · [D2, proceso](diagramas_fuentes_y_renders/D2_Proceso_Principal_TO-BE.png)
 
 **9. Dibuja el proceso en BPMN y defiende las compuertas.** Inicio con un RAEE disponible. Recepción verifica procedencia, asigna QR y toma foto. El técnico diagnostica. G1 decide la clasificación, G2 permite reprogramar ante falta de capacidad y G3 controla el destino ético. Una XOR elige una ruta según condiciones excluyentes. Usaría una paralela para trabajos independientes que deban completarse ambos. El acta es un objeto de datos. El evento final representa el cierre verificado. [BPMN 2.0.2](https://www.omg.org/spec/BPMN/2.0.2)
@@ -52,6 +58,8 @@ Referencias para profundizar en [ISA-95](https://www.isa.org/standards/isa-95-se
 **13. ¿Qué demostraría que una foto es fiable?** Comprobaría su vínculo al QR, autor, fecha, etapa y permisos. Compararía el hash del archivo recuperado con un registro de confianza. Un archivo equivocado también puede conservar su hash. Por eso el operador debe validar que corresponda al equipo. Si falla la carga tras registrar el dispositivo, propondría marcar la evidencia pendiente y permitir reintento sin duplicar el equipo.
 
 ## Unidad 3 · Semanas 9 a 11 · Aplicaciones y tecnología
+
+Repasa [aplicaciones y servicios de nube](GLOSARIO_DEFENSA_ECORAEE.md#semanas-9-a-11--aplicaciones-y-tecnología). Sigue una petición desde el balanceador (ALB) hasta la base relacional (RDS).
 
 **14. ¿Por qué ocho módulos de negocio y cuatro microservicios?** D4 expresa responsabilidades lógicas. En el código, autenticación controla identidad, dispositivos agrupa registro, evaluación y expediente, evidencias gestiona archivos y red calcula capacidad. Agrupar operaciones relacionadas facilita compartir reglas. Para detectar huecos revisaría cada módulo hasta encontrar su operación persistente, especialmente bodega y transferencias. [D4, aplicaciones](diagramas_fuentes_y_renders/D4_Arquitectura_Aplicaciones_TO-BE.png) · [APIs](../../produccion/microservices/)
 
@@ -70,6 +78,8 @@ Referencias para profundizar en [ISA-95](https://www.isa.org/standards/isa-95-se
 **21. ¿Qué brecha priorizas y por qué?** B-01 define responsabilidades y B-06 prepara el acceso seguro. B-02 establece datos comunes que necesitan B-03 y B-04. B-05 puede generar una cifra precisa con capacidades desactualizadas. Antes de usarla para despachar exigiría validar la vigencia de cada ruta. Si hay saturación urgente, adelantaría la captura y validación de capacidad. [Seis brechas e iniciativas](GLOSARIO_DEFENSA_ECORAEE.md)
 
 ## Unidad 4 · Semanas 12 a 15 · Gobierno, cambio y futuro
+
+Repasa [gobierno y recuperación](GLOSARIO_DEFENSA_ECORAEE.md#semanas-12-a-16--gobierno-riesgos-y-futuro). Para explicar un cambio identifica la solicitud (RFC), el comité (ARB) y el registro de decisión (ADR).
 
 **22. ¿Quién puede cambiar RN-04?** Un técnico que quiere donar un equipo clasificado como no recuperable debe solicitar revisión de diagnóstico. Una modificación de la regla exige una RFC con impacto y decisión del comité de arquitectura según AEI-03. Negocio responde por el criterio, datos por la historia, desarrollo por la validación y calidad por la prueba. Documentaría la decisión en un ADR y verificaría que la API rechace la combinación prohibida. [Gobierno propuesto](AEI-03_Semana16_EcoRAEE/D2_Gobierno_ARB_Cambios_EcoRAEE.png) · [Validación](../../produccion/microservices/devices-service/app/main.py#L177)
 

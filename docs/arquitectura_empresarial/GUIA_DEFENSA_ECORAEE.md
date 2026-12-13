@@ -1,5 +1,7 @@
 # EcoRAEE Cloud · Guía de defensa de Arquitectura Empresarial
 
+Si estás empezando, abre el [diccionario de siglas por semanas](GLOSARIO_DEFENSA_ECORAEE.md). Para leer las tablas, empieza por P (problema), OBJ (objetivo), B (brecha), INI (iniciativa) y KPI (indicador clave de desempeño).
+
 Practica con [30 preguntas por unidad y un simulacro de la semana 16](ESTUDIO_POR_UNIDADES.md).
 
 **Tesis para abrir la exposición.** La institución necesita poder explicar qué ocurrió con cada aparato retirado, quién autorizó su destino y dónde está su evidencia. El diagnóstico encontró registros dispersos en papel y hojas de cálculo. La transformación empieza al asignar un QR en recepción y termina cuando la organización puede reconstruir la custodia y justificar el destino final. El éxito se mide sobre expedientes completos y decisiones operativas sustentadas.
