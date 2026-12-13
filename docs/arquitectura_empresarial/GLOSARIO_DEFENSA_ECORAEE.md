@@ -1,5 +1,7 @@
 # Glosario y fichas de estudio de EcoRAEE
 
+Aplica estos conceptos en el [simulacro por unidades](ESTUDIO_POR_UNIDADES.md).
+
 Estudia una fila por vez. Tapa la última columna y explica de memoria qué falla, a quién afecta, qué cambia y cómo se comprobaría. Los códigos y asociaciones provienen de los entregables AEI-02 y AEI-03. La [guía de defensa](GUIA_DEFENSA_ECORAEE.md) explica sus límites frente al software actual.
 
 ## Cada objetivo, problema y principio asociado
@@ -95,3 +97,14 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | SQS / Lambda / DLQ | Cola de trabajo, función que procesa eventos y cola para mensajes que agotaron los reintentos configurados. |
 | RPO / RTO | Pérdida de datos tolerable medida en tiempo y tiempo objetivo para recuperar el servicio. Requieren acuerdo y prueba. |
 | Flujo máximo / corte mínimo | Mayor cantidad transportable entre origen y destino bajo las capacidades del grafo y partición que determina ese límite. |
+| CSVLOD | Clasificación de artefactos por criterios, estándares, visiones, panoramas, esquemas y diseños. |
+| Zachman | Matriz de perspectivas y preguntas sobre qué, cómo, dónde, quién, cuándo y por qué. |
+| TI / OT | Tecnología de información y tecnología operacional que observa o controla procesos físicos. |
+| ISA-95 / RAMI 4.0 / IEC 61499 | Integración entre empresa y operación, modelo industrial de tres ejes y bloques funcionales para control distribuido, respectivamente. |
+| Pool / lane | Participante de una colaboración BPMN y carril que organiza responsabilidades dentro de un proceso. |
+| ArchiMate | Lenguaje para representar relaciones entre negocio, aplicaciones y tecnología. |
+| Cohesión / acoplamiento | Relación interna entre responsabilidades y dependencia entre componentes. Ejemplo de acoplamiento en EcoRAEE es el esquema compartido. |
+| Idempotencia | Repetir una operación produce el mismo efecto previsto que ejecutarla una vez. Ayuda a procesar reintentos. |
+| Cohorte | Conjunto de equipos que comparte un criterio de entrada y un periodo de observación para comparar resultados. |
+| Edge computing | Procesamiento cerca del origen del dato, como un puesto de acopio con sincronización posterior. |
+| Green IT | Gestión de la huella ambiental de los sistemas tecnológicos durante su ciclo de vida. |
