@@ -1,6 +1,6 @@
 # Auditoría de EcoRAEE · Qué se puede afirmar en la defensa
 
-El 13 de diciembre de 2026 pasaron las 18 pruebas locales completas. Las pruebas de Lambda usan simulaciones. En Chrome con Compose y PostgreSQL aislados se registraron equipo, foto, evaluación técnica, traslado, recepción y cierre por donación. Tras iniciar sesión otra vez se recuperó el certificado. Siguen pendientes las pruebas de la cuenta AWS. La numeración CP corresponde al documento de quinto semestre, páginas 18 y 19.
+El 13 de diciembre de 2026 pasaron las 20 pruebas automatizadas locales de v005. Consulta el [registro de correcciones y pruebas del navegador](../historial/CORRECCIONES_WEB_V005.md). Las pruebas de Lambda usan simulaciones. En Chrome con Compose y PostgreSQL aislados se registraron equipo, foto, evaluación técnica, traslado, recepción y cierre por donación. Tras iniciar sesión otra vez se recuperó el certificado. Siguen pendientes las pruebas de la cuenta AWS. La numeración CP corresponde al documento de quinto semestre, páginas 18 y 19.
 
 Desde la raíz, con las dependencias del entorno de pruebas instaladas en Windows:
 
@@ -35,7 +35,7 @@ Se reprodujeron las peticiones de los formularios con el cliente de FastAPI, adm
 | Dos cambios de estado, primero 3 y después 7 | 3 | 0 | 0 | STATE_CHANGED |
 | Evaluación y destino mediante sus rutas específicas | 3 | 1 | 1 | FINAL_DESTINATION_RECORDED |
 
-La función de informes busca FINAL_DESTINATION_RECORDED para indicar CERRADO_CERTIFICADO. En v004 la ruta genérica rechaza el salto al estado 7. El cierre del portal usa final-destination. Falta demostrar la entrega del evento a Lambda en la cuenta.
+La función de informes busca FINAL_DESTINATION_RECORDED para indicar CERRADO_CERTIFICADO. Desde v004 la ruta genérica rechaza el salto al estado 7. El cierre del portal usa final-destination. Falta demostrar la entrega del evento a Lambda en la cuenta.
 
 ## Qué podría cuestionar el tribunal
 

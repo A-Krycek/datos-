@@ -17,6 +17,7 @@ root_path = Path(__file__).resolve().parents[3]
 if str(root_path) not in sys.path:
     sys.path.insert(0, str(root_path))
 
+from microservices.shared import photos  # noqa: E402
 from microservices.shared.config import load_settings  # noqa: E402
 from microservices.shared.database import check_db_health, get_db  # noqa: E402
 from microservices.shared.events import EventPublisher  # noqa: E402
@@ -121,6 +122,8 @@ async def subir_evidencia_s3(
     if len(payload) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="El archivo supera el límite de 5 MB")
 
+    if content_type in photos.MIMES and not photos.readable(payload, content_type):
+        raise HTTPException(422, "La foto es ilegible, animada, supera 25 megapíxeles o tiene otro formato.")
     device_id = await _resolve_device_id(codigo_qr, request, db)
     file_hash = hashlib.sha256(payload).hexdigest()
     file_key = f"evidencias/{_safe_qr(codigo_qr)}/{uuid4().hex}{extension}"
@@ -280,6 +283,12 @@ def listar_evidencias_s3(
         "evidencias": evidencias,
         "evidences": evidencias,
     }
+
+
+@router.get("/check-photo/{device_id}")
+def check_photo(device_id: int, db=Depends(get_db),
+                user=Depends(RoleChecker(["ROL_ADMIN", "ROL_LOGISTICA", "ROL_AUDITOR"]))):
+    return {"available": photos.available(db.cursor(), device_id, settings)}
 
 
 @router.delete("/{id_evidencia}", status_code=status.HTTP_204_NO_CONTENT)

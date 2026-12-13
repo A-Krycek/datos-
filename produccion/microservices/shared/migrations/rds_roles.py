@@ -13,6 +13,8 @@ def provision():
             cur.execute(f"GRANT rds_iam TO {role}")
             cur.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
         cur.execute("GRANT SELECT ON usuario TO eco_auth")
+        cur.execute("GRANT UPDATE (nombres,apellidos,correo,telefono,direccion,password_hash,version_sesion) ON usuario TO eco_auth")
+        cur.execute("GRANT SELECT (id_usuario,activo,version_sesion) ON usuario TO eco_devices,eco_network,eco_evidences")
         cur.execute("GRANT INSERT (username, password_hash, role) ON usuario TO eco_auth")
         cur.execute("GRANT USAGE ON SEQUENCE usuario_id_usuario_seq TO eco_auth")
         cur.execute("GRANT SELECT ON arista_red TO eco_network")

@@ -46,21 +46,22 @@ class DispositivoCreate(DeviceInput):
     modelo: Optional[str] = Field(None, max_length=160)
     specs: Optional[str] = None
     codigo_qr: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
-    numero_serie: Optional[str] = Field(None, json_schema_extra={"example": "SN-DELL-9921"})
+    numero_serie: Optional[str] = Field(None, max_length=50, json_schema_extra={"example": "SN-DELL-9921"})
     id_modelo: int = Field(..., json_schema_extra={"example": 1})
     id_lote: Optional[int] = Field(None, json_schema_extra={"example": 1})
     id_condicion: int = Field(..., json_schema_extra={"example": 1})
-    peso_kg: float = Field(..., gt=0, json_schema_extra={"example": 8.5})
+    peso_kg: float = Field(..., ge=0.05, le=300, multiple_of=0.01, json_schema_extra={"example": 8.5})
     observaciones: Optional[str] = None
     id_centro_inicial: int = Field(..., json_schema_extra={"example": 1})
 
 
 class DispositivoUpdate(DeviceInput):
+    revision: int = Field(ge=1)
     specs: Optional[str] = None
-    numero_serie: Optional[str] = None
+    numero_serie: Optional[str] = Field(None, max_length=50)
     id_modelo: Optional[int] = None
     id_condicion: Optional[int] = None
-    peso_kg: Optional[float] = Field(None, gt=0)
+    peso_kg: Optional[float] = Field(None, ge=0.05, le=300, multiple_of=0.01)
     observaciones: Optional[str] = None
     id_centro: Optional[int] = None
 
@@ -76,6 +77,8 @@ class HistorialEstadoItem(BaseModel):
 
 
 class DispositivoResponse(BaseModel):
+    revision: int
+    tiene_foto: bool = False
     categoria: Optional[str] = None
     modelo: Optional[str] = None
     specs: Optional[str] = None
@@ -112,17 +115,19 @@ class HistorialTrazabilidadResponse(BaseModel):
 
 
 class CambioEstadoRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     id_estado_nuevo: int = Field(..., ge=1, le=8, json_schema_extra={"example": 3})
-    observacion: str = Field(..., json_schema_extra={"example": "Evaluación técnica completada exitosamente"})
+    observacion: str = Field(..., min_length=1, json_schema_extra={"example": "Evaluación técnica completada exitosamente"})
 
 
 class LoteCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     generador_nombre: Optional[str] = Field(None, max_length=160)
     centro_nombre: Optional[str] = Field(None, max_length=160)
-    codigo_lote: str = Field(..., json_schema_extra={"example": "LOT-2026-004"})
+    codigo_lote: str = Field(..., min_length=1, max_length=30, json_schema_extra={"example": "LOT-2026-004"})
     id_generador: int = Field(default=1)
-    cantidad_declarada: int = Field(..., gt=0, json_schema_extra={"example": 10})
-    peso_declarado_kg: Optional[float] = Field(None, gt=0, json_schema_extra={"example": 85.0})
+    cantidad_declarada: int = Field(..., ge=1, le=500, json_schema_extra={"example": 10})
+    peso_declarado_kg: Optional[float] = Field(None, ge=0.5, multiple_of=0.1, json_schema_extra={"example": 85.0})
     observaciones: Optional[str] = None
 
 
@@ -155,6 +160,10 @@ class CustodyInput(BaseModel):
 
 
 class EvaluacionCreate(CustodyInput):
+    encendido: str = Field(pattern="^(OK|ERROR_POST|NO_POWER|INTERMITENTE)$")
+    pieza: Optional[str] = Field(None, max_length=120)
+    estado_pieza: Optional[str] = Field(None, max_length=120)
+    operacion: str = Field(min_length=12, max_length=64)
     codigo_qr: str = Field(min_length=1)
     id_clasificacion: int = Field(ge=1, le=4)
     diagnostico_funcional: str = Field(min_length=1, max_length=2000)
@@ -168,7 +177,7 @@ class DestinoFinalCreate(CustodyInput):
     entidad_receptora: str = Field(min_length=1, max_length=120)
     certificado_numero: str = Field(min_length=1, max_length=60)
     fecha_entrega: date
-    observaciones: Optional[str] = None
+    observaciones: str = Field(min_length=1, max_length=2000)
 
 
 class MovimientoCreate(CustodyInput):

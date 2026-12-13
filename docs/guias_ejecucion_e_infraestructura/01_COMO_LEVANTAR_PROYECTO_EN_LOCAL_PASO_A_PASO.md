@@ -23,7 +23,7 @@ docker compose ps -a
 
 Esperar postgres, gateway y cuatro servicios en estado healthy. La tarea migrate debe terminar con código 0. Si la primera ejecución necesita administrador, ejecutar una vez `docker compose exec auth-service python -m microservices.shared.create_admin admin_ecoraee`. Elegir contraseña personal de al menos 12 caracteres y como máximo 72 bytes.
 
-La evaluación requiere una cuenta técnica independiente. En la primera instalación crea una desde la misma carpeta con `docker compose exec auth-service python -m microservices.shared.create_admin tecnico_ecoraee --role ROL_TECNICO`. Inicia sesión como administrador para registrar el equipo y subir la foto. Cambia a técnico para evaluar y vuelve a administración para despachar, confirmar la recepción y cerrar. Consulta la [matriz de decisiones y pruebas](../ESTADO_MODULAR.md).
+La evaluación requiere una cuenta técnica independiente. En la primera instalación crea una desde la misma carpeta con `docker compose exec auth-service python -m microservices.shared.create_admin tecnico_ecoraee --role ROL_TECNICO`. Inicia sesión como administrador para registrar el equipo y subir la foto. Cambia a técnico para evaluar (para donación, elige encendido correcto y clase 1, y marca la autorización) y vuelve a administración para despachar, confirmar la recepción y cerrar. Consulta la [matriz de decisiones y pruebas](../ESTADO_MODULAR.md).
 
 ```powershell
 foreach ($svc in 'auth','devices','evidences','network') {

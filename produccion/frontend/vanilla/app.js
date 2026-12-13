@@ -80,7 +80,30 @@ appState.currentUser = {
 // ==============================================================================
 // 4. API CLIENT (CONSUMO DE FASTAPI + FALLBACK LOCAL)
 // ==============================================================================
+const byId = id => document.getElementById(id);
+const allowed = (...roles) => roles.includes(appState.currentUser.rol);
+const canRegister = () => allowed("ROL_ADMIN", "ROL_OPERADOR");
+const canMove = () => allowed("ROL_ADMIN", "ROL_LOGISTICA");
+const canClose = () => allowed("ROL_ADMIN", "ROL_LOGISTICA", "ROL_AUDITOR");
+const canEdit = () => canRegister() || allowed("ROL_TECNICO");
+
+async function apiError(response) {
+    const {detail} = await response.json().catch(() => ({}));
+    if (typeof detail === "string") return detail;
+    if (response.status === 422) return "Revisa los campos obligatorios, su formato y longitud.";
+    return "No se pudo completar la operación. Código " + response.status;
+}
+
 const ApiService = {
+    async account(path, data) {
+        const response = await fetch(API_BASE_URL + "/auth/" + path, {
+            method: data ? "POST" : "GET", cache: "no-store",
+            headers: {Authorization: "Bearer " + this.token, "Content-Type":"application/json"},
+            body: data ? JSON.stringify(data) : undefined
+        });
+        if (!response.ok) throw new Error(await apiError(response));
+        return response.json();
+    },
     token: null,
 
     async checkHealth() {
@@ -106,7 +129,7 @@ const ApiService = {
                 badge.className = "system-status-badge online";
                 badge.style.background = "#ecfdf5";
                 badge.style.color = "#065f46";
-                text.textContent = "Servidor Conectado";
+                text.textContent = "Autenticación en línea";
                 badge.title = `Conectado exitosamente con la API en ${API_BASE_URL}`;
                 return true;
             }
@@ -116,7 +139,7 @@ const ApiService = {
             badge.className = "system-status-badge online";
             badge.style.background = "#fef2f2";
             badge.style.color = "#991b1b";
-            text.textContent = isMixedContent ? "Se requiere una API HTTPS" : "API no disponible";
+            text.textContent = isMixedContent ? "Se requiere una API HTTPS" : "Autenticación sin conexión";
             badge.title = "Comprueba la conexión con el servidor.";
             return false;
         }
@@ -154,11 +177,7 @@ const ApiService = {
             headers: { Authorization: "Bearer " + this.token, "Content-Type": "application/json" },
             body: data ? JSON.stringify(data) : undefined
         });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            const message = Array.isArray(error.detail) ? error.detail.map(e => e.msg).join(". ") : error.detail;
-            throw new Error(message || "El servidor rechazó la operación (" + response.status + ").");
-        }
+        if (!response.ok) throw new Error(await apiError(response));
         return response.status === 204 ? null : response.json();
     },
 
@@ -180,7 +199,7 @@ const ApiService = {
             batches: batches.map(b => ({ id: b.id_lote, code: b.codigo_lote,
                 generator: b.generador_nombre || "Generador " + b.id_generador,
                 center: b.centro_nombre || "Sin asignar", date: b.fecha_registro.slice(0,10),
-                declaredUnits: b.cantidad_declarada, declaredKg: b.peso_declarado_kg || 0,
+                declaredUnits: b.cantidad_declarada, declaredKg: b.peso_declarado_kg,
                 status: "EN_RECEPCION", notes: b.observaciones || "" })),
             movements: movements.map(m => ({ id: m.id_movimiento, code: m.codigo,
                 origin: m.nombre_origen, destination: m.nombre_destino, carrier: m.transportista,
@@ -205,6 +224,14 @@ const ApiService = {
             if (id === "filterCenter") input.prepend(new Option("Todos los centros", ""));
             if ([...input.options].some(o => o.value === old)) input.value = old;
         }
+        const categories = byId("filterCategory");
+        const selected = categories.value;
+        categories.replaceChildren(new Option("Todas las categorías", ""));
+        for (const name of [...new Set(appState.data.devices.map(d => d.categoria))].sort()) {
+            categories.add(new Option(name, name));
+        }
+        categories.value = [...categories.options].some(o => o.value === selected) ? selected : "";
+        refreshBatchFilter();
         document.getElementById("movOrigin").dispatchEvent(new Event("change"));
     },
 
@@ -251,7 +278,7 @@ const ApiService = {
         const res = await fetch(`${API_BASE_URL}/evidences/upload/${encodeURIComponent(codigoQr)}`, {
             method: "POST", headers: {Authorization: `Bearer ${this.token}`}, body
         });
-        if (!res.ok) throw new Error(`No se guardó la fotografía (HTTP ${res.status}).`);
+        if (!res.ok) throw new Error(await apiError(res));
         return res.json();
     },
 
@@ -339,6 +366,11 @@ function initNavigation() {
 
 function navigateTo(viewId) {
     appState.activeView = viewId;
+    if (matchMedia("(max-width: 992px)").matches) {
+        byId("menuToggle").setAttribute("aria-expanded", "false");
+        document.querySelector(".sidebar").classList.remove("expanded");
+        window.scrollTo(0,0);
+    }
     document.querySelectorAll(".nav-item").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-view") === viewId);
     });
@@ -369,6 +401,11 @@ function navigateTo(viewId) {
 // 7. GESTIÓN DE SESIÓN, AUTENTICACIÓN Y MÍNIMO PRIVILEGIO (RBAC PoLP)
 // ==============================================================================
 function initSessionAndAuth() {
+    byId("btnLogout").onclick = () => location.reload();
+    byId("menuToggle").onclick = event => {
+        const open = document.querySelector(".sidebar").classList.toggle("expanded");
+        event.currentTarget.setAttribute("aria-expanded", String(open));
+    };
     // Abrir perfil desde la barra superior
     document.getElementById("btnHeaderProfile").addEventListener("click", () => {
         navigateTo("profile");
@@ -390,10 +427,15 @@ function initSessionAndAuth() {
         const pass = document.getElementById("loginPassword").value;
         const alertBox = document.getElementById("loginAlertBox");
 
+        const previousToken = ApiService.token;
+        const previousData = appState.data;
+        byId("btnSubmitLogin").disabled = true;
         try {
             if (!appState.apiAvailable) await ApiService.checkHealth();
             const authResult = await ApiService.login(username, pass);
-            appState.data = emptyData();
+            const profile = await ApiService.account("me");
+            await ApiService.refresh();
+            resetSessionForms();
             appState.trackedQr = null;
             document.getElementById("traceabilityDetails").classList.add("d-none");
             const foundUser = {
@@ -401,7 +443,9 @@ function initSessionAndAuth() {
                 rol: authResult.role, rolTitulo: authResult.role, permisos: [], restricciones: [],
                 cargo: authResult.role, departamento: "EcoRAEE"
             };
-            await ApiService.refresh();
+            for (const key of ["nombres","apellidos","correo","telefono","direccion"]) {
+                if (profile[key]) foundUser[key] = profile[key];
+            }
             appState.currentUser = foundUser;
             updateSessionUI();
             applyLeastPrivilege();
@@ -409,9 +453,13 @@ function initSessionAndAuth() {
             showToast(`Sesión iniciada como: ${foundUser.nombres} ${foundUser.apellidos} (${foundUser.rolTitulo})`, "success");
             renderAllViews();
         } catch (err) {
+            ApiService.token = previousToken;
+            appState.data = previousData;
             alertBox.className = "alert-box alert-error";
             alertBox.textContent = err.message || "Error al autenticar credenciales.";
             alertBox.classList.remove("d-none");
+        } finally {
+            byId("btnSubmitLogin").disabled = false;
         }
     });
 
@@ -442,84 +490,78 @@ function updateSessionUI() {
 // Aplicación estricta del Principio de Mínimo Privilegio (PoLP) en la interfaz
 function applyLeastPrivilege() {
     const role = appState.currentUser.rol;
-    const isAdmin = role === "ROL_ADMIN";
-    const isTech = role === "ROL_TECNICO";
-    const isLogistics = role === "ROL_LOGISTICA" || isAdmin;
-    const isAuditor = role === "ROL_AUDITOR" || isAdmin;
-
-    // Taller Técnico: advertencia y deshabilitación si no es técnico
-    const techRoleAlert = document.getElementById("techRoleAlert");
-    const techSubmitBtn = document.getElementById("btnSubmitEvaluation");
-    if (techRoleAlert && techSubmitBtn) {
-        techRoleAlert.classList.toggle("d-none", isTech);
-        techSubmitBtn.disabled = !isTech;
+    byId("btnLogout").hidden = !ApiService.token;
+    for (const [id, enabled] of [
+        ["btnOpenCreateDevice",canRegister()], ["btnNewLot",canRegister()], ["btnNewMove",canMove()],
+        ["btnSubmitEvaluation",role === "ROL_TECNICO" && byId("evalDeviceSelect").options.length > 1 && !byId("techEvaluationForm").inert], ["btnUploadEvidenceTrigger",canEdit()]
+    ]) {
+        byId(id).disabled = !enabled;
+        byId(id).title = enabled ? "" : "Acción no disponible para este perfil";
     }
-
-    // Botones de eliminación (exclusivo Administrador CP-04)
-    document.querySelectorAll(".btn-delete-action").forEach(btn => {
-        btn.disabled = !isAdmin;
-        btn.title = isAdmin ? "Dar de baja" : "Operación restringida al Administrador (Mínimo Privilegio)";
-    });
 }
 
-// ==============================================================================
-// 8. VISTA 10: MI PERFIL Y EDICIÓN DE DATOS DEL USUARIO
-// ==============================================================================
+function resetSessionForms() {
+    galleryRequest++;
+    for (const records of drafts.values()) records.clear();
+    const gallery = byId("evidenceGalleryList");
+    for (const img of gallery.querySelectorAll('img[src^="blob:"]')) URL.revokeObjectURL(img.src);
+    gallery.replaceChildren();
+    byId("evidenceFileInput").value = "";
+    delete byId("deviceEditModalForm").dataset.original;
+    for (const form of document.forms) {
+        form.reset();
+        for (const field of form.elements) field.setCustomValidity?.("");
+    }
+    for (const el of document.querySelectorAll(".alert-box")) el.classList.add("d-none");
+    for (const id of ["toastContainer","deviceSummaryBox","certificatePrintableContent","modalViewDeviceBody"]) byId(id).replaceChildren();
+    for (const id of ["searchQrInput","filterSearch","filterState","filterCategory","filterCenter","filterBatch","deleteReason"]) byId(id).value="";
+    byId("evalDeviceSelect").replaceChildren();
+    byId("destDeviceSelect").replaceChildren();
+    delete byId("techEvaluationForm").dataset.operation;
+    byId("evalClassification").dispatchEvent(new Event("change"));
+    resetRegistration();
+}
+
 function initUserProfile() {
-    const profileForm = document.getElementById("userProfileForm");
-    const pwdForm = document.getElementById("userPasswordForm");
-
-    profileForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const u = appState.currentUser;
-        u.nombres = document.getElementById("userFirstName").value.trim();
-        u.apellidos = document.getElementById("userLastName").value.trim();
-        u.correo = document.getElementById("userEmail").value.trim();
-        u.telefono = document.getElementById("userPhone").value.trim();
-        u.direccion = document.getElementById("userAddress").value.trim();
-
+    const profile = byId("userProfileForm");
+    const password = byId("userPasswordForm");
+    function bind(form, alertId, save) {
+        form.addEventListener("submit",async event => {
+            event.preventDefault();
+            const alert = byId(alertId);
+            const button = form.querySelector("[type=submit]");
+            button.disabled = true;
+            try {
+                if (!ApiService.token) throw new Error("Inicia sesión para continuar.");
+                alert.textContent = await save();
+                alert.className = "alert-box alert-success";
+            } catch (err) {
+                alert.className = "alert-box alert-error";
+                alert.textContent = err.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+    bind(profile,"profileSaveAlert",async () => {
+        const record = await ApiService.account("me", {
+            nombres: byId("userFirstName").value.trim(), apellidos: byId("userLastName").value.trim(),
+            correo: byId("userEmail").value.trim(), telefono: byId("userPhone").value.trim(),
+            direccion: byId("userAddress").value.trim()
+        });
+        Object.assign(appState.currentUser, record);
         updateSessionUI();
         renderUserProfile();
-
-        const alertBox = document.getElementById("profileSaveAlert");
-        alertBox.className = "alert-box alert-success";
-        alertBox.textContent = "Tus datos personales y de contacto se han actualizado correctamente.";
-        alertBox.classList.remove("d-none");
-        setTimeout(() => alertBox.classList.add("d-none"), 4000);
-
-        showToast("Perfil de usuario actualizado exitosamente.", "success");
+        return "Perfil guardado.";
     });
-
-    pwdForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const cur = document.getElementById("pwdCurrent").value;
-        const newP = document.getElementById("pwdNew").value;
-        const confP = document.getElementById("pwdConfirm").value;
-        const alertBox = document.getElementById("passwordSaveAlert");
-
-        if (!appState.apiAvailable || !ApiService.token) {
-            alertBox.className = "alert-box alert-error";
-            alertBox.textContent = "La contraseña actual ingresada es incorrecta.";
-            alertBox.classList.remove("d-none");
-            return;
-        }
-
-        if (newP !== confP) {
-            alertBox.className = "alert-box alert-error";
-            alertBox.textContent = "La nueva contraseña y su confirmación no coinciden.";
-            alertBox.classList.remove("d-none");
-            return;
-        }
-
-        // La contrasena nunca se almacena en el navegador; requiere endpoint backend.
-        pwdForm.reset();
-
-        alertBox.className = "alert-box alert-success";
-        alertBox.textContent = "Contraseña institucional actualizada con éxito.";
-        alertBox.classList.remove("d-none");
-        setTimeout(() => alertBox.classList.add("d-none"), 4000);
-
-        showToast("Contraseña modificada correctamente.", "success");
+    bind(password,"passwordSaveAlert",async () => {
+        const nueva = byId("pwdNew").value;
+        if (nueva !== byId("pwdConfirm").value) throw new Error("Las contraseñas nuevas no coinciden.");
+        await ApiService.account("password", {actual: byId("pwdCurrent").value, nueva});
+        password.reset();
+        window.alert("Contraseña actualizada. Inicia sesión con tu nueva contraseña.");
+        location.reload();
+        return "Contraseña actualizada.";
     });
 }
 
@@ -708,7 +750,7 @@ async function renderDashboard() {
     devices.slice(0, 6).forEach(d => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></td>
+            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong>${!d.tiene_foto ? '<br><button class="btn btn-outline btn-sm" onclick="trackFromAnywhere(this.closest(\'tr\').querySelector(\'strong\').textContent)">Foto pendiente</button>' : ""}</td>
             <td>${escapeHtml(d.modelo)}</td>
             <td>${escapeHtml(d.centro)}</td>
             <td>${parseFloat(d.peso_kg).toFixed(2)}</td>
@@ -736,7 +778,64 @@ function getStatusBadgeClass(status) {
 // ==============================================================================
 // 10. VISTA 2: CRUD DE DISPOSITIVOS E INVENTARIO
 // ==============================================================================
+function refreshBatchFilter() {
+    const field = byId("filterBatch");
+    const old = field.value;
+    field.replaceChildren(new Option("Todos los lotes",""));
+    for (const batch of appState.data.batches) field.add(new Option(batch.code || "Sin código",batch.id));
+    if (old) field.value = old;
+}
+
+let pendingPhotoQr = null;
+function resetRegistration() {
+    pendingPhotoQr = null;
+    const form = byId("deviceCreateModalForm");
+    form.reset();
+    for (const field of form.querySelectorAll(":disabled")) field.disabled = false;
+    byId("btnSubmitCreateDevice").textContent = "Guardar e ingresar al inventario";
+    byId("createDeviceAlert").classList.add("d-none");
+}
+
+function alignCenter() {
+    const batch = appState.data.batches.find(b=>b.id === Number(byId("createBatch").value));
+    const center = appState.data.centers.find(c=>c.name === batch?.center);
+    if (center) byId("createCenter").value = center.id;
+    byId("createCenter").disabled = !!center;
+}
+
+async function openRegistration(lot="", qr="") {
+    if (!canRegister()) return showToast("Se requiere un perfil de operación o administración.","warning");
+    resetRegistration();
+    const centers = appState.data.centers;
+    if (!centers.length) return showToast("Primero registra un centro de acopio.","warning");
+    byId("createCenter").replaceChildren(...centers.map(c => new Option(c.name, c.id)));
+    byId("createBatch").replaceChildren(new Option("Sin lote asignado", ""),
+        ...appState.data.batches.map(b => new Option(b.code || "Sin código", b.id)));
+    byId("createBatch").value = lot;
+    alignCenter();
+    byId("createQr").value = qr;
+    openModal("modalCreateDevice");
+}
+
+async function checkPhoto(file) {
+    if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type) || !file.size || file.size > 5242880)
+        throw new Error("Selecciona una foto JPG, PNG o WebP de hasta 5 MiB.");
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+        image.src = url;
+        await image.decode();
+        if (image.naturalWidth * image.naturalHeight > 25000000) throw new Error();
+    } catch {
+        throw new Error("La foto no se pudo leer o supera los 25 megapíxeles. Selecciona otra.");
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
 function initDevicesCrud() {
+    byId("createBatch").addEventListener("change",alignCenter);
+    byId("filterBatch").addEventListener("change",renderDevicesTable);
     const searchInput = document.getElementById("filterSearch");
     const catSelect = document.getElementById("filterCategory");
     const centerSelect = document.getElementById("filterCenter");
@@ -754,30 +853,16 @@ function initDevicesCrud() {
         catSelect.value = "";
         centerSelect.value = "";
         stateSelect.value = "";
+        byId("filterBatch").value = "";
         renderDevicesTable();
     });
 
     document.getElementById("btnExportDevicesCsv").addEventListener("click", exportDevicesCsv);
-    document.getElementById("btnOpenCreateDevice").addEventListener("click", async () => {
-        try {
-            const headers = { Authorization: `Bearer ${ApiService.token}` };
-            const [centers, batches] = await Promise.all(["centers", "batches"].map(async resource => {
-                const response = await fetch(`${API_BASE_URL}/devices/${resource}`, { headers });
-                if (!response.ok) throw new Error("Inicia sesión para consultar centros y lotes.");
-                return response.json();
-            }));
-            if (centers.length === 0) throw new Error("Registra un centro de acopio antes de ingresar equipos.");
-            document.getElementById("createCenter").replaceChildren(...centers.map(c => new Option(c.nombre, c.id_centro)));
-            document.getElementById("createBatch").replaceChildren(new Option("Sin lote asignado", ""),
-                ...batches.map(b => new Option(b.codigo_lote, b.id_lote)));
-            openModal("modalCreateDevice");
-        } catch (error) {
-            showToast(error.message, "error");
-        }
-    });
+    byId("btnOpenCreateDevice").onclick = () => openRegistration();
 
     const btnGenModal = document.getElementById("btnModalGenQr");
     const qrModalInput = document.getElementById("createQr");
+    qrModalInput.onchange = () => { qrModalInput.value = qrModalInput.value.trim().toUpperCase(); };
     btnGenModal.addEventListener("click", () => {
         const rand = Math.floor(100 + Math.random() * 900);
         const prefix = document.getElementById("createCategory").value === "Computadoras" ? "PC" :
@@ -793,7 +878,7 @@ function initDevicesCrud() {
     const photo = document.getElementById("createDevicePhoto");
     const preview = document.getElementById("createPhotoPreview");
     const submit = document.getElementById("btnSubmitCreateDevice");
-    let pendingPhotoQr = null;
+
     function refreshPreview() {
         if (preview.hasAttribute("src")) URL.revokeObjectURL(preview.src);
         preview.removeAttribute("src");
@@ -847,7 +932,7 @@ function initDevicesCrud() {
         const photoFile = photoInput && photoInput.files && photoInput.files[0];
         if (!photoFile) {
             alertBox.className = "alert-box alert-error";
-            alertBox.textContent = "Es obligatorio adjuntar una fotografía del equipo para registrar la evidencia física en Amazon S3 (bucket configurado por entorno).";
+            alertBox.textContent = "Es obligatorio adjuntar una fotografía del equipo como evidencia.";
             alertBox.classList.remove("d-none");
             return;
         }
@@ -861,37 +946,19 @@ function initDevicesCrud() {
         }
 
         const newDevice = {
-            id: appState.data.devices.length + 1,
-            codigo_qr: qr,
-            numero_serie: document.getElementById("createSerial").value.trim() || `SN-${qr.replace('QR-', '')}`,
-            categoria: category,
-            modelo: model,
-            id_lote: Number(document.getElementById("createBatch").value) || null,
-            id_condicion: document.getElementById("createCondition").selectedIndex + 1,
-            id_centro_inicial: Number(document.getElementById("createCenter").value),
-            lote: document.getElementById("createBatch").selectedOptions[0]?.textContent || "",
-            centro: document.getElementById("createCenter").selectedOptions[0]?.textContent,
-            peso_kg: weight,
-            condicion: document.getElementById("createCondition").value,
-            estado_actual: "REGISTRADO",
-            specs: document.getElementById("createSpecs").value.trim() || "Estándar de fábrica",
-            observaciones: document.getElementById("createObs").value.trim() || "Recepción inicial por operador con evidencia fotográfica en S3",
-            clasificacion: null,
-            evidencias: [],
-            historial: [
-                {
-                    sec: 1,
-                    estado: "REGISTRADO",
-                    fecha: new Date().toISOString().replace('T', ' ').substring(0, 16),
-                    user: appState.currentUser.username,
-                    obs: document.getElementById("createObs").value.trim() || "Ingreso inicial en inventario"
-                }
-            ]
+            codigo_qr: qr, categoria: category, modelo: model, peso_kg: weight,
+            numero_serie: byId("createSerial").value.trim() || null,
+            id_lote: Number(byId("createBatch").value) || null,
+            id_condicion: byId("createCondition").selectedIndex + 1,
+            id_centro_inicial: Number(byId("createCenter").value),
+            specs: byId("createSpecs").value.trim() || null,
+            observaciones: byId("createObs").value.trim() || null
         };
 
         if (submit.disabled) return;
         try {
             submit.disabled = true;
+            await checkPhoto(photoFile);
             if (pendingPhotoQr !== qr) {
                 await ApiService.createDevice(newDevice);
                 pendingPhotoQr = qr;
@@ -903,15 +970,19 @@ function initDevicesCrud() {
             for (const field of createForm.querySelectorAll(":disabled")) field.disabled = false;
             submit.textContent = "Guardar e Ingresar a Inventario";
             showToast(`Equipo ${qr} y fotografía guardados.`, "success");
+            submit.disabled = false;
             closeModal("modalCreateDevice");
             createForm.reset();
             alertBox.classList.add("d-none");
             renderAllViews();
         } catch (err) {
             alertBox.className = "alert-box alert-error";
-            alertBox.textContent = pendingPhotoQr ? `Equipo ${qr} guardado. ${err.message} Reintenta la carga.` : err.message;
+            if (pendingPhotoQr) await ApiService.refresh().then(renderAllViews).catch(()=>{});
+            const message = err instanceof TypeError ? "No se pudo conectar con el servidor." : err.message;
+            alertBox.textContent = pendingPhotoQr ? `Equipo ${qr} guardado. ${message} Reintenta la carga.` : message;
             if (pendingPhotoQr) submit.textContent = "Reintentar fotografía";
             alertBox.classList.remove("d-none");
+            alertBox.scrollIntoView({block:"nearest"});
         } finally {
             submit.disabled = false;
         }
@@ -925,6 +996,7 @@ function initDevicesCrud() {
         const weight = parseFloat(document.getElementById("editWeight").value);
 
         const updatedData = {
+            revision: Number(editForm.dataset.revision),
             numero_serie: document.getElementById("editSerial").value.trim(),
             peso_kg: weight,
             id_condicion: document.getElementById("editCondition").selectedIndex + 1,
@@ -932,7 +1004,13 @@ function initDevicesCrud() {
             observaciones: document.getElementById("editObs").value.trim()
         };
 
-        if (!await ApiService.mutate("/" + encodeURIComponent(qr), "PUT", updatedData)) return;
+        const original = JSON.parse(editForm.dataset.original);
+        for (const key of Object.keys(original)) if (updatedData[key] === original[key]) delete updatedData[key];
+        if (Object.keys(updatedData).length === 1) return showToast("No hay cambios que guardar.");
+        if (!await ApiService.mutate("/" + encodeURIComponent(qr), "PATCH", updatedData)) {
+            await ApiService.refresh().then(renderAllViews).catch(()=>{});
+            return;
+        }
         showToast(`Dispositivo ${qr} actualizado correctamente.`, "success");
         closeModal("modalEditDevice");
         renderAllViews();
@@ -992,6 +1070,7 @@ function renderDevicesTable() {
             (d.numero_serie && d.numero_serie.toLowerCase().includes(search)) ||
             d.modelo.toLowerCase().includes(search) ||
             (d.specs && d.specs.toLowerCase().includes(search));
+        if (byId("filterBatch").value && d.id_lote !== Number(byId("filterBatch").value)) return false;
         const matchesCat = !cat || d.categoria === cat;
         const matchesCenter = !center || d.centro === center;
         const matchesState = !state || d.estado_actual === state;
@@ -1008,7 +1087,7 @@ function renderDevicesTable() {
     filtered.forEach(d => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></td>
+            <td class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong>${!d.tiene_foto ? '<br><button class="btn btn-outline btn-sm" onclick="trackFromAnywhere(this.closest(\'tr\').querySelector(\'strong\').textContent)">Foto pendiente</button>' : ""}</td>
             <td class="font-mono text-muted">${escapeHtml(d.numero_serie || '—')}</td>
             <td>
                 <div><strong>${escapeHtml(d.modelo)}</strong></div>
@@ -1021,8 +1100,8 @@ function renderDevicesTable() {
             <td>
                 <div class="action-btn-group">
                     <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openViewModal(this.dataset.qr)">Detalle</button>
-                    <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openEditModal(this.dataset.qr)">Editar</button>
-                    <button class="btn btn-danger btn-sm btn-delete-action" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openDeleteModal(this.dataset.qr)" ${!isAdmin ? 'disabled title="Restringido al Administrador"' : ''}>Baja</button>
+                    <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openEditModal(this.dataset.qr)" ${!canEdit() || d.destino || d.en_transito ? 'disabled title="Edición no disponible para este rol o estado"' : ""}>Editar</button>
+                    <button class="btn btn-danger btn-sm btn-delete-action" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openDeleteModal(this.dataset.qr)" ${!isAdmin || d.destino || d.en_transito ? 'disabled title="Baja no disponible para este rol o estado"' : ''}>Baja</button>
                 </div>
             </td>
         `;
@@ -1090,6 +1169,7 @@ function openEditModal(qr) {
 
     document.getElementById("editQrHidden").value = dev.codigo_qr;
     document.getElementById("editQrDisplay").value = dev.codigo_qr;
+    byId("deviceEditModalForm").dataset.revision = dev.revision;
     document.getElementById("editSerial").value = dev.numero_serie || "";
     document.getElementById("editWeight").value = dev.peso_kg;
     document.getElementById("editCondition").value = dev.condicion;
@@ -1098,6 +1178,10 @@ function openEditModal(qr) {
     document.getElementById("editSpecs").value = dev.specs || "";
     document.getElementById("editObs").value = dev.observaciones || "";
 
+    byId("deviceEditModalForm").dataset.original = JSON.stringify({
+        numero_serie: dev.numero_serie || "", peso_kg: dev.peso_kg, id_condicion: dev.id_condicion,
+        specs: dev.specs || "", observaciones: dev.observaciones || ""
+    });
     openModal("modalEditDevice");
 }
 
@@ -1164,13 +1248,13 @@ function initBatchesCrud() {
         const newBatch = {
             id: appState.data.batches.length + 1,
             code: code,
-            generator: document.getElementById("batchGenerator").value,
+            generator: byId("batchGenerator").selectedOptions[0].textContent,
             center: document.getElementById("batchCenter").value,
             date: new Date().toISOString().substring(0, 10),
             declaredUnits: parseInt(document.getElementById("batchUnits").value),
             declaredKg: parseFloat(document.getElementById("batchWeight").value),
             status: "EN_RECEPCION",
-            notes: document.getElementById("batchNotes").value.trim() || "Ingreso programado"
+            notes: byId("batchNotes").value.trim()
         };
 
         if (!await ApiService.mutate("/batches", "POST", {
@@ -1191,8 +1275,13 @@ function renderBatches() {
     container.innerHTML = "";
 
     appState.data.batches.forEach(b => {
-        const devs = appState.data.devices.filter(d => d.lote === b.code);
+        const devs = appState.data.devices.filter(d => d.id_lote === b.id);
         const actualKg = devs.reduce((sum, d) => sum + (parseFloat(d.peso_kg) || 0), 0);
+        const excess = [];
+        if (devs.length > b.declaredUnits) excess.push((devs.length - b.declaredUnits) + " unidades");
+        if (b.declaredKg != null && actualKg > b.declaredKg + 1e-6) {
+            excess.push((actualKg - b.declaredKg).toFixed(2) + " kg");
+        }
         const progressPct = Math.min(((devs.length / b.declaredUnits) * 100), 100).toFixed(0);
 
         const card = document.createElement("div");
@@ -1216,15 +1305,16 @@ function renderBatches() {
             </div>
 
             <div class="flex-between font-12 mt-2 text-muted">
-                <span>Peso declarado: <strong>${b.declaredKg.toFixed(1)} kg</strong></span>
-                <span>Peso pesado: <strong>${actualKg.toFixed(1)} kg</strong></span>
+                <span>Peso declarado: <strong>${b.declaredKg == null ? "Sin declarar" : b.declaredKg.toFixed(1) + " kg"}</strong></span>
+                <span>Peso medido: <strong>${actualKg.toFixed(2)} kg</strong></span>
             </div>
 
+            ${excess.length ? `<p class="alert-box alert-error">Revisar lote. Exceso de ${excess.join(" y ")}.</p>` : ""}
             <p class="mt-2 text-muted font-12"><em>${escapeHtml(b.notes || '')}</em></p>
 
             <div class="mt-3 flex-between">
-                <button class="btn btn-outline btn-sm" data-batch="${escapeHtml(b.code)}" onclick="filterByBatch(this.dataset.batch)">Ver ${devs.length} Equipos</button>
-                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('btnOpenCreateDevice').click();">Agregar Ítem</button>
+                <button class="btn btn-outline btn-sm" data-batch="${b.id}" onclick="filterByBatch(this.dataset.batch)">Ver ${devs.length} Equipos</button>
+                <button class="btn btn-secondary btn-sm" onclick="openRegistration(${b.id})" ${canRegister()?"":"disabled"}>Agregar Ítem</button>
             </div>
         `;
         container.appendChild(card);
@@ -1233,64 +1323,113 @@ function renderBatches() {
 
 function filterByBatch(code) {
     navigateTo("devices");
-    document.getElementById("filterSearch").value = code;
+    byId("btnResetFilters").click();
+    byId("filterBatch").value = code;
     renderDevicesTable();
 }
 
 // ==============================================================================
 // 12. VISTA 4: TALLER Y EVALUACIÓN TÉCNICA (RN-02 / RN-04)
 // ==============================================================================
-function initTechnicalEvaluation() {
-    const classSelect = document.getElementById("evalClassification");
-    const donationBox = document.getElementById("donationPermissionBox");
-    const donationCheck = document.getElementById("evalApproveDonation");
-    const rn04Warning = document.getElementById("rn04ViolationWarning");
+// Keep the selected QR and its draft together even when a refresh reorders options.
+// Datos en memoria de esta sesión. Nunca trasladar un borrador a otro QR.
+const drafts = new Map();
 
-    classSelect.addEventListener("change", () => {
-        if (classSelect.value === "4") { // NO_RECUPERABLE
-            donationCheck.checked = false;
-            donationCheck.disabled = true;
-            donationBox.style.opacity = "0.5";
-            rn04Warning.classList.remove("d-none");
-        } else {
-            donationCheck.disabled = false;
-            donationBox.style.opacity = "1";
-            donationCheck.checked = classSelect.value === "1";
-            rn04Warning.classList.add("d-none");
+function bindDraft(form, select) {
+    const fields = [...form.querySelectorAll("input,textarea,select")].filter(field => field !== select);
+    const records = new Map();
+    drafts.set(form, records);
+    select.addEventListener("change", () => {
+        const previous = select.dataset.qr;
+        const qr = select.value;
+        if (previous === qr) return;
+        if (previous) {
+            records.set(previous, {
+                operation: form.dataset.operation,
+                values: fields.map(field => field.type === "checkbox" ? field.checked : field.value)
+            });
         }
-    });
-
-    const form = document.getElementById("techEvaluationForm");
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        // Control de Rol RN-02 y Mínimo Privilegio
-        if (appState.currentUser.rol !== "ROL_TECNICO") {
-            showToast("Acceso denegado (RN-02): Solo un Técnico Especialista puede registrar evaluaciones.", "error");
-            return;
-        }
-
-        const qr = document.getElementById("evalDeviceSelect").value;
-        const classVal = classSelect.value;
-        const approveDonation = donationCheck.checked;
-
-        // Regla RN-04: Bloqueo estricto
-        if (classVal === "4" && approveDonation) {
-            showToast("Violación RN-04: Un equipo no recuperable no puede asignarse a un beneficiario social.", "error");
-            return;
-        }
-
-        if (!await ApiService.mutate("/evaluations", "POST", {
-            codigo_qr: qr, id_clasificacion: Number(classVal), aprobado_reutilizacion: approveDonation,
-            diagnostico_funcional: document.getElementById("evalBootStatus").value + " · " +
-                document.getElementById("evalFuncDiag").value.trim(),
-            diagnostico_estetico: document.getElementById("evalAesthDiag").value.trim()
-        })) return;
-        showToast("Evaluación guardada para " + qr, "success");
         form.reset();
-        classSelect.dispatchEvent(new Event("change"));
-        renderTechnicalView();
+        select.value = qr;
+        select.dataset.qr = qr;
+        const draft = records.get(qr);
+        delete form.dataset.operation;
+        if (draft) {
+            if (draft.operation) form.dataset.operation = draft.operation;
+            fields.forEach((field, i) => {
+                if (field.type === "checkbox") field.checked = draft.values[i];
+                else field.value = draft.values[i];
+            });
+        }
+        if (form.id === "techEvaluationForm") updateDonation();
     });
+}
+
+function showCandidates(select, devices, empty) {
+    const previous = select.value;
+    const form = select.form;
+    const records = drafts.get(form);
+    const valid = new Set(devices.map(d => d.codigo_qr));
+    for (const qr of records?.keys() || []) if (!valid.has(qr)) records.delete(qr);
+    select.replaceChildren(new Option(devices.length ? "Selecciona un dispositivo" : empty, ""),
+        ...devices.map(d => new Option(
+            `${d.codigo_qr} — ${d.modelo} · ${d.estado_actual} · ${d.centro}`, d.codigo_qr)));
+    if (valid.has(previous)) {
+        select.value = previous;
+    } else if (previous) {
+        form.reset();
+        delete form.dataset.operation;
+        if (form.id === "techEvaluationForm") updateDonation();
+    }
+    select.dataset.qr = select.value;
+}
+
+function updateDonation() {
+    const valid = byId("evalClassification").value === "1" && byId("evalBootStatus").value === "OK";
+    byId("evalApproveDonation").disabled = !valid;
+    if (!valid) byId("evalApproveDonation").checked = false;
+    byId("rn04ViolationWarning").classList.toggle("d-none",valid || !byId("evalBootStatus").value);
+}
+
+function initTechnicalEvaluation() {
+    const form = byId("techEvaluationForm");
+    const select = byId("evalDeviceSelect");
+    const button = byId("btnSubmitEvaluation");
+    bindDraft(form, select);
+    for (const id of ["evalClassification","evalBootStatus"]) byId(id).onchange = updateDonation;
+    form.oninput = () => { delete form.dataset.operation; };
+    updateDonation();
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (button.disabled || !allowed("ROL_TECNICO")) return;
+        const qr = select.value;
+        const pieza = byId("partName").value.trim() || null;
+        const estado_pieza = byId("partCondition").value.trim() || null;
+        if (!!pieza !== !!estado_pieza) return showToast("Completa la pieza y su condición.","error");
+        form.dataset.operation ||= crypto.randomUUID();
+        const data = {
+            codigo_qr:qr, encendido:byId("evalBootStatus").value, operacion:form.dataset.operation,
+            id_clasificacion:Number(byId("evalClassification").value),
+            aprobado_reutilizacion:byId("evalApproveDonation").checked,
+            diagnostico_funcional:byId("evalFuncDiag").value.trim(),
+            diagnostico_estetico:byId("evalAesthDiag").value.trim(), pieza, estado_pieza
+        };
+        button.disabled = true;
+        form.inert = true;
+        try {
+            if (!await ApiService.mutate("/evaluations","POST",data)) return;
+            form.reset();
+            select.value = "";
+            delete form.dataset.operation;
+            updateDonation();
+            renderTechnicalView();
+            drafts.get(form).delete(qr);
+            showToast("Evaluación guardada para " + qr,"success");
+        } finally {
+            form.inert = false;
+            button.disabled = !allowed("ROL_TECNICO") || select.options.length < 2;
+        }
+    };
 }
 
 function renderTechnicalView() {
@@ -1305,26 +1444,15 @@ function renderTechnicalView() {
     submitBtn.disabled = !isTech;
 
     const select = document.getElementById("evalDeviceSelect");
-    select.innerHTML = "";
     const pending = appState.data.devices.filter(d => !d.destino && !d.en_transito && d.estado_actual !== "TRAZABILIDAD_CERRADA");
-
-    if (pending.length === 0) {
-        select.innerHTML = `<option value="">Todos los equipos se encuentran evaluados</option>`;
-        submitBtn.disabled = true;
-    } else {
-        pending.forEach(d => {
-            const opt = document.createElement("option");
-            opt.value = d.codigo_qr;
-            opt.textContent = `${escapeHtml(d.codigo_qr)} — ${escapeHtml(d.modelo)} (${d.condicion}) en ${escapeHtml(d.centro)}`;
-            select.appendChild(opt);
-        });
-    }
+    showCandidates(select,pending,"Sin equipos disponibles");
+    submitBtn.disabled = !isTech || !pending.length || select.form.inert;
 
     const historyList = document.getElementById("evalHistoryList");
     historyList.innerHTML = "";
     const evaluated = appState.data.devices.filter(d => d.clasificacion);
 
-    evaluated.slice(0, 6).forEach(d => {
+    evaluated.forEach(d => {
         const item = document.createElement("div");
         item.className = "subcard mb-2";
         item.innerHTML = `
@@ -1333,7 +1461,8 @@ function renderTechnicalView() {
                 <span class="badge ${d.clasificacion === 'REUTILIZABLE' ? 'badge-green' : d.clasificacion === 'REPARABLE' ? 'badge-amber' : 'badge-red'}">${d.clasificacion}</span>
             </div>
             <p class="font-12 text-muted mt-1">Ubicación: ${escapeHtml(d.centro)} | Estado: ${d.estado_actual}</p>
-            <p class="font-12 mt-1"><em>${escapeHtml(d.specs || '')}</em></p>
+            <p class="font-12 mt-1">${escapeHtml(d.evaluacion.diagnostico_funcional)}</p>
+            ${d.evaluacion.pieza ? `<p>Pieza recuperada · ${escapeHtml(d.evaluacion.pieza)} (${escapeHtml(d.evaluacion.estado_pieza)})</p>` : ""}
         `;
         historyList.appendChild(item);
     });
@@ -1419,12 +1548,12 @@ function renderMovements() {
             <td class="font-mono">${m.weightKg.toFixed(2)}</td>
             <td><span class="badge ${m.status === 'ENTREGADO' ? 'badge-green' : 'badge-amber'}">${m.status}</span></td>
             <td>
-                ${m.status === 'EN_TRANSITO' ? `
+                ${m.status === 'EN_TRANSITO' && canMove() ? `
                     <button class="btn btn-primary btn-sm" onclick="confirmMovementDelivery(${m.id})">
                         Confirmar Entrega
                     </button>
                 ` : `
-                    <span class="text-muted font-12">Cerrado</span>
+                    <span class="text-muted font-12">Sin acciones</span>
                 `}
             </td>
         `;
@@ -1450,11 +1579,8 @@ function initTraceability() {
         trackDevice(query);
     });
 
-    document.querySelectorAll(".tag-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-            input.value = btn.getAttribute("data-qr");
-            btnSearch.click();
-        });
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter") btnSearch.click();
     });
 
     formTransition.addEventListener("submit", async (e) => {
@@ -1495,32 +1621,47 @@ function initTraceability() {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
 
-            showToast(`Subiendo evidencia ${file.name} al bucket S3...`, "info");
+            const qr = appState.trackedQr;
+            const token = ApiService.token;
+            fileInput.value = "";
+            if (!qr || !token) return;
+            btnUpload.disabled = true;
+            showToast(`Subiendo evidencia para ${qr}…`, "info");
             try {
-                await ApiService.uploadEvidence(appState.trackedQr, file);
-                showToast(`Evidencia fotográfica subida a S3 con éxito (bucket configurado)`, "success");
-                fileInput.value = "";
-                await renderTraceEvidences(appState.trackedQr);
+                await checkPhoto(file);
+                if (token !== ApiService.token || qr !== appState.trackedQr) return;
+                await ApiService.uploadEvidence(qr, file);
+                if (token !== ApiService.token) return;
+                showToast(`Fotografía guardada para ${qr}.`, "success");
+                if (qr === appState.trackedQr) await renderTraceEvidences(qr);
+                await ApiService.refresh().then(renderAllViews).catch(() => {
+                    showToast("Foto guardada. Vuelve a consultar el inventario.", "info");
+                });
             } catch (err) {
-                showToast(`Error al subir evidencia: ${err.message}`, "error");
+                if (token === ApiService.token) showToast(`Error al subir evidencia: ${err.message}`, "error");
+            } finally {
+                btnUpload.disabled = !canEdit();
             }
         });
     }
 }
 
+let galleryRequest = 0;
 async function renderTraceEvidences(qr) {
     const galleryEl = document.getElementById("evidenceGalleryList");
     if (!galleryEl) return;
+    const request = ++galleryRequest;
     for (const img of galleryEl.querySelectorAll('img[src^="blob:"]')) URL.revokeObjectURL(img.src);
     galleryEl.textContent = "Consultando evidencias…";
     
     try {
         const evidences = await ApiService.getEvidences(qr);
+        if (request !== galleryRequest || qr !== appState.trackedQr) return;
         galleryEl.innerHTML = "";
         if (!evidences || evidences.length === 0) {
             galleryEl.innerHTML = `
                 <div style="grid-column: 1 / -1; padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; text-align: center; color: #64748b; font-size: 0.8rem;">
-                    Sin fotografías adjuntas. Haz clic en "Subir Foto a S3" para registrar evidencia fotográfica en el bucket configurado.
+                    Sin fotografías adjuntas. Usa «Subir foto» si tu perfil permite agregar evidencias.
                 </div>
             `;
             return;
@@ -1535,7 +1676,9 @@ async function renderTraceEvidences(qr) {
                     headers: {Authorization: `Bearer ${ApiService.token}`}
                 });
                 if (!response.ok) throw new Error("No se pudo leer la foto");
-                fileUrl = URL.createObjectURL(await response.blob());
+                const blob = await response.blob();
+                if (request !== galleryRequest || qr !== appState.trackedQr) return;
+                fileUrl = URL.createObjectURL(blob);
             }
             const fileName = escapeHtml(ev.file_name || ev.filename || `EVID-${qr}.jpg`);
             const s3Badge = ev.is_local ? "Almacenamiento Local" : "Amazon S3 (bucket configurado)";
@@ -1560,20 +1703,26 @@ async function renderTraceEvidences(qr) {
             galleryEl.appendChild(card);
         }
     } catch {
+        if (request !== galleryRequest || qr !== appState.trackedQr) return;
         galleryEl.innerHTML = '<span class="text-muted font-12">No se pudieron recuperar las evidencias.</span>';
     }
 }
 
 function trackDevice(qr) {
-    const found = appState.data.devices.find(d => d.codigo_qr === qr || (d.numero_serie && d.numero_serie === qr));
+    const found = appState.data.devices.find(d => d.codigo_qr === qr)
+        || appState.data.devices.find(d => d.numero_serie && d.numero_serie.toUpperCase() === qr);
     const container = document.getElementById("traceabilityDetails");
 
     if (!found) {
         showToast(`No se encontró ningún activo con identificador "${qr}".`, "error");
         container.classList.add("d-none");
+        appState.trackedQr = null;
         return;
     }
 
+    if (appState.trackedQr !== found.codigo_qr) byId("stateObs").value = "";
+    byId("transitionStateForm").hidden = found.estado_actual !== "REGISTRADO" || found.en_transito ||
+        !allowed("ROL_ADMIN","ROL_LOGISTICA","ROL_TECNICO");
     appState.trackedQr = found.codigo_qr;
     container.classList.remove("d-none");
 
@@ -1591,7 +1740,10 @@ function trackDevice(qr) {
         <p><strong>Condición:</strong> ${found.condicion}</p>
         <p><strong>Clasificación Ambiental:</strong> ${found.clasificacion || 'Pendiente'}</p>
         <p><strong>Especificaciones:</strong> ${escapeHtml(found.specs || 'N/A')}</p>
-        <p class="mt-2 text-muted font-12">Repositorio Digital de Evidencias: <code>EVID-${found.codigo_qr.toLowerCase()}.jpg</code></p>
+        <p><strong>Encendido:</strong> ${escapeHtml(found.evaluacion?.encendido || "Sin verificar")}</p>
+        <p><strong>Pieza recuperada:</strong> ${found.evaluacion?.pieza
+            ? escapeHtml(found.evaluacion.pieza + " · " + found.evaluacion.estado_pieza)
+            : "Sin registro en el último dictamen"}</p>
     `;
 
     const timeline = document.getElementById("timelineContainer");
@@ -1626,12 +1778,13 @@ async function renderHybridCloudStatus(qr) {
     const existing = document.getElementById("hybridCloudStatusBox");
     if (existing) existing.remove();
 
+    const request = galleryRequest;
     const [dossier, serverlessReport] = await Promise.all([
         ApiService.getFullDossier(qr),
         ApiService.getServerlessComplianceReport(qr),
     ]);
 
-    if (!dossier && !serverlessReport) return;
+    if (request !== galleryRequest || qr !== appState.trackedQr || (!dossier && !serverlessReport)) return;
 
     const box = document.createElement("div");
     box.id = "hybridCloudStatusBox";
@@ -1683,6 +1836,7 @@ function openPrintCertificateModal(qr) {
 // 15. VISTA 7: DESTINO FINAL Y CERTIFICACIÓN DE CIERRE (RN-08)
 // ==============================================================================
 function initFinalDestination() {
+    bindDraft(byId("finalDestinationForm"),byId("destDeviceSelect"));
     const form = document.getElementById("finalDestinationForm");
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1698,6 +1852,9 @@ function initFinalDestination() {
         const date = document.getElementById("destDate").value;
         const obs = document.getElementById("destObservations").value.trim();
 
+        if (form.inert || !confirm(`¿Cerrar definitivamente ${qr} para ${entity} con acta ${certNum}?`)) return;
+        form.inert = true;
+        try {
         if (!await ApiService.mutate("/final-destination", "POST", {
             codigo_qr: qr, id_tipo_destino: Number(document.getElementById("destTypeSelect").value),
             entidad_receptora: entity, certificado_numero: certNum, fecha_entrega: date, observaciones: obs
@@ -1705,31 +1862,25 @@ function initFinalDestination() {
         showToast(`Destino final certificado y trazabilidad cerrada para ${qr} (RN-08).`, "success");
         form.reset();
         renderFinalDestinationView();
+        drafts.get(form).delete(qr);
+        } finally {
+            form.inert = false;
+        }
         renderDashboard();
     });
 }
 
 function renderFinalDestinationView() {
     const select = document.getElementById("destDeviceSelect");
-    select.innerHTML = "";
 
     const ready = appState.data.devices.filter(d => 
         (d.estado_actual === "LISTO_DONACION" || d.estado_actual === "TRANSFERIDO_RECICLAJE") &&
         !d.destino && !d.en_transito
     );
 
-    if (ready.length === 0) {
-        select.innerHTML = `<option value="">No hay equipos pendientes de cierre (todos procesados)</option>`;
-        document.getElementById("btnSubmitFinalDest").disabled = true;
-    } else {
-        document.getElementById("btnSubmitFinalDest").disabled = false;
-        ready.forEach(d => {
-            const opt = document.createElement("option");
-            opt.value = d.codigo_qr;
-            opt.textContent = `${escapeHtml(d.codigo_qr)} — ${escapeHtml(d.modelo)} [${d.estado_actual}] (${d.peso_kg} kg)`;
-            select.appendChild(opt);
-        });
-    }
+    showCandidates(select,ready,"Sin equipos aptos para cierre");
+    byId("btnSubmitFinalDest").disabled = !ready.length || !canClose();
+    byId("btnSubmitFinalDest").title = canClose() ? "" : "Solo administración, logística o auditoría";
 
     const list = document.getElementById("closedCertificatesList");
     list.innerHTML = "";
@@ -1916,20 +2067,38 @@ function initAccessibility() {
     });
 }
 
+function example(predicate, action = d=>trackFromAnywhere(d.codigo_qr)) {
+    const device = appState.data.devices.find(predicate);
+    if (device) action(device);
+    else showToast("No hay un equipo con ese estado en la sesión actual.","warning");
+}
+
+function renderExamples() {
+    const tags = document.querySelector(".quick-tags");
+    tags.replaceChildren();
+    for (const d of appState.data.devices.slice(0,4)) {
+        const button = document.createElement("button");
+        button.className = "tag-btn";
+        button.textContent = d.codigo_qr + " · " + d.estado_actual;
+        button.onclick = () => trackFromAnywhere(d.codigo_qr);
+        tags.append(button);
+    }
+}
+
 function initTestCases() {
     const grid = document.getElementById("testCasesGrid");
     if (!grid) return;
     grid.innerHTML = "";
 
     const testCases = [
-        { id: "CP-01", name: "Control de Acceso Basado en Roles (RBAC)", desc: "Valida que los roles sin privilegio sean denegados en dictámenes técnicos.", action: () => { navigateTo("technical"); showToast("CP-01: Usuario Carlos (Operador) tiene restringida la evaluación por PoLP.", "info"); } },
-        { id: "CP-02", name: "Registro y Código QR Único", desc: "El sistema bloquea la inserción de códigos QR repetidos.", action: () => { openModal("modalCreateDevice"); document.getElementById("createQr").value = "QR-UIDA-PC-001"; showToast("CP-02: Intenta guardar con QR duplicado QR-UIDA-PC-001.", "warning"); } },
-        { id: "CP-03", name: "Transición de Estado Atómica", desc: "Verifica que el ciclo de vida avance de forma inmutable sellando secuencias.", action: () => { trackFromAnywhere("QR-UIDA-PC-002"); showToast("CP-03: Consulta la secuencia inmutable de estados.", "info"); } },
-        { id: "CP-04", name: "Integridad Referencial y Auditoría", desc: "La eliminación de dispositivos requiere perfil Administrador y motivo formal de baja.", action: () => { openDeleteModal("QR-UIDA-NT-029"); } },
+        { id: "CP-01", name: "Permisos de evaluación", desc: "Comprueba si el perfil actual puede evaluar.", action: () => navigateTo("technical") },
+        { id: "CP-02", name: "Código QR único", desc: "Prueba un código existente en el alta.", action: () => example(d=>true, d=>openRegistration("",d.codigo_qr)) },
+        { id: "CP-03", name: "Transición de estado", desc: "Consulta un equipo registrado.", action: () => example(d=>d.estado_actual==="REGISTRADO") },
+        { id: "CP-04", name: "Baja justificada", desc: "Abre la baja de un equipo disponible con perfil administrador.", action: () => allowed("ROL_ADMIN") ? example(d=>!d.destino&&!d.en_transito,d=>openDeleteModal(d.codigo_qr)) : showToast("Se requiere administración.","warning") },
         { id: "CP-07", name: "Flujo Máximo (Edmonds-Karp)", desc: "Comprueba el cálculo de 3,100 kg/semana en la red de ejemplo original.", action: () => { navigateTo("network"); } },
         { id: "CP-08", name: "Corte Mínimo y Cuellos de Botella", desc: "Alterna al Escenario 2 y comprueba la caída a 2,000 kg/semana en la red de ejemplo original.", action: () => { navigateTo("network"); document.querySelector('[data-scenario="CONTINGENCIA"]').click(); } },
         { id: "CP-09", name: "Integración Matemática con API", desc: "Conexión en vivo con el endpoint /network/optimize-flow.", action: () => { navigateTo("network"); showToast("CP-09: Verificando datos con el motor de optimización.", "info"); } },
-        { id: "CP-14", name: "Trazabilidad Extremo a Extremo", desc: "Línea de vida completa desde REGISTRADO hasta TRAZABILIDAD_CERRADA.", action: () => { trackFromAnywhere("QR-UIDA-PC-001"); } },
+        { id: "CP-14", name: "Trazabilidad Extremo a Extremo", desc: "Línea de vida completa desde REGISTRADO hasta TRAZABILIDAD_CERRADA.", action: () => example(d=>d.destino) },
         { id: "CP-15", name: "Usabilidad e Inclusión Digital", desc: "Verificación de alto contraste, tipografía adaptada e iconografía universal.", action: () => { document.body.classList.toggle("high-contrast"); } }
     ];
 
@@ -1949,15 +2118,54 @@ function initTestCases() {
 // ==============================================================================
 // 18. UTILIDADES GENERALES (MODALES, TOASTS Y RENDER GENERAL)
 // ==============================================================================
+const dialogOpener = new WeakMap();
+const focusable = modal => [...modal.querySelectorAll("button,input,select,textarea,a[href]")]
+    .filter(el => !el.disabled && el.offsetWidth && el.tabIndex >= 0);
+
 window.openModal = function(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove("d-none");
+    const modal = byId(id);
+    if (!modal) return;
+    dialogOpener.set(modal, document.activeElement);
+    modal.classList.remove("d-none");
+    modal.setAttribute("role","dialog");
+    modal.setAttribute("aria-modal","true");
+    modal.querySelector(".modal-close")?.setAttribute("aria-label","Cerrar");
+    const elements = focusable(modal);
+    (elements.find(el=>el.matches("input,select,textarea")) || elements[0])?.focus();
 };
 
 window.closeModal = function(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.add("d-none");
+    const modal = byId(id);
+    if (!modal || (id === "modalCreateDevice" && byId("btnSubmitCreateDevice").disabled)) return;
+    if (id === "modalCreateDevice") resetRegistration();
+    if (id === "modalLogin") byId("loginModalForm").reset();
+    modal.classList.add("d-none");
+    dialogOpener.get(modal)?.focus();
 };
+
+document.addEventListener("keydown", event => {
+    const modal = document.querySelector(".modal-backdrop:not(.d-none)");
+    if (!modal) return;
+    if (event.key === "Escape") closeModal(modal.id);
+    if (event.key !== "Tab") return;
+    const els = focusable(modal);
+    if (!els.length) return;
+    const edge = event.shiftKey ? els[0] : els.at(-1);
+    if (document.activeElement === edge || !modal.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? els.at(-1) : els[0]).focus();
+    }
+});
+
+document.addEventListener("input", event => {
+    const field = event.target;
+    if (field.matches("textarea[required],input[type=text][required]")) {
+        field.setCustomValidity(field.value && !field.value.trim() ? "Escribe algo más que espacios." : "");
+    }
+});
+document.addEventListener("reset", event => {
+    for (const field of event.target.elements) field.setCustomValidity?.("");
+});
 
 function renderAllViews() {
     renderDashboard();
@@ -1967,6 +2175,8 @@ function renderAllViews() {
     renderMovements();
     renderFinalDestinationView();
     renderUserProfile();
+    applyLeastPrivilege();
+    renderExamples();
 }
 
 function showToast(msg, type = "info") {
@@ -1982,7 +2192,7 @@ function showToast(msg, type = "info") {
     if (type === "warning") tag = "AVISO";
 
     toast.innerHTML = `<span class="toast-badge ${type}">[${tag}]</span> <span>${escapeHtml(msg)}</span>`;
-    container.appendChild(toast);
+    container.replaceChildren(toast);
 
     setTimeout(() => {
         toast.style.opacity = "0";
