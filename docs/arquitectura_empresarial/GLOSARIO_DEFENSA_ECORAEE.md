@@ -81,6 +81,7 @@ El número identifica una ficha dentro de una categoría. No indica prioridad. E
 | SLA / RTO / RPO | Service Level Agreement, acuerdo de nivel de servicio. Recovery Time Objective, tiempo objetivo de recuperación. Recovery Point Objective, punto objetivo de recuperación | Ejemplo hipotético con caída a las 10:00. RTO de una hora exige volver a operar a más tardar a las 11:00. RPO de 15 minutos exige poder recuperar al menos hasta las 09:45. |
 | AI / IA / ML | Artificial Intelligence, inteligencia artificial. Machine Learning, aprendizaje automático | Predecir llegadas con datos históricos sería un uso de ML. El cálculo actual de flujo máximo usa capacidades dadas. |
 | Green IT | Green Information Technology, tecnologías de información sostenibles | Medir almacenamiento por expediente ayuda a evaluar el consumo de recursos de la plataforma. |
+| Biomímesis o biomimética | En inglés, *biomimicry*. Consiste en estudiar cómo resuelve la naturaleza un problema y adaptar esa estrategia al diseño de una solución humana. | Inspirarse en el ciclo de nutrientes de un bosque para conectar piezas recuperadas con reparaciones que las necesitan. [Biomimicry Institute](https://biomimicry.org/inspiration/what-is-biomimicry/) |
 
 **Palabras que puedes encontrar en las pruebas.** GET consulta un recurso. UNIQUE impide repetir un valor como el QR. RETURNING devuelve datos de una operación. PRAGMA permite consultar o ajustar opciones en SQLite. PM2 es el nombre del gestor de procesos de la versión histórica.
 

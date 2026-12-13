@@ -2,7 +2,7 @@
 
 Si estás empezando, abre el [diccionario de siglas por semanas](GLOSARIO_DEFENSA_ECORAEE.md). Para leer las tablas, empieza por P (problema), OBJ (objetivo), B (brecha), INI (iniciativa) y KPI (indicador clave de desempeño).
 
-Practica con [30 preguntas por unidad y un simulacro de la semana 16](ESTUDIO_POR_UNIDADES.md).
+Practica con [31 preguntas distribuidas por unidades y un simulacro de la semana 16](ESTUDIO_POR_UNIDADES.md).
 
 **Tesis para abrir la exposición.** La institución necesita poder explicar qué ocurrió con cada aparato retirado, quién autorizó su destino y dónde está su evidencia. El diagnóstico encontró registros dispersos en papel y hojas de cálculo. La transformación empieza al asignar un QR en recepción y termina cuando la organización puede reconstruir la custodia y justificar el destino final. El éxito se mide sobre expedientes completos y decisiones operativas sustentadas.
 
@@ -99,6 +99,12 @@ Para cada KPI indica población, período, fuente y responsable. Si se divide po
 | 3. Consolidación (Meses 5–6 / Sem. 15–24) | INI-05 + Estabilización y corte operativo | Comité ARB, Seguridad/Calidad y Coordinación Logística UIDA | Fase 2 operando sobre datos reales en producción y pruebas integradas end-to-end aprobadas. | Edmonds-Karp leyendo dinámicamente arista_red desde RDS, alarmas CloudWatch activas, retiro definitivo de hojas Excel/WhatsApp y gobierno continuo de cambios bajo el ARB. |
 
 La hoja de ruta de seis meses es una propuesta institucional. En el comité simplificado, el solicitante presenta una RFC con el objetivo, la brecha y los dominios afectados. El ARB evalúa alternativas, impacto y riesgos. Registra en un ADR la decisión o excepción, dueño y plazo. El equipo implementa por PR, reúne evidencia y vuelve a medir el indicador. Un ejemplo es la transición EC2 → ECS: exige actualizar D5, permisos, costos, pruebas del ALB y manual operativo. [Hoja de ruta y gobierno](AEI-03_Semana16_EcoRAEE/).
+
+## Biomímesis y economía circular
+
+La economía circular busca conservar el valor de productos y materiales. La biomímesis aporta un método para diseñar cómo hacerlo. En un bosque, los descomponedores transforman hojas caídas y liberan nutrientes que otras plantas aprovechan. Podemos adaptar ese principio conectando la salida de un proceso con la necesidad de otro. [Biomimicry Institute](https://biomimicry.org/inspiration/what-is-biomimicry/)
+
+En EcoRAEE propondría que el técnico valide cada pieza recuperada, que bodega registre su procedencia y que el taller confirme su instalación en un equipo compatible. El expediente vincularía los códigos de ambos equipos. Así se podría auditar qué pieza se aprovechó, quién la validó y dónde terminó. Es una propuesta de evolución para la semana 15.
 
 ## Preguntas para ensayar ante el profesor
 
