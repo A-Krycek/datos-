@@ -1637,3 +1637,18 @@ body {
         flex-wrap: wrap;
     }
 }
+
+/* Acceso desde teclado y pantallas pequeñas */
+#menuToggle, [hidden] { display: none !important; }
+.toast-container, .toast { pointer-events: none; }
+.toast-container { top: 8px; bottom: auto; right: 8px; max-width: calc(100vw - 16px); }
+.toast { max-width: 100%; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #1672cb; outline-offset: 3px; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 992px) {
+    #menuToggle { display: block !important; width: 100%; border-radius: 0; }
+    #mainNav:not(.expanded) { display: none; }
+    .main-content { height: auto; overflow: visible; }
+    .header-container, .user-session-bar { min-width: 0; }
+    .toast { font-size: 13px; padding: 8px; }
+}

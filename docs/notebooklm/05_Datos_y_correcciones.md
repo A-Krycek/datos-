@@ -1,6 +1,6 @@
 # Bases de datos · Qué se diseñó, qué ejecuta la aplicación y cómo defenderlo
 
-**Pregunta de apertura. ¿Por qué aparecen 51, 11, 12, 13, 14 o 16 tablas?** El script académico de SQL Server de fase 3 declara 51 tablas. Las once entidades funcionales del prototipo son rol_sistema, usuario, categoria_dispositivo, centro_acopio, lote, estado_dispositivo, dispositivo, historial_estado, evaluacion_tecnica, destino_final y evidencia. La migración inicial añade auditoria_eventos, que suma doce. El ejecutor registra versiones en schema_migrations. Con v001 y v002 se esperan trece tablas contando el control técnico. La migración v003 añade arista_red y eleva el total a catorce. v004 añade movimiento y detalle_movimiento. El total previsto es 16, incluidas las tablas técnicas. Comprobar el catálogo del entorno antes de afirmar su estado real.
+**Pregunta de apertura. ¿Por qué aparecen 51, 11, 12, 13, 14 o 16 tablas?** El script académico de SQL Server de fase 3 declara 51 tablas. Las once entidades funcionales del prototipo son rol_sistema, usuario, categoria_dispositivo, centro_acopio, lote, estado_dispositivo, dispositivo, historial_estado, evaluacion_tecnica, destino_final y evidencia. La migración inicial añade auditoria_eventos, que suma doce. El ejecutor registra versiones en schema_migrations. Con v001 y v002 se esperan trece tablas contando el control técnico. La migración v003 añade arista_red y eleva el total a catorce. v004 añade movimiento y detalle_movimiento. v005 incorpora columnas de control, perfil y evaluación sin crear tablas. El total previsto es 16, incluidas las tablas técnicas. Comprobar el catálogo del entorno antes de afirmar su estado real.
 
 ## Corrección del 19 de octubre
 
@@ -19,7 +19,7 @@ El diagrama entidad-relación extendido (EER) describe significado y cardinalida
 
 ## Consulta de control de PostgreSQL
 
-Ejecutar en una conexión autorizada al esquema de la aplicación. El resultado esperado para una base recién migrada es versiones 1 a 4, diez referencias de la segunda migración y otras ocho de v004 en PostgreSQL. Las bases ampliadas pueden tener más restricciones.
+Ejecutar en una conexión autorizada al esquema de la aplicación. El resultado esperado para una base recién migrada es versiones 1 a 5, diez referencias de la segunda migración y otras ocho de v004 en PostgreSQL. Las bases ampliadas pueden tener más restricciones.
 
 ```sql
 SELECT version FROM schema_migrations ORDER BY version;

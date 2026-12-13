@@ -48,4 +48,4 @@ El expediente de G8-001 muestra cero fotografías. El equipo de logística neces
 
 **Auditoría de fuentes**
 
-> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 del resultado v004 y que explique por qué un informe de AWS requiere otra prueba.
+> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 de las correcciones v004 y v005 y que explique por qué un informe de AWS requiere otra prueba.

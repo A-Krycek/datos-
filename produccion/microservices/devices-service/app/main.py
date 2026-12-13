@@ -82,6 +82,9 @@ def _obtener_dispositivo_completo(cursor, id_dispositivo: int):
                    (id_dispositivo,))
     destination = cursor.fetchone()
     disp["destino"] = dict(destination) if destination else None
+    cursor.execute("SELECT 1 FROM evidencia WHERE id_dispositivo=? AND formato_mime IN ('image/png','image/jpeg','image/webp') LIMIT 1",
+                   (id_dispositivo,))
+    disp["tiene_foto"] = cursor.fetchone() is not None
     disp["en_transito"] = custody.pending(cursor, id_dispositivo)
     return disp
 
@@ -215,25 +218,33 @@ def registrar_evaluacion_tecnica(
     if not disp:
         raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
 
-    if eval_in.id_clasificacion != 1 and eval_in.aprobado_reutilizacion:
+    if bool(eval_in.pieza) != bool(eval_in.estado_pieza):
+        raise HTTPException(422, "Indica la pieza y su condición, o deja ambos campos vacíos.")
+    if eval_in.aprobado_reutilizacion and (eval_in.id_clasificacion != 1 or eval_in.encendido != "OK"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="VIOLACIÓN RN-04: Solo un equipo reutilizable puede autorizarse para donación.",
+            detail="VIOLACIÓN RN-04: Solo un equipo reutilizable que encienda correctamente puede autorizarse para donación.",
         )
 
     disp_id = disp["id_dispositivo"]
+    cursor.execute("""SELECT id_dispositivo,id_clasificacion,diagnostico_funcional,diagnostico_estetico,
+                             aprobado_reutilizacion,encendido,pieza,estado_pieza
+                      FROM evaluacion_tecnica WHERE id_tecnico=? AND operacion=?""",
+                   (current_user["user_id"], eval_in.operacion))
+    prior = cursor.fetchone()
+    values = (disp_id, eval_in.id_clasificacion, eval_in.diagnostico_funcional, eval_in.diagnostico_estetico,
+              int(eval_in.aprobado_reutilizacion), eval_in.encendido, eval_in.pieza, eval_in.estado_pieza)
+    if prior:
+        if tuple(dict(prior).values()) != values:
+            raise HTTPException(409, "Esta operación ya se usó con otros datos. Actualiza el expediente.")
+        return {"message": "Evaluación ya guardada", "codigo_qr": eval_in.codigo_qr}
     custody.writable(cursor, disp_id)
     cursor.execute(
         """INSERT INTO evaluacion_tecnica
-           (id_dispositivo, id_clasificacion, diagnostico_funcional, diagnostico_estetico, aprobado_reutilizacion, id_tecnico)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (
-            disp_id,
-            eval_in.id_clasificacion,
-            eval_in.diagnostico_funcional,
-            eval_in.diagnostico_estetico,
-            1 if eval_in.aprobado_reutilizacion else 0, current_user["user_id"],
-        ),
+           (id_dispositivo, id_clasificacion, diagnostico_funcional, diagnostico_estetico, aprobado_reutilizacion,
+            encendido,pieza,estado_pieza,id_tecnico,operacion)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (*values, current_user["user_id"], eval_in.operacion),
     )
     new_state = {1: 5 if eval_in.aprobado_reutilizacion else 3, 2: 4, 3: 6, 4: 6}
     custody.record(cursor, disp_id, new_state[eval_in.id_clasificacion], current_user["user_id"],
@@ -278,9 +289,24 @@ def registrar_destino_final(
         raise HTTPException(409, "Destino incompatible con el dictamen técnico.")
     if not date.fromisoformat(str(disp["fecha_registro"])[:10]) <= dest_in.fecha_entrega <= date.today():
         raise HTTPException(422, "La fecha debe estar entre el registro y hoy.")
-    cursor.execute("SELECT 1 FROM evidencia WHERE id_dispositivo=?", (disp_id,))
-    if not cursor.fetchone():
-        raise HTTPException(409, "Falta evidencia del equipo.")
+    if kind == 1 and evaluation["encendido"] != "OK":
+        raise HTTPException(409, "Se requiere un nuevo dictamen con encendido comprobado.")
+    service = settings.EVIDENCES_SERVICE_URL.rstrip("/")
+    if service:
+        try:
+            check = httpx.get(f"{service}/api/v1/evidences/check-photo/{disp_id}",
+                              headers=build_forward_headers(request), timeout=8)
+            check.raise_for_status()
+            available = check.json().get("available") is True
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(503, "No se pudo verificar la fotografía. Vuelve a intentarlo.") from None
+    elif settings.STORAGE_MODE.lower() == "local":
+        from microservices.shared.photos import available as check_local
+        available = check_local(cursor, disp_id, settings)
+    else:
+        raise HTTPException(503, "El servicio de evidencias no está configurado.")
+    if not available:
+        raise HTTPException(409, "Adjunta una fotografía legible del equipo antes de cerrar.")
     cursor.execute("""INSERT INTO destino_final
         (id_dispositivo,id_tipo_destino,entidad_receptora,certificado_numero,fecha_entrega,observaciones)
         VALUES (?,?,?,?,?,?)""", (disp_id, kind, dest_in.entidad_receptora, dest_in.certificado_numero,
@@ -320,6 +346,15 @@ def registrar_dispositivo(
             detail=f"ERROR CP-02: Ya existe un dispositivo registrado con el código QR '{device_in.codigo_qr}'.",
         )
 
+    if device_in.id_lote is not None:
+        cursor.execute("SELECT centro_nombre FROM lote WHERE id_lote=?", (device_in.id_lote,))
+        lot = cursor.fetchone()
+        if not lot:
+            raise HTTPException(422, "El lote no existe.")
+        cursor.execute("SELECT nombre FROM centro_acopio WHERE id_centro=?", (device_in.id_centro_inicial,))
+        center = cursor.fetchone()
+        if lot["centro_nombre"] and (not center or center["nombre"] != lot["centro_nombre"]):
+            raise HTTPException(409, "Elige el centro de recepción correspondiente al lote.")
     custody.check_capacity(cursor, device_in.id_centro_inicial, 1, device_in.peso_kg)
     cursor.execute(
         """INSERT INTO dispositivo
@@ -566,6 +601,9 @@ def actualizar_dispositivo_parcial(
 
     custody.writable(cursor, disp_id)
     cambios = update_in.model_dump(exclude_unset=True)
+    cursor.execute("SELECT revision FROM dispositivo WHERE id_dispositivo=?", (disp_id,))
+    if cursor.fetchone()["revision"] != cambios.pop("revision"):
+        raise HTTPException(409, "Otra persona modificó el equipo. Actualiza el inventario antes de editar.")
     if not cambios:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -604,7 +642,7 @@ def actualizar_dispositivo_parcial(
 
     if fields:
         params.append(disp_id)
-        cursor.execute(f"UPDATE dispositivo SET {', '.join(fields)} WHERE id_dispositivo = ?", tuple(params))
+        cursor.execute(f"UPDATE dispositivo SET revision=revision+1, {', '.join(fields)} WHERE id_dispositivo = ?", tuple(params))
 
     return _obtener_dispositivo_completo(cursor, disp_id)
 

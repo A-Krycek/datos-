@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from typing import List
 
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
@@ -24,6 +25,7 @@ from microservices.shared.security import (  # noqa: E402
     create_access_token,
     get_current_user,
     verify_password,
+    get_password_hash,
 )
 
 settings = load_settings("auth-service", 8001)
@@ -74,7 +76,7 @@ def login_for_access_token(
 
     role_code = user["role"] if "role" in user.keys() else "ROL_OPERADOR"
     access_token = create_access_token(
-        data={"sub": user["username"], "role": role_code, "user_id": user["id_usuario"]}
+        data={"sub": user["username"], "role": role_code, "user_id": user["id_usuario"], "version": user["version_sesion"]}
     )
     return {
         "access_token": access_token,
@@ -84,15 +86,54 @@ def login_for_access_token(
     }
 
 
-@router.get("/me", response_model=UserResponse)
-def get_user_profile(current_user: dict = Depends(get_current_user)):
-    """Retorna la identidad y el rol activo del usuario autenticado."""
-    return {
-        "id_usuario": current_user["user_id"],
-        "username": current_user["username"],
-        "role": current_user["role"],
-        "activo": True,
-    }
+class Profile(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    nombres: str = Field(min_length=1, max_length=100)
+    apellidos: str = Field(min_length=1, max_length=100)
+    correo: EmailStr
+    telefono: str = Field(pattern=r"^\+?[0-9]{7,15}$")
+    direccion: str = Field(min_length=1, max_length=250)
+
+
+class PasswordChange(BaseModel):
+    actual: SecretStr
+    nueva: SecretStr
+
+
+@router.get("/me")
+def get_user_profile(current_user: dict = Depends(get_current_user), db=Depends(get_db)):
+    cur = db.cursor()
+    cur.execute("""SELECT id_usuario,username,role,activo,nombres,apellidos,correo,telefono,direccion
+                   FROM usuario WHERE id_usuario=?""", (current_user["user_id"],))
+    return dict(cur.fetchone())
+
+
+@router.post("/me")
+def update_profile(profile: Profile, user=Depends(get_current_user), db=Depends(get_db)):
+    db.cursor().execute("""UPDATE usuario SET nombres=?,apellidos=?,correo=?,telefono=?,direccion=?
+                           WHERE id_usuario=?""", (profile.nombres, profile.apellidos, profile.correo,
+                                                    profile.telefono, profile.direccion, user["user_id"]))
+    db.commit()
+    return profile
+
+
+@router.post("/password")
+def change_password(change: PasswordChange, user=Depends(get_current_user), db=Depends(get_db)):
+    current, new = change.actual.get_secret_value(), change.nueva.get_secret_value()
+    cur = db.cursor()
+    cur.execute("SELECT password_hash FROM usuario WHERE id_usuario=?", (user["user_id"],))
+    previous = cur.fetchone()["password_hash"]
+    if not verify_password(current, previous):
+        raise HTTPException(400, "La contraseña actual es incorrecta.")
+    if new == current or len(new.strip()) < 12 or len(new.encode()) > 72:
+        raise HTTPException(422, "Usa otra contraseña de al menos 12 caracteres y hasta 72 bytes.")
+    cur.execute("""UPDATE usuario SET password_hash=?,version_sesion=version_sesion+1
+                   WHERE id_usuario=? AND password_hash=? RETURNING id_usuario""",
+                (get_password_hash(new), user["user_id"], previous))
+    if not cur.fetchone():
+        raise HTTPException(409, "El usuario cambió. Vuelve a iniciar sesión.")
+    db.commit()
+    return {"ok": True}
 
 
 @router.post("/verify", response_model=TokenVerifyResponse)

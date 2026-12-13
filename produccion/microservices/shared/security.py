@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
+from microservices.shared.database import get_db
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
@@ -24,7 +25,7 @@ def _get_secret_key() -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verifica hashes bcrypt con salt adaptativo."""
     try:
-        return pwd_context.verify(plain_password, hashed_password)
+        return len(plain_password.encode()) <= 72 and pwd_context.verify(plain_password, hashed_password)
     except (ValueError, TypeError):
         return False
 
@@ -56,13 +57,18 @@ def decode_token(token: str) -> dict:
         user_id = payload.get("user_id")
         if not username or not role or user_id is None:
             raise credentials_exception
-        return {"user_id": user_id, "username": username, "role": role, "exp": payload.get("exp")}
+        return {"user_id": user_id, "username": username, "role": role, "exp": payload.get("exp"), "version": payload.get("version", 0)}
     except JWTError as exc:
         raise credentials_exception from exc
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+def get_current_user(token: str = Depends(oauth2_scheme), db=Depends(get_db)) -> dict:
     decoded = decode_token(token)
+    cur = db.cursor()
+    cur.execute("SELECT version_sesion,activo FROM usuario WHERE id_usuario=?", (decoded["user_id"],))
+    user = cur.fetchone()
+    if not user or not user["activo"] or user["version_sesion"] != decoded["version"]:
+        raise HTTPException(401, "La sesión caducó. Inicia sesión de nuevo.")
     return {"user_id": decoded["user_id"], "username": decoded["username"], "role": decoded["role"]}
 
 

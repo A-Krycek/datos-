@@ -24,7 +24,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r versiones_academicas/parte_ii/backend/requirements.txt
-        pip install httpx pytest
+        pip install httpx pytest -r produccion/microservices/evidences-service/requirements.txt -r produccion/microservices/auth-service/requirements.txt
 
     - name: Lint backend with Ruff
       run: |

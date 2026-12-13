@@ -35,7 +35,8 @@
                         <span class="session-user-role" id="headerRoleBadge">Operador de Acopio</span>
                     </div>
                 </div>
-                <button type="button" class="btn btn-outline btn-sm" id="btnSwitchSession">Cambiar Sesión</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnSwitchSession">Cambiar sesión</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnLogout" hidden>Salir</button>
                 <div class="system-status-badge online" id="apiStatusBadge">
                     <span class="status-dot"></span> <span id="apiStatusText">Sistema Activo</span>
                 </div>
@@ -45,7 +46,8 @@
 
     <div class="app-layout">
         <!-- Barra de Navegación Lateral -->
-        <aside class="sidebar">
+        <button id="menuToggle" class="btn btn-secondary" aria-expanded="false" aria-controls="mainNav">Menú de módulos</button>
+        <aside id="mainNav" class="sidebar">
             <nav class="nav-menu">
                 <div class="nav-section-title">MONITOREO Y GOBERNANZA</div>
                 <button class="nav-item active" data-view="dashboard">
@@ -261,6 +263,10 @@
                             <input type="text" id="filterSearch" placeholder="Buscar por QR, serie, modelo o procesador..." class="form-control">
                         </div>
                         <div class="filter-group">
+                            <label for="filterBatch">Lote</label>
+                            <select id="filterBatch" class="form-control"><option value="">Todos los lotes</option></select>
+                        </div>
+                        <div class="filter-group">
                             <label for="filterCategory">Categoría:</label>
                             <select id="filterCategory" class="form-control">
                                 <option value="">Todas las Categorías</option>
@@ -333,7 +339,7 @@
                         <h2>Gestión de Lotes de Recepción de RAEE</h2>
                         <p class="view-desc">Recepción consolidada de bajas institucionales y donaciones de la comunidad universitaria.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="openModal('modalCreateBatch')">Registrar Nuevo Lote</button>
+                    <button class="btn btn-primary" id="btnNewLot" onclick="openModal('modalCreateBatch')">Registrar Nuevo Lote</button>
                 </div>
 
                 <div class="batches-grid" id="batchesContainer"></div>
@@ -370,6 +376,7 @@
                                 <div class="form-group">
                                     <label for="evalBootStatus">Prueba de Encendido / POST *</label>
                                     <select id="evalBootStatus" class="form-control" required>
+                                        <option value="">Selecciona el resultado del encendido</option>
                                         <option value="OK">Enciende y completa POST correctamente</option>
                                         <option value="ERROR_POST">Enciende con error de hardware / POST</option>
                                         <option value="NO_POWER">No enciende (fallo en fuente o placa)</option>
@@ -380,6 +387,7 @@
                                 <div class="form-group">
                                     <label for="evalClassification">Clasificación Ambiental *</label>
                                     <select id="evalClassification" class="form-control" required>
+                                        <option value="">Selecciona la clasificación</option>
                                         <option value="1">REUTILIZABLE (Apto para donación directa)</option>
                                         <option value="2">REPARABLE (Mantenimiento en Taller Lab-300)</option>
                                         <option value="3">RECICLABLE (Para despiece de piezas)</option>
@@ -390,17 +398,17 @@
 
                             <div class="form-group">
                                 <label for="evalFuncDiag">Diagnóstico Funcional Detallado *</label>
-                                <textarea id="evalFuncDiag" class="form-control" rows="2" required placeholder="Estado de procesador, memoria RAM, unidad de disco, pantalla, puertos..."></textarea>
+                                <textarea id="evalFuncDiag" maxlength="2000" class="form-control" rows="2" required placeholder="Estado de procesador, memoria RAM, unidad de disco, pantalla, puertos..."></textarea>
                             </div>
 
                             <div class="form-group">
                                 <label for="evalAesthDiag">Diagnóstico Estético y Físico *</label>
-                                <input type="text" id="evalAesthDiag" class="form-control" required placeholder="Ej: Chasis con leves rayas, bisagras firmes, sin fisuras">
+                                <input type="text" id="evalAesthDiag" maxlength="2000" class="form-control" required placeholder="Ej: Chasis con leves rayas, bisagras firmes, sin fisuras">
                             </div>
 
                             <!-- Regla RN-04: Bloqueo de donación si es no recuperable -->
                             <div class="form-group checkbox-group" id="donationPermissionBox">
-                                <input type="checkbox" id="evalApproveDonation" checked>
+                                <input type="checkbox" id="evalApproveDonation" disabled>
                                 <label for="evalApproveDonation">
                                     <strong>Autorizar formalmente para Donación Comunitaria</strong>
                                     <span class="text-muted d-block font-12">Permite que el equipo sea asignado a escuelas rurales o fundaciones.</span>
@@ -408,16 +416,16 @@
                             </div>
 
                             <div id="rn04ViolationWarning" class="alert-box alert-error d-none mb-3">
-                                <strong>Violación de Regla RN-04:</strong> Un dispositivo clasificado como <code>NO_RECUPERABLE</code> no puede asignarse a un beneficiario social bajo ninguna circunstancia. El permiso ha sido revocado automáticamente.
+                                Solo puedes autorizar la donación de un equipo reutilizable que encienda correctamente.
                             </div>
 
                             <!-- Despiece de Componentes -->
                             <div class="subcard mt-3">
                                 <h4>Canibalización y Extracción de Partes (Opcional)</h4>
-                                <p class="text-muted font-12">Si el equipo se desensambla, registra las piezas útiles para el stock del laboratorio:</p>
+                                <p class="text-muted font-12">Si el equipo se desensambla, registra la pieza recuperada y su condición en el dictamen.</p>
                                 <div class="form-row mt-2">
-                                    <input type="text" id="partName" placeholder="Ej: Módulo RAM DDR4 8GB" class="form-control">
-                                    <input type="text" id="partCondition" placeholder="Condición: 100% Funcional" class="form-control">
+                                    <input type="text" id="partName" maxlength="120" aria-label="Pieza recuperada" placeholder="Ej: Módulo RAM DDR4 8GB" class="form-control">
+                                    <input type="text" id="partCondition" maxlength="120" aria-label="Estado de la pieza" placeholder="Condición: 100% Funcional" class="form-control">
                                 </div>
                             </div>
 
@@ -449,7 +457,7 @@
                         <h2>Logística, Despacho y Traslados entre Nodos</h2>
                         <p class="view-desc">Programación de fletes, manifiestos de carga y validación de capacidades máximas de transporte (RN-03 / RN-05).</p>
                     </div>
-                    <button class="btn btn-primary" onclick="openModal('modalCreateMovement')">Programar Nuevo Traslado</button>
+                    <button class="btn btn-primary" id="btnNewMove" onclick="openModal('modalCreateMovement')">Programar Nuevo Traslado</button>
                 </div>
 
                 <div class="card mb-4">
@@ -491,17 +499,12 @@
 
                 <!-- Buscador de Trazabilidad -->
                 <div class="card mb-4">
+                    <label for="searchQrInput">Código QR o número de serie</label>
                     <div class="search-bar">
-                        <input type="text" id="searchQrInput" placeholder="Escanea o escribe el Código QR (Ej: QR-UIDA-PC-001, QR-UIDA-MO-007)..." class="font-mono">
+                        <input type="text" id="searchQrInput" placeholder="Escanea el QR o introduce la serie" class="font-mono">
                         <button class="btn btn-primary" id="btnSearchQr">Rastrear Dispositivo</button>
                     </div>
-                    <div class="quick-tags mt-2">
-                        <span class="text-muted">Casos de Prueba Rápidos:</span>
-                        <button class="tag-btn" data-qr="QR-UIDA-PC-001">QR-UIDA-PC-001 (Donación Cerrada)</button>
-                        <button class="tag-btn" data-qr="QR-UIDA-PC-002">QR-UIDA-PC-002 (Reacondicionamiento)</button>
-                        <button class="tag-btn" data-qr="QR-UIDA-LP-011">QR-UIDA-LP-011 (Laptop en Taller)</button>
-                        <button class="tag-btn" data-qr="QR-UIDA-MO-007">QR-UIDA-MO-007 (Reciclaje Cerrado)</button>
-                    </div>
+                    <div class="quick-tags mt-2"></div>
                 </div>
 
                 <!-- Detalles de Trazabilidad -->
@@ -518,13 +521,13 @@
                             <div class="evidence-section mt-4" id="traceEvidenceSection">
                                 <div class="evidence-header flex-between">
                                     <div>
-                                        <h4 style="margin: 0; font-size: 0.95rem;">Evidencias Digitales en Amazon S3</h4>
+                                        <h4 style="margin: 0; font-size: 0.95rem;">Evidencias fotográficas</h4>
                             <span class="text-muted font-12">Bucket AWS: <code>configurado por entorno</code></span>
                                     </div>
                                     <button type="button" class="btn btn-primary btn-sm" id="btnUploadEvidenceTrigger">
-                                        Subir Foto a S3
+                                        Subir foto
                                     </button>
-                                    <input type="file" id="evidenceFileInput" accept="image/*" style="display: none;">
+                                    <input type="file" id="evidenceFileInput" aria-label="Adjuntar foto" accept="image/jpeg,image/png,image/webp" style="display: none;">
                                 </div>
                                 <div id="evidenceGalleryList" class="evidence-grid mt-2"></div>
                             </div>
@@ -601,14 +604,14 @@
 
                                 <div class="form-group">
                                     <label for="destEntity">Entidad Receptora: *</label>
-                                    <input type="text" id="destEntity" required placeholder="Ej: Fundación Semillas del Futuro Calderón" class="form-control">
+                                    <input type="text" id="destEntity" maxlength="120" required placeholder="Ej: Fundación Semillas del Futuro Calderón" class="form-control">
                                 </div>
                             </div>
 
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="destCertNumber">Número de Acta / Certificado: *</label>
-                                    <input type="text" id="destCertNumber" required placeholder="Ej: ACTA-DON-2026-004" class="form-control font-mono">
+                                    <input type="text" id="destCertNumber" maxlength="60" required placeholder="Ej: ACTA-DON-2026-004" class="form-control font-mono">
                                 </div>
 
                                 <div class="form-group">
@@ -619,7 +622,7 @@
 
                             <div class="form-group">
                                 <label for="destObservations">Observaciones de Entrega y Cierre: *</label>
-                                <textarea id="destObservations" class="form-control" rows="2" required placeholder="Detalles de recepción por beneficiario o acta de pesaje del gestor..."></textarea>
+                                <textarea id="destObservations" maxlength="2000" class="form-control" rows="2" required placeholder="Detalles de recepción por beneficiario o acta de pesaje del gestor..."></textarea>
                             </div>
 
                             <div class="form-actions mt-3">
@@ -825,11 +828,11 @@
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="userFirstName">Nombres: *</label>
-                                    <input type="text" id="userFirstName" required class="form-control">
+                                    <input type="text" id="userFirstName" maxlength="100" required class="form-control">
                                 </div>
                                 <div class="form-group">
                                     <label for="userLastName">Apellidos: *</label>
-                                    <input type="text" id="userLastName" required class="form-control">
+                                    <input type="text" id="userLastName" maxlength="100" required class="form-control">
                                 </div>
                             </div>
 
@@ -840,13 +843,13 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="userPhone">Teléfono de Contacto: *</label>
-                                    <input type="text" id="userPhone" required class="form-control font-mono">
+                                    <input type="text" id="userPhone" inputmode="tel" pattern="\+?[0-9]{7,15}" title="De 7 a 15 dígitos, con + opcional y sin espacios" required class="form-control font-mono">
                                 </div>
                             </div>
 
                             <div class="form-group">
                                 <label for="userAddress">Ubicación Física de Trabajo / Oficina: *</label>
-                                <input type="text" id="userAddress" required class="form-control">
+                                <input type="text" id="userAddress" maxlength="250" required class="form-control">
                             </div>
 
                             <div class="form-row">
@@ -878,12 +881,12 @@
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="pwdNew">Nueva Contraseña: *</label>
-                                    <input type="password" id="pwdNew" required minlength="6" class="form-control">
+                                    <label for="pwdNew">Nueva contraseña (mínimo 12 caracteres, máximo 72 bytes) *</label>
+                                    <input type="password" id="pwdNew" required minlength="12" class="form-control">
                                 </div>
                                 <div class="form-group">
-                                    <label for="pwdConfirm">Confirmar Nueva Contraseña: *</label>
-                                    <input type="password" id="pwdConfirm" required minlength="6" class="form-control">
+                                    <label for="pwdConfirm">Confirmar Nueva contraseña (mínimo 12 caracteres, máximo 72 bytes) *</label>
+                                    <input type="password" id="pwdConfirm" required minlength="12" class="form-control">
                                 </div>
                             </div>
 
@@ -950,12 +953,6 @@
 
                     <div id="loginAlertBox" class="alert-box d-none mt-2"></div>
 
-                    <!-- Accesos Rápidos de Demostración para Evaluación -->
-                    <div class="subcard mt-3">
-                        <span class="font-12 text-muted d-block mb-2"><strong>Perfiles institucionales disponibles para evaluación:</strong></span>
-                        <div class="d-flex flex-wrap gap-8" style="display: flex; flex-wrap: wrap; gap: 6px;">
-                        </div>
-                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('modalLogin')">Cancelar</button>
@@ -977,21 +974,21 @@
                     <div class="form-group">
                         <label for="createQr">Código QR Único (Identificador Inmutable) *</label>
                         <div class="input-with-button">
-                            <input type="text" id="createQr" required placeholder="Ej: QR-UIDA-PC-035" class="form-control font-mono">
+                            <input type="text" id="createQr" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,49}" title="Hasta 50 caracteres, sin espacios ni tildes. Ejemplo QR-PC-035." required placeholder="Ej: QR-UIDA-PC-035" class="form-control font-mono">
                             <button type="button" class="btn btn-secondary btn-sm" id="btnModalGenQr">Autogenerar</button>
                         </div>
-                        <small class="text-muted">El sistema validará unicidad estricta (CP-02).</small>
+                        <small class="text-muted">Hasta 50 caracteres. Empieza con letra o número. Usa letras sin tilde, números, punto, guion o guion bajo. Ejemplo QR-PC-035.</small>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label for="createSerial">Número de Serie de Fábrica</label>
-                            <input type="text" id="createSerial" placeholder="Ej: SN-DELL-88399X" class="form-control font-mono">
+                            <input type="text" id="createSerial" maxlength="50" placeholder="Ej: SN-DELL-88399X" class="form-control font-mono">
                         </div>
 
                         <div class="form-group">
-                            <label for="createCategory">Categoría / Tipo de Hardware *</label>
-                            <input type="text" id="createCategory" list="categorySuggestions" required placeholder="Ej: Computadoras, Monitores, Tablets..." class="form-control">
+                            <label for="createCategory">Categoría (máximo 100 caracteres) *</label>
+                            <input type="text" id="createCategory" maxlength="100" list="categorySuggestions" required placeholder="Ej: Computadoras, Monitores, Tablets..." class="form-control">
                             <datalist id="categorySuggestions">
                                 <option value="Computadoras">
                                 <option value="Monitores">
@@ -1004,8 +1001,8 @@
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="createModel">Modelo de Equipo *</label>
-                            <input type="text" id="createModel" list="modelSuggestions" required placeholder="Ej: Dell OptiPlex 7070 SFF, HP EliteDesk, ThinkPad T480..." class="form-control">
+                            <label for="createModel">Modelo (máximo 160 caracteres) *</label>
+                            <input type="text" id="createModel" maxlength="160" list="modelSuggestions" required placeholder="Ej: Dell OptiPlex 7070 SFF, HP EliteDesk, ThinkPad T480..." class="form-control">
                             <datalist id="modelSuggestions">
                                 <option value="Dell OptiPlex 7070 SFF">
                                 <option value="Dell Latitude 5400 Laptop">
@@ -1049,7 +1046,7 @@
                     <div class="form-group">
                         <label for="createDevicePhoto">Foto de recepción *</label>
                         <input type="file" id="createDevicePhoto" accept="image/jpeg,image/png,image/webp" required class="form-control" aria-describedby="createPhotoHint">
-                        <small id="createPhotoHint" class="text-muted">JPG, PNG o WebP · máximo 5 MiB. Revisa la foto antes de guardar.</small>
+                        <small id="createPhotoHint" class="text-muted">JPG, PNG o WebP · máximo 5 MiB y 25 megapíxeles. Revisa la foto antes de guardar.</small>
                         <img id="createPhotoPreview" hidden alt="Vista previa de la foto seleccionada" style="max-width:100%;max-height:220px;object-fit:contain">
                     </div>
 
@@ -1077,7 +1074,7 @@
                     <div id="createDeviceAlert" class="alert-box d-none mt-2"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline" onclick="closeModal('modalCreateDevice')">Cancelar</button>
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modalCreateDevice')">Cancelar y descartar formulario</button>
                     <button type="submit" class="btn btn-primary" id="btnSubmitCreateDevice">Guardar e Ingresar a Inventario</button>
                 </div>
             </form>
@@ -1111,18 +1108,18 @@
                 <div class="modal-body">
                     <div class="form-group">
                         <label>Código QR (Inmutable):</label>
-                        <input type="text" id="editQrDisplay" class="form-control font-mono" readonly disabled>
+                        <input type="text" aria-label="Código QR" id="editQrDisplay" class="form-control font-mono" readonly disabled>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label for="editSerial">Número de Serie:</label>
-                            <input type="text" id="editSerial" class="form-control font-mono">
+                            <input type="text" id="editSerial" maxlength="50" class="form-control font-mono">
                         </div>
 
                         <div class="form-group">
                             <label for="editWeight">Peso Medido (kg) *</label>
-                            <input type="number" id="editWeight" step="0.01" min="0.05" required class="form-control font-mono">
+                            <input type="number" id="editWeight" max="300" step="0.01" min="0.05" required class="form-control font-mono">
                         </div>
                     </div>
 
@@ -1208,7 +1205,7 @@
                     <div class="form-group">
                         <label for="batchCode">Código de Lote *</label>
                         <div class="input-with-button">
-                            <input type="text" id="batchCode" required placeholder="Ej: LOT-2026-004" class="form-control font-mono">
+                            <input type="text" id="batchCode" maxlength="30" required placeholder="Ej: LOT-2026-004" class="form-control font-mono">
                             <button type="button" class="btn btn-secondary btn-sm" id="btnGenBatchCode">Autogenerar</button>
                         </div>
                     </div>
@@ -1290,7 +1287,7 @@
 
                     <div class="form-group">
                         <label for="movCarrier">Conductor / Transportista Responsable *</label>
-                        <input type="text" id="movCarrier" required placeholder="Ej: Diego Andrade (Camioneta Institucional UIDA-03)" class="form-control">
+                        <input type="text" id="movCarrier" maxlength="150" required placeholder="Ej: Diego Andrade (Camioneta Institucional UIDA-03)" class="form-control">
                     </div>
 
                     <div class="form-group">
@@ -1333,7 +1330,7 @@
     </div>
 
     <!-- Toast Notification Container -->
-    <div id="toastContainer" class="toast-container"></div>
+    <div id="toastContainer" aria-live="polite" class="toast-container"></div>
 
     <!-- Script Principal de la SPA -->
 <script src="config.js"></script>

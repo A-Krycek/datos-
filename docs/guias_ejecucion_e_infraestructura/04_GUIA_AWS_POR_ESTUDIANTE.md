@@ -93,7 +93,7 @@ docker compose exec -T postgres psql -U ecoraee_admin -d ecoraee_db -c "SELECT c
 
 Estos ejemplos usan el usuario y base predeterminados de .env.example. Sustitúyelos si el entorno local tiene otros nombres.
 
-La migración PostgreSQL actual crea diez relaciones verificadas. Si detecta referencias huérfanas, muestra las claves y revierte la transacción. Revisa esas filas antes de volver a ejecutarla. Una migración ya aplicada conserva su número de versión; un cambio posterior necesita una nueva versión registrada en el ejecutor de migraciones.
+La migración v002 crea diez relaciones verificadas en PostgreSQL. La v004 añade ocho más. Con v005 se debe volver a ejecutar la provisión de permisos SQL para que los servicios puedan verificar la sesión y autenticación pueda guardar el perfil. Revisar la [secuencia de actualización](../historial/CORRECCIONES_WEB_V005.md). Si detecta referencias huérfanas, muestra las claves y revierte la transacción. Revisa esas filas antes de volver a ejecutarla. Una migración ya aplicada conserva su número de versión; un cambio posterior necesita una nueva versión registrada en el ejecutor de migraciones.
 
 El esquema de ejecución contiene menos entidades que el modelo académico de SQL Server. Antes de declarar 3FN completa, contrasta los catálogos de modelo, condición, clasificación y destino con las dependencias funcionales aprobadas. La versión v003 crea arista_red. El servicio lee las rutas activas y devuelve 503 si faltan. Comprueba si el resultado procede del grafo esperado antes de presentar la prueba como evidencia de integración con RDS.
 
@@ -132,7 +132,7 @@ Comparar una consulta de la API con las filas y repetir después de cambiar una 
 
 RDS admite el grupo de seguridad de tareas. Para trabajar con psql, el administrador debe proporcionar una estación privada autorizada, con ruta y reglas de red válidas. La conexión anterior usa contraseña personal. Para autenticación IAM se usa un token temporal y el usuario configurado para ese fin. [Conexión a PostgreSQL con IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Connecting.AWSCLI.PostgreSQL.html).
 
-Comprobar versiones 1 a 4, diez relaciones de la migración v002 validadas más las ocho referencias de v004 en PostgreSQL y los estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
+Comprobar versiones 1 a 5, diez relaciones de la migración v002 validadas más las ocho referencias de v004 en PostgreSQL y los estados disponibles. Si falta un centro en un **laboratorio dev recién preparado**, usar estos datos sintéticos con permiso de inserción. Para un centro real usar su catálogo aprobado. La cláusula de conflicto conserva la fila anterior, por lo que se debe revisar su estado.
 
 ```sql
 SELECT id_estado, codigo FROM estado_dispositivo ORDER BY id_estado;

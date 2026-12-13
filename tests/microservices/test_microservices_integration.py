@@ -1,4 +1,5 @@
 import importlib.util
+import base64
 import io
 import json
 import runpy
@@ -14,6 +15,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2] / "produccion"
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
 TEST_PASSWORD = "Test-Integration-Password-2026!"
 
 
@@ -77,6 +79,7 @@ def micro_clients(tmp_path, monkeypatch):
             "evidences": evidences_c,
             "network": network_c,
             "db_file": db_file,
+            "storage": storage_dir,
         }
 
 
@@ -256,7 +259,7 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
     # Subida válida en storage local dev
     good = micro_clients["evidences"].post(
         "/api/v1/evidences/upload/QR-UIDA-PC-001",
-        files={"file": ("foto.png", io.BytesIO(b"\x89PNG\r\n\x1a\nfake-png-bytes"), "image/png")},
+        files={"file": ("foto.png", io.BytesIO(PNG), "image/png")},
         headers=headers,
     )
     assert good.status_code == 200
@@ -266,7 +269,7 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
     assert micro_clients["evidences"].get(file_url).status_code == 401
     downloaded = micro_clients["evidences"].get(file_url, headers=headers)
     assert downloaded.status_code == 200
-    assert downloaded.content == b"\x89PNG\r\n\x1a\nfake-png-bytes"
+    assert downloaded.content == PNG
 
     # Configurar URLs inter-servicios y enrutar httpx.AsyncClient hacia los TestClient reales
     monkeypatch.setenv("EVIDENCES_SERVICE_URL", "http://evidences-service.local")
@@ -327,20 +330,30 @@ def test_custody_roles_delivery_and_dashboard(micro_clients):
     assert client.post(root, headers=admin, json=device).status_code == 201
     assert client.get(root + "/1", headers=admin).json()["codigo_qr"] == qr
     assert client.get(root + "/id/1", headers=admin).json()["codigo_qr"] != qr
-    target = dict(codigo_qr=qr, id_tipo_destino=1, entidad_receptora="Laboratorio", certificado_numero="TEST",
+    target = dict(codigo_qr=qr, observaciones="Recepción conforme", id_tipo_destino=1, entidad_receptora="Laboratorio", certificado_numero="TEST",
                   fecha_entrega=date.today().isoformat())
     assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
     assert client.post(root + "/" + qr + "/transition-state", headers=admin,
                        json=dict(id_estado_nuevo=7, observacion="cierre")).status_code == 409
-    evaluation = dict(codigo_qr=qr, id_clasificacion=4, aprobado_reutilizacion=True,
+    evaluation = dict(codigo_qr=qr, encendido="OK", operacion="qa-operacion-01", id_clasificacion=4, aprobado_reutilizacion=True,
                       diagnostico_funcional="Sin arranque", diagnostico_estetico="Desgaste")
     assert client.post(root + "/evaluations", headers=admin, json=evaluation).status_code == 403
     assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 400
-    evaluation["aprobado_reutilizacion"] = False
-    assert client.post(root + "/evaluations", headers=tech, json=evaluation).status_code == 201
+    failed_boot = dict(evaluation, id_clasificacion=1, encendido="NO_POWER")
+    assert client.post(root + "/evaluations", headers=tech, json=failed_boot).status_code == 400
+    evaluation.update(aprobado_reutilizacion=False, pieza="Memoria", estado_pieza="Operativa")
+    route = root + "/evaluations"
+    assert client.post(route, headers=tech, json=dict(evaluation, estado_pieza=None)).status_code == 422
+    for _ in range(2):
+        assert client.post(route, headers=tech, json=evaluation).status_code == 201
+    assert client.post(route, headers=tech, json=dict(evaluation, pieza="Pantalla")).status_code == 409
+    dossier = client.get(root + "/" + qr, headers=admin).json()
+    assert len(dossier["historial"]) == 2
+    assert dossier["evaluacion"]["pieza"] == "Memoria"
+    assert dossier["evaluacion"]["estado_pieza"] == "Operativa"
     movement = dict(origen=1, destino=2, transportista="Prueba", codigos=[qr])
     assert client.post(root + "/movements", headers=admin, json=movement).status_code == 409
-    image = {"file": ("test.png", b"\x89PNG\r\n\x1a\nimage", "image/png")}
+    image = {"file": ("test.png", PNG, "image/png")}
     upload = micro_clients["evidences"].post("/api/v1/evidences/upload/" + qr, files=image, headers=admin)
     assert upload.status_code == 200, upload.text
     assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
@@ -352,6 +365,12 @@ def test_custody_roles_delivery_and_dashboard(micro_clients):
     delivery = root + "/movements/" + str(trip.json()["id_movimiento"]) + "/deliver"
     assert client.post(delivery, headers=admin).status_code == 200
     assert client.post(delivery, headers=admin).status_code == 409
+    assert client.post(root + "/final-destination", headers=admin,
+                       json=dict(target, observaciones="   ")).status_code == 422
+    photo = next(micro_clients["storage"].rglob("*.png"))
+    photo.write_bytes(b"ilegible")
+    assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
+    photo.write_bytes(PNG)
     assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 200
     assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
     saved = client.get(root + "/" + qr, headers=admin).json()
@@ -395,3 +414,55 @@ def test_inventory_empty_and_rollback(micro_clients):
         assert client.post(delivery, headers=headers).status_code == 409
         assert db.execute("SELECT id_centro_actual FROM dispositivo WHERE id_dispositivo=1").fetchone() == (1,)
         assert db.execute("SELECT fecha_entrega FROM movimiento").fetchone() == (None,)
+
+
+def test_profile_persistence_and_password_revocation(micro_clients):
+    auth_client = micro_clients["auth"]
+    headers = {"Authorization": "Bearer " + _login(auth_client)}
+    me = "/api/v1/auth/me"
+    change = "/api/v1/auth/password"
+    profile = dict(nombres="  Lucía ", apellidos="Prueba", correo="eco@example.org",
+                   telefono="+593999111222", direccion="Quito")
+    assert auth_client.post(me, headers=headers, json=dict(profile, nombres="  ")).status_code == 422
+    assert auth_client.post(me, headers=headers, json=dict(profile, telefono="abc")).status_code == 422
+    assert auth_client.post(me, headers=headers, json=profile).status_code == 200
+    new = TEST_PASSWORD + "v5"
+    error = auth_client.post(change, headers=headers, json=dict(actual="incorrecta", nueva=new))
+    assert error.status_code == 400
+    assert auth_client.get(me, headers=headers).json()["nombres"] == "Lucía"
+    assert auth_client.post(change, headers=headers, json=dict(actual=TEST_PASSWORD, nueva=new)).status_code == 200
+    assert auth_client.get(me, headers=headers).status_code == 401
+    assert micro_clients["devices"].get("/api/v1/devices", headers=headers).status_code == 401
+    login = "/api/v1/auth/login"
+    assert auth_client.post(login, data=dict(username="admin_sys", password=TEST_PASSWORD)).status_code == 401
+    fresh = auth_client.post(login, data=dict(username="admin_sys", password=new)).json()["access_token"]
+    saved = auth_client.get(me, headers={"Authorization": "Bearer " + fresh}).json()
+    assert saved["nombres"] == "Lucía" and saved["telefono"] == profile["telefono"]
+
+
+def test_web_validation_and_stale_edit(micro_clients):
+    client = micro_clients["devices"]
+    headers = {"Authorization": "Bearer " + _login(micro_clients["auth"])}
+    root = "/api/v1/devices"
+    qr = "QA-EDIT"
+    url = root + "/" + qr
+    device = dict(codigo_qr=qr, id_modelo=1, id_condicion=1, peso_kg=2.45, id_centro_inicial=1)
+    assert client.post(root, headers=headers, json=device).status_code == 201
+    current = client.get(url, headers=headers).json()
+    assert current["numero_serie"] is None
+    revision = current["revision"]
+    assert client.patch(url, headers=headers, json=dict(revision=revision, peso_kg=301)).status_code == 422
+    assert client.patch(url, headers=headers, json=dict(revision=revision, peso_kg=4.36)).status_code == 200
+    stale = client.patch(url, headers=headers, json=dict(revision=revision, observaciones="Otra edición"))
+    assert stale.status_code == 409
+    saved = client.get(url, headers=headers).json()
+    assert saved["peso_kg"] == 4.36 and saved["revision"] == revision + 1
+    assert saved["observaciones"] != "Otra edición"
+    assert client.post(root + "/batches", headers=headers,
+                       json=dict(codigo_lote="  ", cantidad_declarada=1)).status_code == 422
+    assert client.post(url + "/transition-state", headers=headers,
+                       json=dict(id_estado_nuevo=2, observacion="   ")).status_code == 422
+    upload = micro_clients["evidences"].post("/api/v1/evidences/upload/" + qr, headers=headers,
+                                           files={"file": ("foto.png", PNG[:18], "image/png")})
+    assert upload.status_code == 422
+    assert not client.get(url, headers=headers).json()["tiene_foto"]

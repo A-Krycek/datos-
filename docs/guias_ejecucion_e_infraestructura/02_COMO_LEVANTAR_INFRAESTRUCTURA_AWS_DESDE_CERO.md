@@ -206,7 +206,7 @@ foreach ($name in 'Auth','Devices','Evidences','Network') {
 
 ## 6. Completar el primer arranque
 
-1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1 a 4, administrador y técnico distintos, dos centros activos y ruta que los conecte. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
+1. **Ihair y Matias.** Seguir la [guía de datos y acceso inicial](04_GUIA_AWS_POR_ESTUDIANTE.md). Confirmar migraciones 1 a 5, administrador y técnico distintos, dos centros activos y ruta que los conecte. El entorno de las tareas es production incluso cuando el nombre de la infraestructura es dev. Los datos locales de prueba se omiten.
 2. **Ihair.** Comprobar que el segundo despliegue de la plantilla 04 recibió ValidatorArn y ReportApiId de SAM. El bucket debe tener una notificación de creación con prefijo `evidencias/` hacia EvidenceValidatorFunctionArn. SAM restringe la invocación de S3 al bucket y cuenta. Si falta, revisar eventos del stack y salidas antes de agregar manualmente disparadores duplicados. [Eventos de S3 y Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html).
 3. **Daniel.** Abrir la raíz de CloudFront. Verificar la configuración servida y, si la versión está en caché, seguir la invalidación en la guía 04. El servidor local usa /app/ y la web de AWS usa /.
 
