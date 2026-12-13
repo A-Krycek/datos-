@@ -1,13 +1,15 @@
 # 02. ESTRUCTURAS MATEMÁTICAS DISCRETAS — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
+[Ejercicio resuelto y tabla de verdad](../notebooklm/04_Matematica_resuelta.md) · [Servicio actual](../../produccion/microservices/network-service/app/main.py). Los ejemplos de la Parte II ilustran el modelo previo. Para CP-09 hace falta verificar la procedencia de las aristas en la base, porque el servicio también puede resolver un grafo de respaldo.
+
 **Asignatura:** Estructuras Matemáticas Discretas  
 **Requisitos Asociados:** `RF-MD-01` a `RF-MD-05`, `CP-07`, `CP-08`, `CP-09`  
 **Artefactos en el Repositorio:**
-* [`math/01_formalizacion_matematica_rf_md_02.md`](../../math/01_formalizacion_matematica_rf_md_02.md)
-* [`math/02_demostracion_manual_flujo_maximo.md`](../../math/02_demostracion_manual_flujo_maximo.md)
-* [`math/edmonds_karp.py`](../../math/edmonds_karp.py)
-* [`math/datasets/red_logistica_quito.json`](../../math/datasets/red_logistica_quito.json)
-* [`backend/app/algorithms/edmonds_karp.py`](../../backend/app/algorithms/edmonds_karp.py) y [`backend/app/routers/network.py`](../../backend/app/routers/network.py)
+* [`math/01_formalizacion_matematica_rf_md_02.md`](../../archivo_academico/math/01_formalizacion_matematica_rf_md_02.md)
+* [`math/02_demostracion_manual_flujo_maximo.md`](../../archivo_academico/math/02_demostracion_manual_flujo_maximo.md)
+* [`math/edmonds_karp.py`](../../archivo_academico/math/edmonds_karp.py)
+* [`math/datasets/red_logistica_quito.json`](../../archivo_academico/math/datasets/red_logistica_quito.json)
+* [`backend/app/algorithms/edmonds_karp.py`](../../versiones_academicas/parte_ii/backend/app/algorithms/edmonds_karp.py) y [`backend/app/routers/network.py`](../../versiones_academicas/parte_ii/backend/app/routers/network.py)
 
 ---
 

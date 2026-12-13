@@ -1,5 +1,7 @@
 # 01. ARQUITECTURA EMPRESARIAL E INDUSTRIAL — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
+Para la defensa de las 16 semanas consulta [estudio por unidades](../arquitectura_empresarial/ESTUDIO_POR_UNIDADES.md), [glosario](../arquitectura_empresarial/GLOSARIO_DEFENSA_ECORAEE.md) y [riesgos e indicadores](../arquitectura_empresarial/GUIA_DEFENSA_ECORAEE.md). El diseño de las entregas iniciales describe EC2. La evolución técnica se encuentra en las plantillas de ECS Fargate.
+
 **Asignatura:** Arquitectura Empresarial e Industrial (`05-SIN-A`)  
 **Docente:** Ing. Iván Galo Reyes Chacón  
 **Requisitos Asociados:** `RF-AE-01` a `RF-AE-06`  

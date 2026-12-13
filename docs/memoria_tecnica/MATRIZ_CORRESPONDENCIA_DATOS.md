@@ -1,6 +1,6 @@
 # Matriz de correspondencia de datos — EcoRAEE
 
-Esta matriz separa el modelo académico completo de la superficie MVP implementada por la API. El DDL de Fase 3 contiene 51 tablas; el backend local implementa 10 tablas operativas y la tabla `evidencia` añadida para cerrar la trazabilidad S3.
+Esta matriz separa el modelo académico completo de la superficie MVP implementada por la API. El DDL de Fase 3 declara 51 tablas. La versión modular tiene 11 entidades del MVP, una tabla de auditoría y otra para controlar migraciones. [Consulta y recuento](../notebooklm/05_Datos_y_correcciones.md).
 
 ## Tablas MVP implementadas por la API
 
@@ -13,10 +13,12 @@ Esta matriz separa el modelo académico completo de la superficie MVP implementa
 | `lote` | `/devices/batches` | Recepción de lotes |
 | `estado_dispositivo` | Trazabilidad | Estados del ciclo de vida |
 | `dispositivo` | `/devices` | Inventario principal |
-| `historial_estado` | Trazabilidad | Secuencia inmutable de eventos |
+| `historial_estado` | Trazabilidad | Secuencia ordenada de eventos |
 | `evaluacion_tecnica` | `/devices/evaluations` | Dictamen técnico |
 | `destino_final` | `/devices/final-destination` | Cierre de trazabilidad |
 | `evidencia` | `/evidences` | Metadatos S3, hash y auditoría de carga |
+| `auditoria_eventos` | Publicador compartido | Registra evento, QR y modo de entrega |
+| `schema_migrations` | Ejecutor de migraciones | Versiones ya aplicadas |
 
 ## Modelo académico de Fase 3
 

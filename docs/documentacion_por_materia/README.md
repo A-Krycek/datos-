@@ -1,5 +1,7 @@
 # Guías Técnicas y Preparación de Defensa por Asignatura — EcoRAEE Cloud
 
+Para estudiar con preguntas guiadas y contrastar versiones, empieza por [NotebookLM y defensa por materia](../notebooklm/00_Empezar_aqui.md). [Mapa de requisitos](../notebooklm/01_Proyecto_y_rubrica.md) · [Pruebas y brechas](../notebooklm/08_Pruebas_y_brechas.md) · [Simulacro](../notebooklm/09_Tutor_tarjetas_y_simulacro.md).
+
 Esta carpeta contiene la documentación especializada e individualizada para cada una de las **5 asignaturas participantes** del Proyecto Integrador de Quinto Semestre (UIDE / ASU).
 
 Cada guía responde de forma estructurada a tres pilares clave para revisión técnica y defensa ante el tribunal docente:
@@ -23,4 +25,4 @@ Cada guía responde de forma estructurada a tres pilares clave para revisión t�
 ---
 
 > [!TIP]
-> Para consultar la línea temporal unificada de cambios y todos los errores técnicos resueltos transversalmente en el proyecto, revisa el documento general: [`../../HISTORIAL_CAMBIOS_Y_ERRORES.md`](../../HISTORIAL_CAMBIOS_Y_ERRORES.md).
+> Para consultar la línea temporal unificada de cambios y todos los errores técnicos resueltos transversalmente en el proyecto, revisa el documento general: [`../historial/HISTORIAL_CAMBIOS_Y_ERRORES.md`](../historial/HISTORIAL_CAMBIOS_Y_ERRORES.md).

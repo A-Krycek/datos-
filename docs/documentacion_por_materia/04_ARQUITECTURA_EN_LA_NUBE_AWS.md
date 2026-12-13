@@ -1,13 +1,19 @@
 # 04. ARQUITECTURA EN LA NUBE (AWS) — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
+Para la entrega modular usa [nube, costos y disponibilidad](../notebooklm/06_Nube_costos_y_disponibilidad.md), [plantillas vigentes](../../produccion/infrastructure/aws/) y [operación por estudiante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md). La arquitectura objetivo emplea CloudFront, cuatro servicios ECS Fargate, RDS y Lambda. Los costos requieren estimación por región y uso.
+
+## Archivo de la etapa EC2 y PM2
+
+Las instrucciones, direcciones y estimaciones siguientes documentan el diseño anterior. Para una publicación nueva seguir el procedimiento modular enlazado arriba.
+
 **Asignatura:** Arquitectura en la Nube para Tecnologías de la Información  
 **Requisitos Asociados:** `RF-CL-01` a `RF-CL-07`, `RNF-01`, `RNF-02`, `RNF-03`, `RNF-08`, `RNF-09`, `CP-10`, `CP-11`, `CP-12`, `CP-13`  
 **Artefactos en el Repositorio:**
-* [`infrastructure/aws_cloud/01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md`](../../infrastructure/aws_cloud/01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md)
-* [`infrastructure/aws_cloud/02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml`](../../infrastructure/aws_cloud/02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml)
-* [`infrastructure/aws_cloud/03_REPORTE_EJECUCION_BACKEND_EC2_CON_PM2.md`](../../infrastructure/aws_cloud/03_REPORTE_EJECUCION_BACKEND_EC2_CON_PM2.md)
-* [`infrastructure/downtime_resilience/guia_practica_downtime_aws.md`](../../infrastructure/downtime_resilience/guia_practica_downtime_aws.md)
-* [`backend/app/routers/evidences.py`](../../backend/app/routers/evidences.py) y [`evidence/deployment_logs/pm2_ec2_deployment_evidence.md`](../../evidence/deployment_logs/pm2_ec2_deployment_evidence.md)
+* [`infrastructure/aws_cloud/01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md`](../../archivo_academico/infraestructura_historica/aws_cloud/01_ARQUITECTURA_AWS_COSTO_CERO_BLUEPRINT.md)
+* [`infrastructure/aws_cloud/02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml`](../../archivo_academico/infraestructura_historica/aws_cloud/02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml)
+* [`infrastructure/aws_cloud/03_REPORTE_EJECUCION_BACKEND_EC2_CON_PM2.md`](../../archivo_academico/infraestructura_historica/aws_cloud/03_REPORTE_EJECUCION_BACKEND_EC2_CON_PM2.md)
+* [`infrastructure/downtime_resilience/guia_practica_downtime_aws.md`](../../archivo_academico/infraestructura_historica/downtime_resilience/guia_practica_downtime_aws.md)
+* [`backend/app/routers/evidences.py`](../../versiones_academicas/parte_ii/backend/app/routers/evidences.py) y [`evidence/deployment_logs/pm2_ec2_deployment_evidence.md`](../../archivo_academico/evidence/deployment_logs/pm2_ec2_deployment_evidence.md)
 
 ---
 
