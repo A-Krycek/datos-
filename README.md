@@ -12,7 +12,7 @@ Abre **EcoRAEE-App.code-workspace** para trabajar en VS Code. La aplicación y s
 
 Consulta el [registro de migración](docs/historial/MIGRACION_PRODUCCION.md) para las pruebas y los límites de verificación.
 
-Los tres integrantes pueden seguir la [guía de publicación en AWS por estudiante](docs/guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md), con responsabilidades, comandos y comprobaciones para datos, infraestructura y frontend.
+Para implementar EcoRAEE en AWS, empieza por la [guía general de despliegue](docs/guias_ejecucion_e_infraestructura/02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md) y consulta la [guía por integrante](docs/guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md) para accesos, datos, frontend y evidencias.
 
 Para levantar la versión local de la Parte II con entorno virtual y `fastapi dev`, ejecuta `powershell -ExecutionPolicy Bypass -File .\iniciar_local.ps1` desde la raíz del repositorio en PowerShell. El script instala `versiones_academicas/parte_ii/backend/requirements.txt` y abre la app en `http://127.0.0.1:8000/app/`. Si estás en WSL, ejecuta `exit` antes del comando. El entorno `.venv\Scripts` pertenece a Windows.
 
