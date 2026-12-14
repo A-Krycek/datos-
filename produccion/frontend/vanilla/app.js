@@ -347,6 +347,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initTechnicalEvaluation();
     initLogistics();
     initTraceability();
+    DeviceQR.init();
     initFinalDestination();
     initNetwork();
     initAccessibility();
@@ -472,7 +473,7 @@ function initSessionAndAuth() {
             appState.currentUser = foundUser;
             updateSessionUI();
             applyLeastPrivilege();
-            closeModal("modalLogin");
+            closeModal("modalLogin", true);
             if (previousToken && previousToken !== ApiService.token) {
                 fetch(`${API_BASE_URL}/auth/logout`, {
                     method: "POST",
@@ -491,6 +492,7 @@ function initSessionAndAuth() {
         } finally {
             byId("btnSubmitLogin").disabled = false;
         }
+        DeviceQR.resume();
     });
 
     updateSessionUI();
@@ -894,7 +896,7 @@ function initDevicesCrud() {
     const qrModalInput = document.getElementById("createQr");
     qrModalInput.onchange = () => { qrModalInput.value = qrModalInput.value.trim().toUpperCase(); };
     btnGenModal.addEventListener("click", () => {
-        const rand = Math.floor(100 + Math.random() * 900);
+        const rand = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase().padStart(8, "0");
         const prefix = document.getElementById("createCategory").value === "Computadoras" ? "PC" :
                        document.getElementById("createCategory").value === "Monitores" ? "MN" :
                        document.getElementById("createCategory").value === "Tablets" ? "TB" :
@@ -1005,6 +1007,7 @@ function initDevicesCrud() {
             createForm.reset();
             alertBox.classList.add("d-none");
             renderAllViews();
+            openViewModal(qr);
         } catch (err) {
             alertBox.className = "alert-box alert-error";
             if (pendingPhotoQr) await ApiService.refresh().then(renderAllViews).catch(()=>{});
@@ -1129,7 +1132,7 @@ function renderDevicesTable() {
             <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${escapeHtml(d.estado_actual)}</span></td>
             <td>
                 <div class="action-btn-group">
-                    <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openViewModal(this.dataset.qr)">Detalle</button>
+                    <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openViewModal(this.dataset.qr)">Detalle y QR</button>
                     <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openEditModal(this.dataset.qr)" ${!canEdit() || d.destino || d.en_transito ? 'disabled title="Edición no disponible para este rol o estado"' : ""}>Editar</button>
                     <button class="btn btn-danger btn-sm btn-delete-action" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openDeleteModal(this.dataset.qr)" ${!isAdmin || d.destino || d.en_transito ? 'disabled title="Baja no disponible para este rol o estado"' : ''}>Baja</button>
                 </div>
@@ -1162,29 +1165,19 @@ function openViewModal(qr) {
                     <p><strong>Observaciones:</strong> ${escapeHtml(dev.observaciones || 'Sin novedades')}</p>
                 </div>
             </div>
-            <div>
-                <h4>Etiqueta Institucional QR</h4>
-                <div class="subcard text-center mt-2" style="text-align: center;">
-                    <div style="background: #ffffff; padding: 16px; display: inline-block; border: 2px dashed #cbd5e1; border-radius: 8px;">
-                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2">
-                            <rect x="3" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="3" width="7" height="7"></rect>
-                            <rect x="14" y="14" width="7" height="7"></rect>
-                            <rect x="3" y="14" width="7" height="7"></rect>
-                        </svg>
-                        <div class="font-mono" style="font-weight: 700; margin-top: 6px;">${escapeHtml(dev.codigo_qr)}</div>
-                        <div style="font-size: 11px; color: #64748b;">UIDE / EcoRAEE Cloud Campus</div>
-                    </div>
-                    <div class="mt-3">
-                        <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(dev.codigo_qr)}" onclick="trackFromAnywhere(this.dataset.qr); closeModal('modalViewDevice');">
-                            Ver Trazabilidad Completa
-                        </button>
-                    </div>
+            <section id="qrLabelPanel">
+                <h4>Etiqueta QR del equipo</h4>
+                <canvas id="deviceQrLabel" role="img"></canvas>
+                <div class="qr-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="downloadQr">Descargar PNG</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="printQr">Imprimir etiqueta</button>
                 </div>
-            </div>
+                <p class="qr-note" id="qrLabelNote"></p>
+            </section>
         </div>
     `;
 
+    DeviceQR.render(dev);
     document.getElementById("btnModalTrackTimeline").onclick = () => {
         closeModal("modalViewDevice");
         trackFromAnywhere(dev.codigo_qr);
@@ -1618,8 +1611,12 @@ function initTraceability() {
     const btnPrint = document.getElementById("btnPrintCertificate");
 
     btnSearch.addEventListener("click", () => {
-        const query = input.value.trim().toUpperCase();
-        trackDevice(query);
+        const query = input.value.trim();
+        if (query.includes("://") || query.startsWith("#qr=")) {
+            DeviceQR.openLink(query);
+        } else {
+            trackDevice(query.toUpperCase());
+        }
     });
 
     input.addEventListener("keydown", event => {
@@ -1764,9 +1761,9 @@ async function renderTraceEvidences(qr) {
     }
 }
 
-function trackDevice(qr) {
+function trackDevice(qr, exactQr = false) {
     const found = appState.data.devices.find(d => d.codigo_qr === qr)
-        || appState.data.devices.find(d => d.numero_serie && d.numero_serie.toUpperCase() === qr);
+        || (!exactQr && appState.data.devices.find(d => d.numero_serie && d.numero_serie.toUpperCase() === qr));
     const container = document.getElementById("traceabilityDetails");
 
     if (!found) {
@@ -1801,6 +1798,12 @@ function trackDevice(qr) {
             ? escapeHtml(found.evaluacion.pieza + " · " + found.evaluacion.estado_pieza)
             : "Sin registro en el último dictamen"}</p>
     `;
+
+    const labelButton = document.createElement("button");
+    labelButton.className = "btn btn-outline btn-sm mt-2";
+    labelButton.textContent = "Ver etiqueta QR";
+    labelButton.onclick = () => openViewModal(found.codigo_qr);
+    summary.append(labelButton);
 
     const timeline = document.getElementById("timelineContainer");
     timeline.innerHTML = "";
@@ -2220,11 +2223,15 @@ window.openModal = function(id) {
     (elements.find(el=>el.matches("input,select,textarea")) || elements[0])?.focus();
 };
 
-window.closeModal = function(id) {
+window.closeModal = function(id, signedIn = false) {
     const modal = byId(id);
     if (!modal || (id === "modalCreateDevice" && byId("btnSubmitCreateDevice").disabled)) return;
     if (id === "modalCreateDevice") resetRegistration();
-    if (id === "modalLogin") byId("loginModalForm").reset();
+    if (id === "modalQrScanner") DeviceQR.stop();
+    if (id === "modalLogin") {
+        byId("loginModalForm").reset();
+        if (!signedIn) DeviceQR.cancel();
+    }
     modal.classList.add("d-none");
     dialogOpener.get(modal)?.focus();
 };

@@ -2,6 +2,8 @@
 
 La carpeta contiene cuatro APIs FastAPI, el frontend estático, las funciones Lambda y las plantillas CloudFormation. Compose usa Nginx y PostgreSQL para reproducir el flujo local. AWS usa CloudFront, S3, ALB, ECS y RDS.
 
+Para probar la etiqueta después del arranque, abre **Detalle y QR** en el inventario y descarga el PNG. En **Trazabilidad → Escanear QR → Leer una foto** elige ese PNG. Revisa que el código coincida y que el rol limite las acciones. El directorio `frontend/vanilla/vendor` contiene las bibliotecas y sus licencias. El navegador las carga desde el propio portal.
+
 ## Primera ejecución local
 
 Abre PowerShell en esta carpeta. Instala Docker Compose v2 y Python 3. Para una base nueva, genera las claves una sola vez. Para recuperar una instalación anterior, conserva las credenciales de su volumen y copia las fotografías del contenedor antiguo antes de recrearlo.

@@ -1652,3 +1652,62 @@ button:disabled { cursor: not-allowed; opacity: .55; }
     .header-container, .user-session-bar { min-width: 0; }
     .toast { font-size: 13px; padding: 8px; }
 }
+
+/* Etiqueta física y captura local con cámara o foto */
+.qr-search, .qr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+.qr-search input { flex: 1 1 16rem; min-width: 0; }
+.qr-search button { flex: 1 0 auto; }
+#modalViewDeviceBody .grid-2col > * { min-width: 0; overflow-wrap: anywhere; }
+#qrLabelPanel { text-align: center; }
+#deviceQrLabel:not([hidden]) {
+    display: block;
+    width: min(100%, 274px);
+    margin: 0.75rem auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+.qr-actions { justify-content: center; margin: 0.8rem 0; }
+.qr-note { font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); }
+#qrCamera:not([hidden]) {
+    display: block;
+    width: 100%;
+    max-height: 42vh;
+    margin-bottom: 1rem;
+    background: #000;
+    border-radius: var(--radius-md);
+}
+@media (max-width: 600px) {
+    .qr-search input { flex-basis: 100%; }
+    #modalViewDeviceBody #qrLabelPanel { grid-row: 1; }
+    #modalViewDevice .modal-footer { flex-wrap: wrap; }
+}
+@media print {
+    body:has(#modalViewDevice:not(.d-none)) > :not(#modalViewDevice),
+    #modalViewDevice .modal-header, #modalViewDevice .modal-footer,
+    #modalViewDevice .grid-2col > :not(#qrLabelPanel),
+    #qrLabelPanel > :not(canvas) {
+        display: none !important;
+    }
+    #modalViewDevice:not(.d-none), #modalViewDevice .modal-dialog,
+    #modalViewDeviceBody, #modalViewDevice .grid-2col {
+        display: block;
+        position: static;
+        overflow: visible;
+        height: auto;
+        max-height: none;
+        padding: 0;
+        margin: 0;
+        animation: none;
+        transform: none;
+    }
+    #deviceQrLabel:not([hidden]) {
+        visibility: visible;
+        width: 76mm;
+        margin: 0;
+        border: none;
+    }
+}

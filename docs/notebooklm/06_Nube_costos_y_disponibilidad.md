@@ -18,6 +18,12 @@ La web solicita el informe en `GET /api/v1/devices/reports/{qr}`. Dispositivos h
 
 **¿Qué demuestra una alerta?** Guardar la hora del evento, la entrada de registro, la métrica y el estado de la alarma. Las alarmas ALB 5xx y CPU RDS observan cosas distintas. Un error 401 de inicio de sesión no debería contarse como error 5xx del balanceador. Identificar también cola de fallos y errores Lambda.
 
+**¿Qué pasa al superar el 70 % de CPU?** La plantilla 04 configura una política de seguimiento de objetivo por cada uno de los cuatro servicios de Amazon Elastic Container Service (ECS). El indicador es la utilización media del procesador (CPU). Con mínimo 1 y máximo 1 no hay espacio para sumar tareas. Para demostrar crecimiento hay que autorizar el costo, revisar conexiones a la base, ampliar el máximo y observar tareas y métricas en una prueba controlada. El balanceador distribuye las solicitudes entre destinos saludables.
+
+**¿Qué se respalda?** La plantilla declara PostgreSQL 16.16 en db.t3.micro, almacenamiento gp3 y retención de un día. Contrasta región, versión, costo y restauración en la cuenta. Las evidencias están en otro recurso, S3. Una copia de la base por sí sola no restaura las fotografías.
+
+**¿Dónde se genera el QR?** En el navegador con archivos estáticos del portal. La etiqueta sigue funcionando mientras el dominio apunte a la aplicación y conserve el identificador. La consulta del expediente necesita conexión y acceso autorizado. Una prueba por la ruta local /app/ no demuestra que CloudFront publique la misma versión.
+
 ## Disponibilidad y costo con números de práctica
 
 Disponibilidad observada = minutos con operación correcta / minutos observados × 100. Si la consulta completa falló 6 minutos en una prueba de 120, se observó 95 %. Para un objetivo hipotético de 99,9 % en 30 días, el tiempo de caída admisible es 30 × 24 × 60 × 0,001 = 43,2 minutos. Un ensayo de dos horas no demuestra el cumplimiento mensual de un acuerdo de servicio (SLA).

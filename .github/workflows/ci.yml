@@ -40,5 +40,21 @@ jobs:
         cd produccion
         docker compose config --quiet
         docker compose up -d --build --wait
+        echo "QR_AUTH_CONTAINER=$(docker compose ps -q auth-service)" >> "$GITHUB_ENV"
         for svc in auth devices evidences network; do curl -fsS "http://localhost:8080/api/v1/$svc/health"; done
         curl -fsS http://localhost:8080/app/ > /dev/null
+
+    - name: Check QR labels in the local portal
+      env:
+        ECO_QR_BROWSER: ""
+        ECO_QR_AUDITOR: qr_ci
+      run: |
+        node --check produccion/frontend/vanilla/app.js
+        node --check produccion/frontend/vanilla/qr.js
+        python -m pip install -r tests/smoke/requirements-qr.txt
+        python -m playwright install --with-deps chromium --only-shell
+        export ECO_QR_PASSWORD="$(openssl rand -hex 24)"
+        echo "::add-mask::$ECO_QR_PASSWORD"
+        printf '%s\n' "$ECO_QR_PASSWORD" "$ECO_QR_PASSWORD" | docker exec -i "$QR_AUTH_CONTAINER" \
+          python -m microservices.shared.create_admin "$ECO_QR_AUDITOR" --role ROL_AUDITOR
+        python tests/smoke/verify_qr.py

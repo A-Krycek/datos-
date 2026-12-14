@@ -4,7 +4,9 @@ Edición del 13 de diciembre de 2026 · Grupo 8. El caso conductor es una comput
 
 ## Primera sesión de estudio · 45 minutos
 
-**Versión de referencia del 13 de diciembre de 2026.** Código [a6441c0](https://github.com/A-Krycek/datos-/commit/a6441c08b48bea4552a8786dd29dba7a818b4be5), después de la solicitud de integración 17. El esquema sigue en v005. La [ficha 08](08_Pruebas_y_brechas.md) separa las pruebas de laboratorio de las observaciones en AWS.
+**Versión de referencia del 13 de diciembre de 2026.** Base [394a3d0](https://github.com/A-Krycek/datos-/commit/394a3d087e261d722966d8456651aa0589649951), incluidas las revisiones 18, 20 y 21, más etiquetas QR verificadas localmente. El esquema sigue en v005. La [ficha 08](08_Pruebas_y_brechas.md) separa las pruebas de laboratorio de las observaciones en AWS.
+
+**Ensayo corto.** Elige dos equipos. Descarga sus etiquetas, lee la segunda con una sesión de auditor y comprueba que coincide el modelo. Explica cómo se valida el acceso, por qué un QR copiado no prueba la custodia y qué falta verificar en AWS. Repasa las fichas 02, 06 y 08.
 
 | Minutos | Abre | Explica sin leer |
 |---|---|---|

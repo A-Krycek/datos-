@@ -18,6 +18,8 @@ En la **Parte III**, la plataforma evoluciona hacia una **arquitectura híbrida 
 
 ---
 
+**Capacidad y trazabilidad en la versión actual.** El navegador genera y lee las etiquetas QR con los archivos servidos por CloudFront. El enlace contiene el identificador del equipo. El permiso sobre el expediente se verifica al consultar la API. La plantilla 04 incluye una política de escalado por CPU para cada servicio ECS con objetivo de 70 %. Los límites predeterminados de una tarea mínima y una máxima mantienen la capacidad fija. Comprobar los parámetros efectivos antes de presentar cifras de escalabilidad.
+
 ## 2. Diagrama de Arquitectura Final (Referencia para Lucidchart)
 
 ```mermaid

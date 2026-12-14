@@ -12,7 +12,7 @@
 
 ## Cuatro diferenciadores frente al proceso anterior
 
-1. Un expediente por QR permite recuperar el historial y la fotografía sin buscar en carpetas separadas. Demostrar una recuperación desde otra sesión.
+1. Un expediente por QR permite recuperar el historial y la fotografía sin buscar en carpetas separadas. Demuestra una recuperación desde otra sesión. Compara el tiempo y los errores al teclear el código y al escanearlo. Mide ambos antes de afirmar que mejoró la atención.
 2. En la evaluación se rechaza la combinación de equipo no recuperable y autorización de donación. Comprobar además las otras rutas que podrían cerrar el expediente.
 3. La comparación de dos escenarios logísticos permite discutir cuánto se podría trasladar y dónde está el límite. La capacidad sigue dependiendo de las entradas.
 4. El texto ampliable, el contraste y la vista previa permiten adaptar la recepción. Para afirmar que mejoran la experiencia medir tareas completadas, tiempo y errores con usuarios.

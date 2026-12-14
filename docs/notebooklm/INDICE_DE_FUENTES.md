@@ -4,6 +4,8 @@
 
 La selección incluye 23 guías Markdown y 8 documentos de apoyo. Para repasar una materia, elige las fuentes con el mismo número. Para estudiar todo el proyecto en NotebookLM, usa los archivos de las dos tablas. Si ya tienes una versión anterior, evita seleccionar las dos a la vez.
 
+**Actualización de las guías.** Para practicar la lectura de etiquetas usa las fichas 02 y 08. La ficha 06 explica por qué el máximo predeterminado de una tarea por servicio limita el escalado. Consulta también la [bitácora de etiquetas y pruebas](../historial/ETIQUETAS_QR.md).
+
 ## Documentos de apoyo
 
 El temario y la consigna de nube proceden del curso. Los documentos de cada entrega conservan el diseño de esa etapa. Para explicar la implementación actual consulta la [revisión del 13 de diciembre de 2026](../historial/REVISION_GUIAS_ESTUDIO_2026-12-13.md).

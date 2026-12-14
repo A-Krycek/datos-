@@ -46,7 +46,7 @@ El número identifica una ficha dentro de una categoría. No indica prioridad. E
 | BA / IA | Business Architecture, arquitectura de negocio. Information Architecture, arquitectura de información | BA define quién recibe. IA define qué datos conservar. En la semana 14, IA también puede significar inteligencia artificial. |
 | BPMN | Business Process Model and Notation, modelo y notación de procesos de negocio | Permite representar la recepción, el diagnóstico y las decisiones de destino. |
 | XOR | Exclusive OR, o exclusiva | Si el diagnóstico obliga a elegir una sola ruta, se toma una salida. |
-| QR / ID / UUID | Quick Response, respuesta rápida. Identifier, identificador. Universally Unique Identifier, identificador universalmente único | El QR permite leer un código. El ID identifica un registro. Un UUID es una opción para generar identificadores en distintas sedes. |
+| QR / ID / UUID | Quick Response, respuesta rápida. Identifier, identificador. Universally Unique Identifier, identificador universalmente único | El QR de EcoRAEE contiene el enlace y el ID del equipo. El ID identifica un registro. Se necesita una sesión autorizada para ver el expediente. Un UUID es una opción para generar identificadores en distintas sedes. |
 | BD / SGBD / RDBMS | Base de datos, sistema gestor de bases de datos y Relational Database Management System, gestor de bases de datos relacionales | PostgreSQL administra las tablas del expediente. |
 | PK / FK | Primary Key, clave primaria. Foreign Key, clave foránea | La primera identifica un dispositivo. La segunda permite que una evidencia lo referencie. |
 | 3FN / 3NF | Tercera forma normal, Third Normal Form | Evita, por ejemplo, repetir en cada equipo el nombre que depende del identificador de su centro. |

@@ -46,3 +46,10 @@ Comprobar las cuatro identidades, healthy y connected. Si se configuró GATEWAY_
 Desde PowerShell en la raíz ejecutar [iniciar_local.ps1](../../iniciar_local.ps1) con `.\iniciar_local.ps1`. El script instala las dependencias en .venv, prepara la configuración y arranca FastAPI en desarrollo. Dejar la terminal abierta y entrar a http://127.0.0.1:8000/app/. Detener con Ctrl+C.
 
 En una terminal que muestra /mnt/c estás en WSL. Para usar el entorno de Windows volver a PowerShell con `exit`. La ruta Scripts de Windows y el directorio bin de un entorno Linux pertenecen a intérpretes distintos.
+
+## Comprobar una etiqueta
+
+1. En una instalación existente reconstruye el gateway desde `produccion` con `docker compose up -d --build --no-deps gateway` si los cuatro servicios ya están sanos. Recarga el portal para obtener los scripts y la política de cámara.
+2. Inicia sesión y abre **Detalle y QR** en el inventario. Guarda el PNG. Si acabas de registrar un equipo, comprueba que la ficha aparezca después de guardar su foto.
+3. En **Trazabilidad → Escanear QR → Leer una foto** elige el PNG. Compara el código y el modelo. Prueba también la búsqueda por serie. La lectura de una imagen se hace en el navegador y no crea una nueva evidencia.
+4. Para la cámara usa HTTPS o localhost con permiso. Un enlace a 127.0.0.1 apunta al dispositivo que lo abre. Para el ensayo con otro móvil, genera la etiqueta en la web publicada. Cada entorno acepta sus propios enlaces.

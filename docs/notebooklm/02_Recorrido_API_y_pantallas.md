@@ -20,6 +20,15 @@ Una API es el contrato con el que la interfaz envía y consulta datos. En local,
 | Cierre | POST /devices/final-destination y GET /devices/{qr}/traceability | Verificar certificado, receptor y secuencia de estados. |
 | Integración | GET /devices/{qr}/full-dossier | Revisar service_status de evidencias y red antes de interpretar una lista vacía. |
 
+## Cómo pasar de la etiqueta al expediente
+
+1. Guarda un equipo con foto o elige **Detalle y QR** en el inventario. La etiqueta contiene el enlace del portal con un fragmento como `#qr=QR-UIDA-PC-001`. Bajo el símbolo aparecen el código y el modelo para cotejarlos a simple vista.
+2. Descarga el PNG o imprime la etiqueta. En **Trazabilidad → Escanear QR** usa la cámara con permiso o selecciona una imagen. El navegador lee los píxeles localmente. El archivo de lectura se descarta y las evidencias del equipo se conservan.
+3. Abre el enlace con otra sesión. Tras autenticarte, el portal busca el identificador exacto en el inventario autorizado. Una serie coincidente con un QR inexistente no permite sustituirlo. Las series siguen disponibles para búsqueda manual.
+4. Para una demostración entre dispositivos imprime desde la dirección HTTPS publicada. Una etiqueta de localhost apunta al dispositivo desde el que se escanea. Si el dominio cambia, verifica la continuidad de las etiquetas impresas.
+
+**Caso de fecha.** Un alta del 13 de diciembre a las 20 h en Ecuador continental corresponde al 14 a la 1 h UTC. El servicio de dispositivos convierte los instantes al día de Guayaquil antes de validar que la entrega esté entre el alta y hoy, ambos incluidos. Así se puede cerrar el mismo día local sin admitir fechas futuras.
+
 ## Quién hace cada operación después de la revisión 17
 
 | Operación sobre el expediente | Perfiles admitidos por la API |
@@ -39,4 +48,4 @@ La separación de funciones impide que la misma función de auditoría registre 
 
 **Ejercicio para Ihair.** Contrasta los cuatro resultados de salud con el servicio esperado y el estado de la base. Si el balanceador responde con su mensaje genérico, todavía falta verificar el destino. Si el registro se confirmó pero la auditoría de nube está vacía, revisa delivery_mode en auditoria_eventos.
 
-**Dónde mirar.** En produccion/frontend/vanilla, index.html contiene formularios, app.js coordina peticiones y vista previa, styles.css controla presentación y config.js define destinos públicos. En produccion/microservices, cada servicio expone app/main.py. La configuración, seguridad, acceso a datos y eventos compartidos están en shared. Las funciones asíncronas se encuentran en produccion/serverless/functions.
+**Dónde mirar.** En produccion/frontend/vanilla, index.html contiene formularios, app.js coordina peticiones y vista previa, qr.js gestiona la etiqueta y el lector, styles.css controla presentación y config.js define destinos públicos. En produccion/microservices, cada servicio expone app/main.py. La configuración, seguridad, acceso a datos y eventos compartidos están en shared. Las funciones asíncronas se encuentran en produccion/serverless/functions.
