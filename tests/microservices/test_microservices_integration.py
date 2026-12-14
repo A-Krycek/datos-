@@ -24,6 +24,7 @@ def _load_service_app(service_dir: str, module_alias: str):
     spec = importlib.util.spec_from_file_location(module_alias, main_path)
     module = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
+    sys.modules[module_alias] = module
     spec.loader.exec_module(module)
     return module.app
 
@@ -312,7 +313,7 @@ def test_inter_service_communication_full_dossier_and_evidences(micro_clients, m
 
 
 def test_custody_roles_delivery_and_dashboard(micro_clients):
-    from datetime import date
+    from datetime import datetime, timedelta, timezone
     from contextlib import closing
 
     with closing(sqlite3.connect(micro_clients["db_file"])) as db:
@@ -331,7 +332,7 @@ def test_custody_roles_delivery_and_dashboard(micro_clients):
     assert client.get(root + "/1", headers=admin).json()["codigo_qr"] == qr
     assert client.get(root + "/id/1", headers=admin).json()["codigo_qr"] != qr
     target = dict(codigo_qr=qr, observaciones="Recepción conforme", id_tipo_destino=1, entidad_receptora="Laboratorio", certificado_numero="TEST",
-                  fecha_entrega=date.today().isoformat())
+                  fecha_entrega=datetime.now(timezone(timedelta(hours=-5))).date().isoformat())
     assert client.post(root + "/final-destination", headers=admin, json=target).status_code == 409
     assert client.post(root + "/" + qr + "/transition-state", headers=admin,
                        json=dict(id_estado_nuevo=7, observacion="cierre")).status_code == 409
@@ -470,7 +471,7 @@ def test_web_validation_and_stale_edit(micro_clients):
 
 def test_security_hardening_pdf_sod_logout_rate_limit_and_validation(micro_clients, monkeypatch):
     from contextlib import closing
-    from datetime import date
+    from datetime import datetime, timedelta, timezone
 
     with closing(sqlite3.connect(micro_clients["db_file"])) as db:
         db.execute(
@@ -575,7 +576,7 @@ def test_security_hardening_pdf_sod_logout_rate_limit_and_validation(micro_clien
                 "id_tipo_destino": 1,
                 "entidad_receptora": "Fundación",
                 "certificado_numero": "ACT-SEC-01",
-                "fecha_entrega": date.today().isoformat(),
+                "fecha_entrega": datetime.now(timezone(timedelta(hours=-5))).date().isoformat(),
                 "observaciones": "Intento auditor",
             },
         ).status_code
@@ -598,3 +599,82 @@ def test_security_hardening_pdf_sod_logout_rate_limit_and_validation(micro_clien
     blocked = auth_c.post("/api/v1/auth/login", data={"username": "auditor_qa", "password": TEST_PASSWORD})
     assert blocked.status_code == 429
     assert int(blocked.headers.get("retry-after", "0")) >= 1
+
+
+@pytest.mark.parametrize(
+    ("reg_utc", "now_utc", "delivery_date", "expected_status"),
+    [
+        ("2026-12-13 23:59:00", "2026-12-13 23:59:00", "2026-12-14", 422),  # 18:59 EC -> mañana rechazada
+        ("2026-12-14 00:00:00", "2026-12-14 00:00:00", "2026-12-13", 200),  # 19:00 EC -> hoy EC aceptada
+        ("2026-12-14 00:00:00", "2026-12-14 00:00:00", "2026-12-14", 422),  # 19:00 EC -> mañana rechazada
+        ("2026-12-14 04:59:00", "2026-12-14 04:59:00", "2026-12-14", 422),  # 23:59 EC -> mañana rechazada
+        ("2026-12-14 05:00:00", "2026-12-14 05:00:00", "2026-12-14", 200),  # 00:00 EC -> día nuevo aceptado
+    ],
+)
+def test_final_destination_ecuador_timezone_boundaries(micro_clients, monkeypatch, reg_utc, now_utc, delivery_date, expected_status):
+    from contextlib import closing
+    from datetime import datetime, timezone
+
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute(
+            """INSERT INTO usuario(username,password_hash,role,activo)
+               SELECT 'tecnico_tz',password_hash,'ROL_TECNICO',1 FROM usuario WHERE id_usuario=1"""
+        )
+        db.commit()
+
+    admin_h = {"Authorization": f"Bearer {_login(micro_clients['auth'], 'admin_sys')}"}
+    tech_h = {"Authorization": f"Bearer {_login(micro_clients['auth'], 'tecnico_tz')}"}
+    dev_c = micro_clients["devices"]
+    qr = "QR-EC-TZ-01"
+
+    assert (
+        dev_c.post(
+            "/api/v1/devices",
+            headers=admin_h,
+            json={"codigo_qr": qr, "id_modelo": 1, "id_condicion": 1, "peso_kg": 2.0, "id_centro_inicial": 1},
+        ).status_code
+        == 201
+    )
+    assert (
+        micro_clients["evidences"]
+        .post(f"/api/v1/evidences/upload/{qr}", headers=admin_h, files={"file": ("foto.png", PNG, "image/png")})
+        .status_code
+        == 200
+    )
+    assert (
+        dev_c.post(
+            "/api/v1/devices/evaluations",
+            headers=tech_h,
+            json={
+                "codigo_qr": qr,
+                "encendido": "OK",
+                "operacion": "tz-eval-boundary-01",
+                "id_clasificacion": 1,
+                "aprobado_reutilizacion": True,
+                "diagnostico_funcional": "OK",
+                "diagnostico_estetico": "OK",
+            },
+        ).status_code
+        == 201
+    )
+
+    with closing(sqlite3.connect(micro_clients["db_file"])) as db:
+        db.execute("UPDATE dispositivo SET fecha_registro = ? WHERE codigo_qr = ?", (reg_utc, qr))
+        db.commit()
+
+    frozen_utc = datetime.fromisoformat(now_utc).replace(tzinfo=timezone.utc)
+    monkeypatch.setattr(sys.modules["ecoraee_devices_svc_main"], "_now_utc", lambda: frozen_utc)
+
+    res = dev_c.post(
+        "/api/v1/devices/final-destination",
+        headers=admin_h,
+        json={
+            "codigo_qr": qr,
+            "id_tipo_destino": 1,
+            "entidad_receptora": "Fundación Ecuador",
+            "certificado_numero": "ACTA-TZ-01",
+            "fecha_entrega": delivery_date,
+            "observaciones": "Prueba frontera horaria Ecuador",
+        },
+    )
+    assert res.status_code == expected_status
