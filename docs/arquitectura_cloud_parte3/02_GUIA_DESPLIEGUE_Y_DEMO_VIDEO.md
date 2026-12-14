@@ -9,7 +9,7 @@ Antes de grabar, completar el paso 7 de la [guía general](../guias_ejecucion_e_
 | Tiempo | Quién | Qué demostrar en vivo |
 |---|---|---|
 | 0:00–1:00 | Ihair | Explicar en Lucidchart el cambio desde el monolito. Mostrar la ruta de CloudFront al balanceador y a los cuatro servicios ECS Fargate. |
-| 1:00–3:30 | Daniel | Desde la raíz pública de CloudFront, iniciar sesión, registrar un QR, mostrar vista previa, guardar, editar el equipo y volver a abrir la foto. Explicar su aporte a la interfaz. |
+| 1:00–3:30 | Daniel | Desde la raíz pública de CloudFront, iniciar sesión, registrar un equipo con vista previa, guardar, descargar la etiqueta, leerla en Trazabilidad y recuperar la foto. Explicar su aporte a la interfaz. |
 | 3:30–5:30 | Matias | Consultar ese QR en PostgreSQL, mostrar el historial y la clave del objeto de S3. Explicar su migración y comparar la capacidad de dos escenarios identificando el origen del grafo. |
 | 5:30–6:30 | Daniel | Mostrar evaluación, destino y expediente integrado. Usar un segundo registro ficticio para demostrar la baja. |
 | 6:30–8:30 | Ihair | Explicar su despliegue. Mostrar etiqueta en ECR, servicios y destinos sanos, foto privada en S3, evento del mismo QR en DynamoDB, invocaciones Lambda y reporte de API Gateway. |

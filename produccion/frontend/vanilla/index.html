@@ -500,9 +500,10 @@
                 <!-- Buscador de Trazabilidad -->
                 <div class="card mb-4">
                     <label for="searchQrInput">Código QR o número de serie</label>
-                    <div class="search-bar">
-                        <input type="text" id="searchQrInput" placeholder="Escanea el QR o introduce la serie" class="font-mono">
-                        <button class="btn btn-primary" id="btnSearchQr">Rastrear Dispositivo</button>
+                    <div class="search-bar qr-search">
+                        <input type="text" id="searchQrInput" placeholder="Código, enlace de etiqueta o serie" class="font-mono">
+                        <button class="btn btn-primary" id="btnSearchQr">Rastrear</button>
+                        <button type="button" class="btn btn-secondary" id="btnScanQr">Escanear QR</button>
                     </div>
                     <div class="quick-tags mt-2"></div>
                 </div>
@@ -1081,6 +1082,26 @@
         </div>
     </div>
 
+    <!-- Lectura de etiquetas en el navegador -->
+    <div class="modal-backdrop d-none" id="modalQrScanner" aria-labelledby="scannerTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="scannerTitle">Leer etiqueta de equipo</h3>
+                <button type="button" class="modal-close" onclick="closeModal('modalQrScanner')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <video id="qrCamera" hidden muted playsinline></video>
+                <p id="qrScanStatus" role="status" aria-live="polite"></p>
+                <div class="qr-actions">
+                    <button type="button" class="btn btn-primary" id="qrStartCamera">Usar cámara</button>
+                    <button type="button" class="btn btn-outline" id="qrChoosePhoto">Leer una foto</button>
+                    <input type="file" id="qrPhoto" hidden accept="image/png,image/jpeg,image/webp" aria-label="Foto de la etiqueta">
+                </div>
+                <p class="qr-note">La lectura se realiza en este navegador. La foto no se guarda ni se sube como evidencia.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal 2: Visualizar Ficha Técnica Completa (CRUD Read) -->
     <div class="modal-backdrop d-none" id="modalViewDevice">
         <div class="modal-dialog modal-lg">
@@ -1334,6 +1355,8 @@
 
     <!-- Script Principal de la SPA -->
 <script src="config.js"></script>
+<script src="vendor/qr-codec.min.js"></script>
+<script src="qr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

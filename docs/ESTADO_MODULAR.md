@@ -1,6 +1,6 @@
 # EcoRAEE Cloud · Versión modular v005
 
-**Para estudiar**, empieza por el [repaso de 45 minutos](notebooklm/00_Empezar_aqui.md). Base de código a6441c0. La revisión 17 cambió permisos y validaciones sin añadir una sexta migración.
+**Para estudiar**, empieza por el [repaso de 45 minutos](notebooklm/00_Empezar_aqui.md). Base de código 394a3d0 con la mejora de [etiquetas QR](historial/ETIQUETAS_QR.md). El esquema sigue en v005. Las revisiones 18 y 20 reforzaron la interfaz y el día de cierre en Ecuador. La 21 incorporó políticas de escalado para los cuatro servicios con mínimo y máximo de una tarea por defecto.
 
 Revisión del 13 de diciembre de 2026. Estas instrucciones corresponden a [produccion](../produccion/README.md). El monolito de Parte II y el modelo de 51 tablas de SQL Server se conservan como entregables independientes.
 

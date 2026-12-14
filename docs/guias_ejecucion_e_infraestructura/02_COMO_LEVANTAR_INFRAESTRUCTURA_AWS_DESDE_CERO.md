@@ -102,7 +102,7 @@ $Options = aws rds describe-orderable-db-instance-options --engine postgres --en
 if (-not $Options) { throw 'Revisar versión PostgreSQL, clase y almacenamiento en la plantilla antes de crear RDS' }
 ```
 
-La consulta comprueba la combinación fijada en la [plantilla principal](../../produccion/infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml) (PostgreSQL `16.16` y `BackupRetentionPeriod: 1` por restricción observada en cuentas de laboratorio AWS Free Tier; en producción se recomiendan 7 días). Si la región ya no la ofrece, seleccionar una versión compatible con el equipo, actualizar la plantilla y repetir la validación. Para RDS existente revisar primero la versión instalada y el plan de actualización. [Opciones de RDS](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-orderable-db-instance-options.html).
+La consulta comprueba la combinación fijada en la [plantilla principal](../../produccion/infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml) (PostgreSQL `16.16` y `BackupRetentionPeriod: 1` en esta plantilla de laboratorio. Revisa la elegibilidad y las necesidades de recuperación de la cuenta antes de implementar). Si la región ya no la ofrece, seleccionar una versión compatible con el equipo, actualizar la plantilla y repetir la validación. Para RDS existente revisar primero la versión instalada y el plan de actualización. [Opciones de RDS](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-orderable-db-instance-options.html).
 
 **Antes de publicar, resolver estos puntos con quien administra la cuenta.**
 
@@ -111,6 +111,10 @@ La consulta comprueba la combinación fijada en la [plantilla principal](../../p
 - **Protección de datos.** Usa datos sintéticos. El script consulta la lista administrada de CloudFront. Verifica permisos para ec2:DescribeManagedPrefixLists, iam:PassRole, iam:GetRole y la cuota de reglas del grupo de seguridad. Revisa las notificaciones S3 existentes antes de aplicar la plantilla para conservar las que ya estén en uso. SAM exige IAM. Cada servicio usa un usuario SQL diferente.
 - **Origen HTTPS.** Antes del paso 3, para staging y prod configura `$env:ECO_ORIGIN_DOMAIN` con un nombre DNS propio sin esquema y `$env:ECO_ORIGIN_CERTIFICATE_ARN` con el certificado ACM emitido en la región del ALB que cubre ese nombre. En Bash exporta ambas variables. En cuanto se cree el ALB apunta ese nombre a ALBDnsName mediante alias o CNAME y verifica su resolución antes de probar CloudFront. Solo dev admite omitir ambas variables, lo que deja el tramo al origen en HTTP. No uses esa opción para datos sensibles.
 - **Primer acceso.** Acordar acceso privado para preparar centros, rutas y usuarios de aplicación. La plantilla 05 de roles del equipo se administra aparte.
+
+### Capacidad que se va a desplegar
+
+La plantilla 04 registra cuatro objetivos de escalado, uno por servicio ECS. La política persigue un 70 % de utilización media de CPU. Con `MinServiceCapacity=1` y `MaxServiceCapacity=1` el rango queda fijo. Antes de ampliar el máximo, estima el costo de tareas y conexiones adicionales, comprueba que el mínimo sea menor o igual que el máximo y verifica los parámetros reales del stack. Para el laboratorio se mantiene el valor de la plantilla.
 
 ## 3. Publicar una vez desde produccion
 
@@ -237,6 +241,12 @@ En el expediente, con permisos de administración, logística o auditoría, comp
 aws logs tail "/ecs/ecoraee/$EnvironmentName/devices-service" --since 15m --region $Region
 aws logs tail "/aws/lambda/ecoraee-evidence-validator-$EnvironmentName" --since 15m --region $Region
 ```
+
+### Aceptación de la etiqueta física
+
+Verifica que CloudFront entregue `/qr.js` y `/vendor/qr-codec.min.js` con contenido JavaScript. Una página HTML de error con estado 200 también puede impedir la lectura. Publica la carpeta web completa, conserva el config.js del entorno e invalida las rutas de la guía por estudiante. Comprueba desde el dominio HTTPS que la política de respuesta permita cámara en el propio sitio.
+
+Descarga dos etiquetas de equipos de ensayo y escanéalas con otro móvil. Comprueba dominio, código, inicio de sesión y permisos del auditor. Repite con una foto si se deniega la cámara. Registra versión, hora y resultado. La verificación local no acredita el despliegue de esa versión.
 
 ## 8. Diagnóstico y recuperación
 

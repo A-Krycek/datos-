@@ -1,0 +1,4 @@
+playwright>=1.48,<2
+Pillow>=11,<14
+zxing-cpp>=2.2,<4
+pypdfium2>=4.30,<6

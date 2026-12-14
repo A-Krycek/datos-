@@ -305,7 +305,7 @@ aws s3 sync $PublishDir "s3://$FrontendBucket/" --region $Region
 Ejecuta este bloque quien tenga permisos en la distribución. Si cambiaron imágenes, incluir sus rutas. Al terminar, repetir la lectura de config.js.
 
 ```powershell
-$InvalidationId = aws cloudfront create-invalidation --distribution-id $DistributionId --paths "/" "/index.html" "/config.js" "/app.js" "/styles.css" --query Invalidation.Id --output text
+$InvalidationId = aws cloudfront create-invalidation --distribution-id $DistributionId --paths "/" "/index.html" "/config.js" "/app.js" "/styles.css" "/qr.js" "/vendor/qr-codec.min.js" --query Invalidation.Id --output text
 aws cloudfront wait invalidation-completed --distribution-id $DistributionId --id $InvalidationId
 Start-Process $FrontendUrl
 ```
@@ -315,6 +315,14 @@ Start-Process $FrontendUrl
 La raíz CloudFront carga index.html desde S3; la ruta /app/ corresponde al gateway local. Inicia sesión, registra un QR nuevo, adjunta una fotografía y comprueba vista previa, respuesta de guardado y consulta posterior. Actualiza el navegador tras terminar la invalidación. Si aparece AccessDenied en la invalidación, Ihair debe conceder cloudfront:CreateInvalidation sobre esa distribución o ejecutar esa operación con su propio rol.
 
 Conserva el directorio temporal y la referencia del commit hasta terminar la aceptación. Para revertir una publicación web, publica el contenido de la versión aprobada anterior con las mismas URL del entorno y vuelve a invalidar los archivos cambiados. [Sincronización S3](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html), [invalidaciones CloudFront](https://docs.aws.amazon.com/cli/latest/reference/cloudfront/create-invalidation.html).
+
+### Prueba conjunta de las etiquetas
+
+- **Daniel** verifica que la publicación incluya `qr.js`, `vendor/qr-codec.min.js` y las dos licencias. Genera dos PNG desde CloudFront. En un móvil abre uno con la cámara y el otro desde **Trazabilidad → Escanear QR → Leer una foto**. Compara los identificadores. Descarta enlaces de localhost para esta demostración.
+- **Ihair** comprueba que la distribución entregue los scripts de esa versión y que HTTPS permita la cámara al propio sitio. Verifica que se pida sesión al abrir un enlace en una ventana privada y que el auditor solo consulte. Registra los límites efectivos de ECS. Un mínimo y un máximo de 1 impiden aumentar réplicas aunque la CPU supere el objetivo de 70 %.
+- **Matias** contrasta el código de la ficha con `dispositivo.codigo_qr`, el historial y la evidencia. El archivo seleccionado para leer el QR debe dejar intacto el número de fotos guardadas. Comprueba la fecha de cierre según el día de Ecuador continental.
+
+Anota el dominio, la versión, el resultado y el rol. Evita incluir datos personales, claves o tokens en la captura.
 
 ## 6. Evidencia que entrega cada integrante
 

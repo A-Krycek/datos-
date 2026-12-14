@@ -55,6 +55,10 @@ Los marcos dan criterios para razonar. La selección de FastAPI, PostgreSQL o un
 
 [Colección ADR](../adr/) · [Implementación vigente](../../produccion/) · [Guía operativa por integrante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md).
 
+### Riesgo de confundir identificación con custodia
+
+Un QR permite recuperar el expediente incluso si se pega una copia en otro aparato. El operador compara modelo, foto y serie antes de registrar un traslado. El auditor revisa responsable, fecha y secuencia. Si no coinciden, el equipo debe investigar la discrepancia antes de continuar. Como indicador de control, divide las etiquetas que recuperaron el equipo físico correcto entre el total de etiquetas revisadas y registra los casos fallidos. La prueba de laboratorio valida la lectura y deja abierta la medición en campo.
+
 ## Registro y tratamiento de riesgos
 
 Un riesgo enlaza causa, evento incierto y consecuencia sobre un objetivo. Una brecha ya observada puede ser su causa. La tabla reproduce las valoraciones cualitativas del equipo en AEI-03.
@@ -123,7 +127,7 @@ En EcoRAEE propondría que el técnico valide cada pieza recuperada, que bodega 
 | ¿Qué pasa si se cae RDS? | Las operaciones transaccionales dependen de RDS. Se debe medir el tiempo de recuperación y la pérdida tolerable con restauraciones de prueba. No hay cifra de SLA demostrada en esta guía. |
 | ¿Cuál es el límite ético de la reutilización? | La decisión combina aptitud técnica, destino autorizado y protección de información del equipo retirado. Registro el diagnóstico y la evidencia de saneamiento antes de una entrega. |
 | ¿Qué mostrarías en tres minutos? | Elijo un QR, muestro recepción y foto, consulto historial, explico quién puede cambiar el estado y cierro con la brecha y el KPI que ese expediente permite medir. |
-| ¿Cómo defienden el estado del proyecto? | Pasaron 22 pruebas locales. En AWS se comprobaron cuatro servicios, una foto y el cálculo de red. En cuatro cierres con acta el informe seguía en seguimiento. Falta repetir la consulta privada y contrastar eventos antes de declarar la conciliación. |
+| ¿Cómo defienden el estado del proyecto? | Pasaron 27 pruebas de pytest y, por separado, la lectura local de etiquetas. En AWS se comprobaron cuatro servicios, una foto y el cálculo de red. En cuatro cierres con acta el informe seguía en seguimiento. Falta repetir la consulta privada y contrastar eventos antes de declarar la conciliación. |
 
 ## Referencias y alcance
 

@@ -22,6 +22,12 @@
 | ¿Qué demostraría participación bottom-up? | Sugerencia de un actor operativo, decisión modificada y resultado comprobado. | 07 |
 | ¿Cómo evitar donar un residuo? | Evaluar aptitud, rechazar asignaciones incompatibles y comprobar la regla también al cerrar. | 07 y 08 |
 
+### Tres preguntas de seguimiento
+
+- **¿Puedo copiar un QR?** Sí. Cotejo el código, la serie y la foto con el equipo físico. Después compruebo la identidad de quien ejecutó el movimiento y la secuencia del historial.
+- **¿Por qué el móvil abre su propio equipo en vez del portal?** Se imprimió una dirección local. Genero otra etiqueta desde el dominio HTTPS publicado y compruebo el acceso con una sesión nueva.
+- **¿Se crean más tareas si el procesador está al 90 %?** Con el máximo predeterminado de una tarea por servicio se mantiene ese límite. Enseño los parámetros efectivos de ECS y su métrica antes de afirmar que existe capacidad de crecimiento.
+
 ## Pregunta de control sobre la entrega
 
 **Pregunta corta. ¿Puede el auditor resolver la discrepancia cerrando otra vez el expediente?** Solo puede consultarlo. Volver a registrar el destino duplicaría una decisión de negocio. Primero se identifica el evento y se comprueba si se entregó.
@@ -50,4 +56,4 @@ El expediente de G8-001 muestra cero fotografías. El equipo de logística neces
 
 **Auditoría de fuentes**
 
-> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 de las correcciones v004, v005 y la revisión 17 y que explique por qué un informe de AWS requiere otra prueba.
+> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 de las correcciones v004, v005, las revisiones 17 a 21 y la lectura local del QR y que explique por qué un informe de AWS requiere otra prueba.
