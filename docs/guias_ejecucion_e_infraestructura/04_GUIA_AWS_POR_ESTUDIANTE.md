@@ -57,13 +57,13 @@ Validar siempre con `aws sts get-caller-identity` después de seleccionar la ses
 
 ### Reparto de accesos
 
-La [plantilla 05](../../produccion/infrastructure/aws/cloudformation/05_roles_equipo.yaml) se administra por separado. Indicar ARN de usuario o rol IAM para cada integrante, bucket web, DistributionId físico de FrontendDistribution, grupo de logs y DatabaseResourceId y DatabaseUser de la cuenta SQL personal. Comprobar que cada integrante pueda asumir su rol y que se rechace una acción fuera de su área.
+La [plantilla 05](../../produccion/infrastructure/aws/cloudformation/05_roles_equipo.yaml) se administra por separado con `--capabilities CAPABILITY_NAMED_IAM` (recibe `EnvironmentName`, por defecto `dev`, para aislar nombres por entorno). **No crea usuarios ni grupos IAM nuevos**, preservando las identidades previas existentes en la cuenta AWS; en su lugar crea un rol con el nombre de cada integrante y **Customer Managed Policies** dedicadas (más la **AWS Managed Policy** `CloudWatchReadOnlyAccess` para diagnóstico). Indicar ARN de usuario o rol IAM existente para cada integrante, bucket web, `DistributionId` físico de `FrontendDistribution`, grupo de logs y `DatabaseResourceId` / `DatabaseUser` de la cuenta SQL personal. Comprobar que cada integrante pueda asumir su rol y que se rechace una acción fuera de su área (verificando además el registro en **AWS CloudTrail → Event history**).
 
-| Persona | Alcance previsto por la plantilla | Preparación adicional |
+| Persona | Rol y Política en `05_roles_equipo.yaml` | Preparación adicional |
 |---|---|---|
-| Matias | DataRole permite rds-db:connect para un usuario | Preparar conectividad, autenticación IAM y privilegios SQL, o usar la cuenta SQL personal autorizada. |
-| Ihair | BackendRole permite leer y filtrar eventos del grupo autorizado | Para desplegar requiere un rol de publicación independiente. |
-| Daniel | FrontendRole permite listar, leer y escribir en el bucket web y crear y consultar invalidaciones | Comprobar que DistributionId corresponda al sitio de ese entorno. |
+| Matias | `EcoRAEE-Data-Matias-{env}` + Customer Managed Policy `EcoRAEE-Data-Matias-Policy-{env}` (`rds-db:connect` acotado) | Preparar conectividad, autenticación IAM y privilegios SQL, o usar la cuenta SQL personal autorizada. |
+| Ihair | `EcoRAEE-Backend-Ihair-{env}` + Customer Managed Policy `EcoRAEE-Backend-Ihair-Policy-{env}` (logs) + AWS Managed Policy `CloudWatchReadOnlyAccess` | Para desplegar infraestructura completa requiere una sesión/rol de publicación independiente. |
+| Daniel | `EcoRAEE-Frontend-Daniel-{env}` + Customer Managed Policy `EcoRAEE-Frontend-Daniel-Policy-{env}` (`s3:PutObject/GetObject/ListBucket` y `cloudfront:CreateInvalidation/GetInvalidation`) | Comprobar que `DistributionId` corresponda al sitio de ese entorno. |
 
 Los roles de tarea de los cuatro contenedores son identidades de ejecución. Cada estudiante conserva su identidad personal. Para el flujo integrado, la sesión de publicación de Ihair también necesita sincronizar el bucket web.
 
@@ -122,7 +122,7 @@ SELECT count(*) FROM lote;
 SELECT codigo_origen, codigo_destino, capacidad_max_kg, limite_contingencia_kg, es_ejemplo FROM arista_red WHERE activa = 1;
 ```
 
-El stack habilita autenticación IAM en RDS, pero el usuario SQL, su permiso rds_iam y la conexión privada requieren preparación adicional si se elige ese método. El rol DataRole de 05_roles_equipo.yaml concede rds-db:connect a un usuario concreto; los privilegios dentro de PostgreSQL se asignan por separado. [Configuración de autenticación IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Enabling.html), [usuarios PostgreSQL para IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.DBAccounts.html).
+El stack habilita autenticación IAM en RDS, pero el usuario SQL, su permiso rds_iam y la conexión privada requieren preparación adicional si se elige ese método. El rol `DataRole` (`EcoRAEE-Data-Matias-{env}`) de `05_roles_equipo.yaml` concede `rds-db:connect` a un usuario concreto; los privilegios dentro de PostgreSQL se asignan por separado. [Configuración de autenticación IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.Enabling.html), [usuarios PostgreSQL para IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.DBAccounts.html).
 
 ### Preparar el grafo para CP-09
 
@@ -169,7 +169,9 @@ Si delivery_mode muestra local_fallback, avisar a Ihair y reconciliar el evento 
 
 Revisa la identidad y región. Necesitas permisos sobre los stacks del proyecto y sus recursos EC2/VPC, RDS, ECR, ECS, S3, CloudFront, Secrets Manager, CloudWatch, SQS, SNS, DynamoDB, API Gateway y Lambda. La creación de roles requiere permisos IAM específicos y el lanzamiento de tareas necesita iam:PassRole restringido a los roles de ejecución y tarea utilizados.
 
-05_roles_equipo.yaml es una plantilla parcial. BackendRole solo permite leer eventos de un grupo de logs y no basta para ejecutar el despliegue completo. FrontendRole permite publicar en un bucket, pero no incluye invalidaciones CloudFront. Revisa con el administrador las políticas concretas y los ARN de esta cuenta antes del primer despliegue.
+`05_roles_equipo.yaml` define permisos acotados de operación por integrante (no de aprovisionamiento completo): `EcoRAEE-Backend-Ihair-{env}` solo permite leer eventos de un grupo de logs y consultar métricas/alarmas de CloudWatch en modo lectura (`CloudWatchReadOnlyAccess`), por lo que no basta para ejecutar el despliegue completo de CloudFormation/SAM. `EcoRAEE-Frontend-Daniel-{env}` permite publicar en el bucket del frontend e invalidar la distribución `DistributionId` configurada, sin acceso a RDS, Secrets Manager ni evidencias. Revisa con el administrador las políticas concretas y los ARN de esta cuenta antes del primer despliegue.
+
+Durante la validación, abre **AWS CloudTrail → Event history** en la región de despliegue para evidenciar los eventos reales de `AssumeRole`, acceso a S3/RDS y creación/actualización de servicios en ECS y Lambda.
 
 Instala boto3 en un entorno fuera de produccion y actívalo. Verifica las herramientas:
 

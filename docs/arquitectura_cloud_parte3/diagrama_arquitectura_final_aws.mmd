@@ -1,0 +1,75 @@
+flowchart TB
+    User["Usuarios / Operadores / Auditores<br/>(Navegador HTTPS)"]
+
+    subgraph Edge["Capa de Borde y Entrada (Edge &amp; Routing)"]
+        CF["Amazon CloudFront + OAC<br/>(DefaultTTL: 60s frontend | Sin cache /api/*)"]
+        S3Web["Amazon S3 Privado<br/>ecoraee-frontend-spa-{env}<br/>(SPA Vanilla + Etiquetas QR)"]
+        ALB["Application Load Balancer<br/>(SG: CloudFrontPrefixList + Header X-Eco-Origin + Default 403)"]
+        APIGW["Amazon API Gateway HTTP API<br/>(Auth: AWS_IAM SigV4 + Throttling 25/50)"]
+    end
+
+    subgraph VPC["Amazon VPC (10.0.0.0/16) — Multi-AZ (us-east-1a / us-east-1b)"]
+        subgraph Public["Subredes Publicas (10.0.1.0/24, 10.0.2.0/24) — IGW, sin NAT Gateway"]
+            Auth["ECS Fargate: auth-service :8001<br/>0.25 vCPU / 512 MiB | JWT + bcrypt + RBAC"]
+            Devices["ECS Fargate: devices-service :8002<br/>0.25 vCPU / 512 MiB | Dispositivos, Lotes, Destinos"]
+            Evidences["ECS Fargate: evidences-service :8003<br/>0.25 vCPU / 512 MiB | Validacion + Presigned URLs"]
+            Network["ECS Fargate: network-service :8004<br/>0.25 vCPU / 512 MiB | Edmonds-Karp Max-Flow"]
+            CloudMap["AWS Cloud Map (ecoraee.local)<br/>+ ECS Auto Scaling (CPU 70%, Min=1, Max=1)"]
+        end
+        subgraph Private["Subredes Privadas Aisladas (10.0.11.0/24, 10.0.12.0/24)"]
+            RDS[("Amazon RDS PostgreSQL 16.16<br/>db.t3.micro | gp3 20 GB | Cifrado<br/>SG: solo :5432 desde ECS | Backup 1 dia")]
+        end
+    end
+
+    subgraph Serverless["Capa Serverless y Mensajeria Desacoplada (AWS SAM)"]
+        SQS["Amazon SQS + DLQ (maxReceiveCount=3)<br/>ecoraee-events-queue-{env}"]
+        LambdaAudit["AWS Lambda: TraceabilityAuditFunction<br/>(Python 3.12 | X-Ray Active)"]
+        LambdaCert["AWS Lambda: ComplianceCertificateFunction<br/>(Python 3.12 | X-Ray Active)"]
+        LambdaVal["AWS Lambda: EvidenceValidatorFunction<br/>(Python 3.12 | Valida SHA-256)"]
+        DDB[("Amazon DynamoDB: ecoraee-audit-events<br/>PAY_PER_REQUEST + SSE + PITR")]
+        SNS["Amazon SNS<br/>ecoraee-alerts-{env}"]
+    end
+
+    subgraph SecurityObs["Almacenamiento, Seguridad y Observabilidad"]
+        S3Evid["Amazon S3 Privado (evidencias &amp; reportes)<br/>SSE-AES256 + Versioning + Lifecycle<br/>(30d STANDARD_IA / 90d GLACIER_IR / 90d Noncurrent)"]
+        ECR["Amazon ECR (4 Repositorios)<br/>ScanOnPush + Lifecycle max 5 imagenes"]
+        Secrets["AWS Secrets Manager<br/>DBMasterSecret | JWTSecret | OriginSecret"]
+        CW["Amazon CloudWatch<br/>Logs JSON (14d) + Container Insights<br/>Dashboard + 4 Alarmas -> SNS"]
+        IAM["AWS IAM (Minimo Privilegio)<br/>Roles Equipo (05) + Task Roles ECS + Lambdas"]
+        CT["AWS CloudTrail<br/>Event History (90 dias auditoria)"]
+    end
+
+    User -->|HTTPS| CF
+    CF -->|OAC SigV4| S3Web
+    CF -->|/api/* + X-Eco-Origin| ALB
+    Devices -->|HTTPS SigV4| APIGW
+
+    ALB -->|/api/v1/auth*| Auth
+    ALB -->|/api/v1/devices*| Devices
+    ALB -->|/api/v1/evidences*| Evidences
+    ALB -->|/api/v1/network*| Network
+
+    Devices <-->|HTTP interno ecoraee.local| Evidences
+    Devices <-->|HTTP interno ecoraee.local| Network
+    Evidences -->|Valida QR| Devices
+
+    Auth & Devices & Evidences & Network -->|PostgreSQL :5432 + IAM Auth| RDS
+    Evidences -->|Put/Get/Delete + Presigned URL 15m| S3Evid
+    Devices & Evidences -->|Eventos JSON| SQS
+
+    SQS --> LambdaAudit
+    S3Evid -->|s3:ObjectCreated evidencias/| LambdaVal
+    APIGW -->|/traceability-audit| LambdaAudit
+    APIGW -->|/compliance-report| LambdaCert
+
+    LambdaAudit & LambdaVal --> DDB
+    LambdaCert -->|Query| DDB
+    LambdaCert -->|List / Put reportes/| S3Evid
+    LambdaAudit & LambdaVal -->|Eventos criticos / Rechazos| SNS
+    CW -->|AlarmActions| SNS
+
+    ECR -.->|Pull Imagenes| Public
+    Secrets -.->|Inyeccion Segura| Public
+    Public & Serverless --> CW
+    IAM -.-> Public & Serverless
+    CT -.->|Auditoria API| IAM

@@ -82,6 +82,8 @@ Resources:
       BillingMode: PAY_PER_REQUEST
       SSESpecification:
         SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
         - AttributeName: codigo_qr
           AttributeType: S
@@ -262,6 +264,8 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref EcoRAEEAlertsTopic
 
   TraceabilityLambdaErrorsAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -279,6 +283,8 @@ Resources:
       Threshold: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref EcoRAEEAlertsTopic
 
 Outputs:
   ServerlessApiUrl:

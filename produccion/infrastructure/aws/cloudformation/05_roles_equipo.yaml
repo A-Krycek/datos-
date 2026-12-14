@@ -1,6 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Roles separados para publicacion web, diagnostico del backend y acceso SQL.
+Description: >
+  Roles por integrante (Daniel, Ihair, Matias) con Customer Managed Policies de minimo privilegio
+  y AWS Managed Policy de solo lectura para diagnostico. No crea usuarios ni grupos IAM para
+  respetar las identidades previas existentes en la cuenta AWS.
 Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
   FrontendPrincipal:
     Type: String
     AllowedPattern: 'arn:aws:iam::[0-9]{12}:(user|role)/[A-Za-z0-9+=,.@_/-]+'
@@ -16,7 +23,6 @@ Parameters:
   DistributionId:
     Type: String
     AllowedPattern: '[A-Z0-9]+'
-
   BackendLogGroup:
     Type: String
     AllowedPattern: '[a-zA-Z0-9._/#-]+'
@@ -26,64 +32,109 @@ Parameters:
   DatabaseUser:
     Type: String
     AllowedPattern: '[a-z_][a-z0-9_]{0,62}'
+
 Resources:
+  FrontendDanielPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub EcoRAEE-Frontend-Daniel-Policy-${EnvironmentName}
+      Description: Permisos de minimo privilegio para publicar el portal SPA en S3 e invalidar CloudFront.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [s3:PutObject, s3:GetObject]
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::${FrontendBucket}/*'
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::${FrontendBucket}'
+          - Effect: Allow
+            Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+            Resource: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}'
+
+  BackendIhairPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub EcoRAEE-Backend-Ihair-Policy-${EnvironmentName}
+      Description: Permisos de minimo privilegio para inspeccionar logs de microservicios en CloudWatch.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: logs:FilterLogEvents
+            Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${BackendLogGroup}:*'
+          - Effect: Allow
+            Action: [logs:GetLogEvents]
+            Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${BackendLogGroup}:log-stream:*'
+
+  DataMatiasPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub EcoRAEE-Data-Matias-Policy-${EnvironmentName}
+      Description: Permiso de minimo privilegio para autenticacion IAM hacia Amazon RDS PostgreSQL.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [rds-db:connect]
+            Resource: !Sub 'arn:${AWS::Partition}:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${DatabaseResourceId}/${DatabaseUser}'
+
   FrontendRole:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: !Sub EcoRAEE-Frontend-Daniel-${EnvironmentName}
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Principal: {AWS: !Ref FrontendPrincipal}
             Action: sts:AssumeRole
-      Policies:
-        - PolicyName: FrontendAccess
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: [s3:PutObject, s3:GetObject]
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${FrontendBucket}/*'
-              - Effect: Allow
-                Action: s3:ListBucket
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${FrontendBucket}'
-              - Effect: Allow
-                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
-                Resource: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}'
+      ManagedPolicyArns:
+        - !Ref FrontendDanielPolicy
+
   BackendRole:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: !Sub EcoRAEE-Backend-Ihair-${EnvironmentName}
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Principal: {AWS: !Ref BackendPrincipal}
             Action: sts:AssumeRole
-      Policies:
-        - PolicyName: BackendAccess
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: logs:FilterLogEvents
-                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${BackendLogGroup}:*'
-              - Effect: Allow
-                Action: [logs:GetLogEvents]
-                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${BackendLogGroup}:log-stream:*'
+      ManagedPolicyArns:
+        - !Ref BackendIhairPolicy
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/CloudWatchReadOnlyAccess'
+
   DataRole:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: !Sub EcoRAEE-Data-Matias-${EnvironmentName}
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Principal: {AWS: !Ref DataPrincipal}
             Action: sts:AssumeRole
-      Policies:
-        - PolicyName: DataAccess
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: [rds-db:connect]
-                Resource: !Sub 'arn:${AWS::Partition}:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${DatabaseResourceId}/${DatabaseUser}'
+      ManagedPolicyArns:
+        - !Ref DataMatiasPolicy
+
+Outputs:
+  FrontendRoleArn:
+    Description: ARN del rol de publicacion frontend para Daniel Pazmino
+    Value: !GetAtt FrontendRole.Arn
+  BackendRoleArn:
+    Description: ARN del rol de diagnostico backend para Ihair Llamuca
+    Value: !GetAtt BackendRole.Arn
+  DataRoleArn:
+    Description: ARN del rol de acceso IAM a datos RDS para Matias Herrera
+    Value: !GetAtt DataRole.Arn
+  FrontendPolicyArn:
+    Description: ARN de la Customer Managed Policy de Frontend (Daniel)
+    Value: !Ref FrontendDanielPolicy
+  BackendPolicyArn:
+    Description: ARN de la Customer Managed Policy de Backend (Ihair)
+    Value: !Ref BackendIhairPolicy
+  DataPolicyArn:
+    Description: ARN de la Customer Managed Policy de Datos (Matias)
+    Value: !Ref DataMatiasPolicy

@@ -1,0 +1,55 @@
+flowchart LR
+    subgraph Principals["Identidades Previas / Servicios AWS"]
+        UDaniel["Identidad IAM Existente<br/>(Daniel Pazmino)"]
+        UIhair["Identidad IAM Existente<br/>(Ihair Llamuca)"]
+        UMatias["Identidad IAM Existente<br/>(Matias Herrera)"]
+        ECSExec["Servicio ECS Tasks<br/>(ecs-tasks.amazonaws.com)"]
+        LambdaSvc["Servicio AWS Lambda<br/>(lambda.amazonaws.com)"]
+    end
+
+    subgraph Roles["Roles IAM de Minimo Privilegio"]
+        RF["EcoRAEE-Frontend-Daniel-dev<br/>(AssumeRole: FrontendPrincipal)"]
+        RB["EcoRAEE-Backend-Ihair-dev<br/>(AssumeRole: BackendPrincipal)"]
+        RD["EcoRAEE-Data-Matias-dev<br/>(AssumeRole: DataPrincipal)"]
+        RExec["EcoRAEE-ECS-ExecutionRole-dev<br/>+ EcoRAEE-Migration-dev"]
+        RAuth["EcoRAEE-AuthTaskRole-dev<br/>&amp; EcoRAEE-NetworkTaskRole-dev"]
+        RDev["EcoRAEE-DevicesTaskRole-dev"]
+        REvid["EcoRAEE-EvidencesTaskRole-dev"]
+        RLam["Roles de Ejecucion Lambda<br/>(SAM Template)"]
+    end
+
+    subgraph Policies["Politicas Administradas (AWS vs Customer Managed)"]
+        AWS_ECS["[AWS Managed]<br/>AmazonECSTaskExecutionRolePolicy"]
+        AWS_CW["[AWS Managed]<br/>CloudWatchReadOnlyAccess"]
+        CMP_F["[Customer Managed]<br/>EcoRAEE-Frontend-Daniel-Policy-dev<br/>S3 Frontend + CloudFront Invalidation"]
+        CMP_B["[Customer Managed]<br/>EcoRAEE-Backend-Ihair-Policy-dev<br/>logs:FilterLogEvents / GetLogEvents"]
+        CMP_D["[Customer Managed]<br/>EcoRAEE-Data-Matias-Policy-dev<br/>rds-db:connect acotado"]
+        CMP_Svc["[Inline / Scoped por Servicio]<br/>SecretsManager, rds-db:connect,<br/>SQS SendMessage, S3 evidencias/*,<br/>execute-api:Invoke, DynamoDB, SNS"]
+    end
+
+    subgraph Resources["Recursos AWS Protegidos"]
+        ResWeb["S3 Frontend + CloudFront"]
+        ResLogs["CloudWatch Logs /ecs/ecoraee/*"]
+        ResRDS["RDS PostgreSQL 16 (eco_*)"]
+        ResEvid["S3 Evidencias /evidencias/* &amp; /reportes/*"]
+        ResAsync["SQS + DynamoDB + SNS + API GW"]
+        ResSec["Secrets Manager + ECR"]
+    end
+
+    UDaniel -->|sts:AssumeRole| RF
+    UIhair -->|sts:AssumeRole| RB
+    UMatias -->|sts:AssumeRole| RD
+    ECSExec --> RExec & RAuth & RDev & REvid
+    LambdaSvc --> RLam
+
+    RF --> CMP_F --> ResWeb
+    RB --> CMP_B --> ResLogs
+    RB --> AWS_CW --> ResLogs
+    RD --> CMP_D --> ResRDS
+
+    RExec --> AWS_ECS --> ResSec
+    RExec --> CMP_Svc --> ResSec
+    RAuth --> CMP_Svc --> ResRDS
+    RDev --> CMP_Svc --> ResRDS & ResAsync
+    REvid --> CMP_Svc --> ResRDS & ResEvid & ResAsync
+    RLam --> CMP_Svc --> ResEvid & ResAsync
