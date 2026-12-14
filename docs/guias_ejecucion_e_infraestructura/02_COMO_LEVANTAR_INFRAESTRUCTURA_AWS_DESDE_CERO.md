@@ -1,5 +1,7 @@
 # EcoRAEE Cloud · Guía general de implementación en AWS
 
+**Para la defensa de nube**, contrasta los pasos de despliegue con [las observaciones del portal y el caso CP-14](../notebooklm/08_Pruebas_y_brechas.md). El auditor consulta informes. Para registrar un destino se requiere administración o logística.
+
 **Objetivo de la entrega del Grupo 8.** Abrir la web pública, registrar un equipo y seguir el mismo código QR hasta su destino, con foto recuperable y auditoría comprobable. La carpeta de trabajo es [produccion](../../produccion/). La [guía por integrante](04_GUIA_AWS_POR_ESTUDIANTE.md) contiene las tareas de Matias, Ihair y Daniel. Para la grabación usen el [guion de 9 min 30 s](../arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md).
 
 | Situación | Por dónde empezar |

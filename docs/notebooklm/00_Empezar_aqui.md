@@ -2,9 +2,33 @@
 
 Edición del 13 de diciembre de 2026 · Grupo 8. El caso conductor es una computadora retirada del campus. Llega a un centro, se identifica, se evalúa y se entrega a un destino compatible. El reto consiste en demostrar qué ocurrió en cada etapa.
 
+## Primera sesión de estudio · 45 minutos
+
+**Versión de referencia del 13 de diciembre de 2026.** Código [a6441c0](https://github.com/A-Krycek/datos-/commit/a6441c08b48bea4552a8786dd29dba7a818b4be5), después de la solicitud de integración 17. El esquema sigue en v005. La [ficha 08](08_Pruebas_y_brechas.md) separa las pruebas de laboratorio de las observaciones en AWS.
+
+| Minutos | Abre | Explica sin leer |
+|---|---|---|
+| 0–5 | [01 · Problema y requisitos](01_Proyecto_y_rubrica.md) | Qué pierde la institución si solo conoce la última ubicación del equipo. |
+| 5–15 | [02 · Recorrido](02_Recorrido_API_y_pantallas.md) y [05 · Datos](05_Datos_y_correcciones.md) | Quién registra, quién decide y qué filas demuestran el cierre. |
+| 15–25 | [03 · Caso empresarial](03_Arquitectura_en_un_caso.md) y [glosario](../arquitectura_empresarial/GLOSARIO_DEFENSA_ECORAEE.md) | Un problema, su objetivo, la brecha, una decisión, el riesgo residual y cómo medirlo. |
+| 25–30 | [04 · Matemática](04_Matematica_resuelta.md) | Por qué el corte limita la red y qué representa perder 1100 kg por semana. |
+| 30–38 | [06 · Nube](06_Nube_costos_y_disponibilidad.md) y [08 · Pruebas](08_Pruebas_y_brechas.md) | Qué demuestra cada servicio y cómo investigar un acta que el informe todavía desconoce. |
+| 38–45 | [07 · Innovación](07_Innovacion_y_diferenciadores.md) y [09 · Preguntas](09_Tutor_tarjetas_y_simulacro.md) | Un beneficio para el receptor, una decisión que podría cambiar y la evidencia que pedirías. |
+
+**Apertura oral.** «EcoRAEE ayuda a reconstruir el recorrido de un aparato retirado. Recepción registra el equipo y la foto. El técnico evalúa si puede reutilizarse. Administración o logística registra la entrega. Auditoría comprueba que coincidan el expediente, el acta y el informe. Si discrepan, investigamos el mismo código en los dos registros antes de dar el caso por verificado».
+
+**Cuatro distinciones para la defensa**
+
+- La aplicación modular tiene cuatro servicios. EC2 con PM2 pertenece a una etapa previa. La arquitectura final propone contenedores en ECS Fargate y funciones Lambda.
+- El modelo académico de SQL Server declara 51 tablas. La base modular limpia tiene 16, incluidas dos técnicas. Son modelos con alcances distintos.
+- Los 3100 y 2000 kg por semana son capacidades calculadas en la red de ejemplo. Para medir lo transportado hacen falta manifiestos y recepciones.
+- El portal y los cuatro servicios respondieron. Los cuatro informes de cierre consultados en la primera revisión discrepaban del expediente. La repetición privada quedó pendiente. No presentes ese hallazgo como resuelto ni como un recuento actual.
+
+Para profundizar en las 16 semanas, consulta la [guía de defensa](../arquitectura_empresarial/GUIA_DEFENSA_ECORAEE.md) y el [banco de 31 preguntas](../arquitectura_empresarial/ESTUDIO_POR_UNIDADES.md).
+
 ## Qué cargar según el objetivo
 
-En un cuaderno nuevo añade los archivos de texto de la selección vigente y el PDF general de quinto semestre. Para una sesión específica, selecciona solo las fuentes indicadas. Si tu cuaderno conserva fuentes antiguas, desmárcalas para el ensayo actual. Cuando se actualice un archivo local, incorpora la revisión y comprueba el título de la fuente activa. [Ayuda de NotebookLM](https://support.google.com/gemininotebook/answer/16215270?co=GENIE.Platform%3DDesktop&hl=es)
+Abre el [índice de las 31 fuentes](INDICE_DE_FUENTES.md) para localizar cada archivo. En un cuaderno nuevo añade los archivos de texto de la selección vigente y el PDF general de quinto semestre. Para una sesión específica, selecciona solo las fuentes indicadas. Si tu cuaderno conserva fuentes antiguas, desmárcalas para el ensayo actual. Cuando se actualice un archivo local, incorpora la revisión y comprueba el título de la fuente activa. [Ayuda de NotebookLM](https://support.google.com/gemininotebook/answer/16215270?co=GENIE.Platform%3DDesktop&hl=es)
 
 | Objetivo | Fuentes a combinar | Producto de la sesión |
 |---|---|---|

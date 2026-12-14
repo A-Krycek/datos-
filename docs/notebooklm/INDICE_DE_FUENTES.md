@@ -1,6 +1,27 @@
-# EcoRAEE Cloud · Fuentes para NotebookLM
+# EcoRAEE Cloud · Las 31 fuentes para estudiar en equipo
 
-Comienza por [la guía de estudio](00_Empezar_aqui.md) y el [documento rector](../Proyecto_Integrador_Quinto_Semestre.pdf). Esta tabla relaciona los nombres de las 23 fichas Markdown del cuaderno con sus originales en el repositorio. Las introducciones y los enlaces de las copias de estudio pueden variar.
+**Empieza con el [repaso de 45 minutos](00_Empezar_aqui.md).** Después usa el [simulacro oral](09_Tutor_tarjetas_y_simulacro.md) y contrasta tus respuestas con las [pruebas de la aplicación](08_Pruebas_y_brechas.md).
+
+La selección incluye 23 guías Markdown y 8 documentos de apoyo. Para repasar una materia, elige las fuentes con el mismo número. Para estudiar todo el proyecto en NotebookLM, usa los archivos de las dos tablas. Si ya tienes una versión anterior, evita seleccionar las dos a la vez.
+
+## Documentos de apoyo
+
+El temario y la consigna de nube proceden del curso. Los documentos de cada entrega conservan el diseño de esa etapa. Para explicar la implementación actual consulta la [revisión del 13 de diciembre de 2026](../historial/REVISION_GUIAS_ESTUDIO_2026-12-13.md).
+
+| Documento | Formato |
+|---|---|
+| [01_Consigna_general.pdf](../Proyecto_Integrador_Quinto_Semestre.pdf) | PDF |
+| [03_AEI02_Diseno_TO_BE.docx](../arquitectura_empresarial/Grupo_Pazmino_Herrera_Llamuca_AEI02_EcoRAEE_TO-BE.docx) | DOCX |
+| [03_AEI03_Gobierno_y_riesgos.docx](../arquitectura_empresarial/AEI-03_Semana16_EcoRAEE/Grupo_8_Pazmino_Herrera_Llamuca_AEI03_Semana16_EcoRAEE.docx) | DOCX |
+| [03_Diagnostico_AS_IS.pdf](../arquitectura_empresarial/Fase%201%20-%20Diagnostico%20y%20Arquitectura%20Empresarial%20AS-IS.pdf) | PDF |
+| [03_Temario_del_curso.txt](fuentes/03_Temario_del_curso.txt) | TXT |
+| [05_EER_visual.pdf](../../archivo_academico/database/diagramas_eer/diagrama%20entidad%20relacion%20actual.pdf) | PDF |
+| [05_Informe_fase_3.pdf](../../archivo_academico/database/sql_server/fase3_grupo8/Informe_Fase3_BDD_Grupo8.pdf) | PDF |
+| [06_Consigna_nube.txt](fuentes/06_Consigna_nube.txt) | TXT |
+
+## Guías de estudio
+
+La primera columna indica el nombre de la ficha en el paquete de estudio. El enlace abre su original en el repositorio.
 
 | Ficha de estudio | Fuente en GitHub |
 |---|---|

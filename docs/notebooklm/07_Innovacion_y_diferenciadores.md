@@ -21,6 +21,8 @@
 
 **Privacidad y justicia.** Preguntar quién puede ver la imagen, durante cuánto tiempo, quién corrige un diagnóstico y quién asume un equipo inservible. Minimizar información capturada, separar acceso a archivos y datos y revisar la recuperación si cambia el proveedor cloud. Excluir de la demostración rostros, números personales y enlaces firmados.
 
+**Alcance actual.** El dictamen ya guarda una pieza recuperada y su condición. Para acreditar una segunda vida hacen falta la identificación del equipo receptor y una prueba de instalación.
+
 **Escenario futuro.** La biomímesis toma estrategias de la naturaleza. Inspirados en el ciclo de nutrientes, podríamos conectar la salida del desensamble con la necesidad del taller. Una memoria recuperada se asociaría al equipo de origen, prueba técnica y equipo receptor. Con 12 piezas reinstaladas de 20 validadas, el resultado hipotético sería 60 % en el periodo. Medir también devoluciones y fallos. La economía circular orienta el objetivo de conservar valor.
 
 **Pregunta difícil. ¿Qué dato te haría cambiar la solución?** Si baja el tiempo de registro pero suben los expedientes incompletos, revisaría el formulario y el criterio de aceptación con los operadores antes de ampliar el piloto.

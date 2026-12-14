@@ -1,6 +1,8 @@
 # Auditoría de EcoRAEE · Qué se puede afirmar en la defensa
 
-El 13 de diciembre de 2026 pasaron las 20 pruebas automatizadas locales de v005. Consulta el [registro de correcciones y pruebas del navegador](../historial/CORRECCIONES_WEB_V005.md). Las pruebas de Lambda usan simulaciones. En Chrome con Compose y PostgreSQL aislados se registraron equipo, foto, evaluación técnica, traslado, recepción y cierre por donación. Tras iniciar sesión otra vez se recuperó el certificado. Siguen pendientes las pruebas de la cuenta AWS. La numeración CP corresponde al documento de quinto semestre, páginas 18 y 19.
+**13 de diciembre de 2026 · Base de código a6441c0.** Pasaron 22 pruebas locales de la suite completa con 18 advertencias. Ruff y la comprobación de sintaxis de JavaScript pasaron. La cifra anterior de 20 corresponde a v005 antes de la revisión 17. Los diez casos seleccionados en otro ensayo son un subconjunto. El recorrido en Chrome con PostgreSQL aislado incluyó alta, foto, evaluación, traslado, recepción y cierre por donación. Las pruebas automatizadas de Lambda usan servicios simulados.
+
+Consulta el [registro de v005](../historial/CORRECCIONES_WEB_V005.md) y la [revisión posterior](../historial/AUDITORIA_Y_CORRECCIONES_SEGURIDAD_2026-12-13.md). Los casos CP de esta tabla corresponden al documento de quinto semestre, páginas 18 y 19. Los atajos del portal pueden tener otra etiqueta. Por ejemplo, CP-04 en el portal abre la baja y en el documento pide comprobar referencias.
 
 Desde la raíz, con las dependencias del entorno de pruebas instaladas en Windows:
 
@@ -25,6 +27,26 @@ Desde la raíz, con las dependencias del entorno de pruebas instaladas en Window
 | CP-13 Monitoreo | Relacionar un fallo de prueba con registro, métrica y alarma. | Guardar intervalo y umbral real. |
 | CP-14 Trazabilidad | Consultar un mismo QR hasta la entrega final. | El expediente compuesto se prueba localmente. Acreditar destino, fecha, evidencia y receptor en el entorno evaluado. |
 | CP-15 Inclusión | Pedir a un usuario simulado que registre una foto y la recupere. | Documentar barrera, cambio y repetición de la tarea. |
+
+## Qué se observó realmente en AWS
+
+| Comprobación | Resultado del 13 de diciembre | Qué queda por demostrar |
+|---|---|---|
+| CloudFront y las cuatro API | La portada, app.js y styles.css coincidieron con la revisión de referencia. Los cuatro servicios indicaron estado saludable y conexión a base de datos. | Confirmar en la cuenta tareas, grupos de destino, motor de base, permisos y alarmas. |
+| Primera sesión de auditoría | La interfaz mostró 32 equipos, 5 lotes, 3 centros, 0 traslados y 12 equipos con foto registrada. Se abrió una imagen y se consultó el expediente compuesto. | Es una observación puntual. No se comprobó la lectura de las 12 fotos ni el origen institucional de los datos. |
+| CP-07 y CP-08 | Flujo y corte coincidieron en 3100 y 2000 kg/semana según el escenario. La red incluía datos de ejemplo. | CP-09 exige contrastar las capacidades con su fuente autorizada. |
+| CP-14 | Los cuatro QR con destino tenían acta y estado TRAZABILIDAD_CERRADA. Para los mismos identificadores, los cuatro informes respondieron HTTP 200 y EN_SEGUIMIENTO. Cada uno incluía EVIDENCE_UPLOADED y EVIDENCE_VERIFIED. | Ninguno de esos cuatro informes contenía FINAL_DESTINATION_RECORDED. No se ha aislado la causa. |
+| Segunda consulta | La parte pública respondió. La sesión privada recibió HTTP 401. | No se pudo volver a medir la discrepancia. Se desconoce si persiste o ya se corrigió. |
+
+### Cómo defender el caso de los cuatro informes
+
+**¿Cómo puede responder 200 y seguir incompleto?** El servicio entregó el informe solicitado. El contenido refleja los eventos que pudo leer. Confirmar la operación de negocio y entregar el evento son pasos independientes. En [Dispositivos](../../produccion/microservices/devices-service/app/main.py) se confirma la transacción antes de publicar. El [generador del informe](../../produccion/serverless/functions/compliance_certificate/handler.py) busca el evento de cierre.
+
+1. Matias contrasta el mismo QR en dispositivo, historial_estado, destino_final y auditoria_eventos. Verifica el identificador del evento y su modo de entrega.
+2. Ihair revisa [la publicación](../../produccion/microservices/shared/events.py). El modo local indica que no se configuró una URL de cola en ese proceso. local_fallback indica un error de envío. sqs indica que se completó la llamada a la cola. En este último caso revisa el procesamiento Lambda, la cola de fallos y la fila en DynamoDB. Si falta la fila de auditoría original, consulta también los registros de la aplicación.
+3. Daniel vuelve a consultar el informe del mismo QR. Para aceptar el caso, comprueba que el acta, el evento de cierre y el informe CERRADO_CERTIFICADO correspondan al mismo equipo sin duplicar destinos. Registrar fecha, versión y resultado.
+
+En la simulación local con dos eventos fotográficos se obtuvo EN_SEGUIMIENTO. Al añadir FINAL_DESTINATION_RECORDED se obtuvo CERRADO_CERTIFICADO. Este ensayo verifica la regla del informe. La entrega efectiva del evento en AWS sigue abierta.
 
 ## CP-14 · Diagnóstico anterior a la corrección, revisión 2966ca3
 

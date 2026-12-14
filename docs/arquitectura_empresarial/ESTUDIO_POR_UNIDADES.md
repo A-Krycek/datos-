@@ -105,6 +105,15 @@ Repasa [gobierno y recuperación](GLOSARIO_DEFENSA_ECORAEE.md#semanas-12-a-16--g
 
 ## Semana 16 · Simulacro de defensa
 
+**Caso para el comité.** Tienes cuatro expedientes con acta y cuatro informes en seguimiento. ¿Qué defenderías ante el comité de arquitectura?
+
+1. **Negocio.** Existe una decisión de entrega. El auditor debe poder revisarla sin volver a registrarla.
+2. **Información.** Compararía el QR, la fecha, el acta y el identificador del evento antes de atribuir el fallo a un servicio.
+3. **Aplicaciones y tecnología.** El registro transaccional y el informe asíncrono pueden discrepar. Verificaría la publicación, la cola, la ejecución de la función y el registro de auditoría.
+4. **Gobierno.** Propondría medir informes concordantes sobre cierres revisados. En aquella muestra fue 0 de 4. Es un control de conciliación distinto del KPI-01 de trazabilidad general. Solicitaría repetir la consulta y escalar las diferencias persistentes al responsable del proceso.
+
+Usa la [ficha 08](../notebooklm/08_Pruebas_y_brechas.md) para explicar qué quedó verificado. Después practica estas cinco preguntas.
+
 **Caso.** En una jornada ingresan 40 equipos. Hay 38 cierres con acta y evidencia, 39 equipos con alguna foto válida y 40 intentos iniciales de alta más dos reintentos rechazados por QR. El responsable pide declarar cumplidas todas las metas y ampliar a otro centro.
 
 1. **¿Qué puedes afirmar?** KPI-01 da 38/40 = 95 % si los 40 pertenecen al mismo periodo de seguimiento. Cumple la meta para esa cohorte. Revisaría si los dos pendientes siguen dentro del plazo normal.

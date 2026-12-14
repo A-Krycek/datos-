@@ -1,0 +1,220 @@
+15. Proyecto Integrador IV
+Fecha de entrega: mar 15 de dic de 2026 23:59
+1.5 punto posible
+2 intentos permitidos
+Disponible después 8 de dic de 2026 0:00
+INTEGRADOR: Evolución arquitectónica y despliegue final de EcoRAEE Cloud en AWS – Parte III
+Objetivo
+Evolucionar la aplicación EcoRAEE Cloud desarrollada en las partes anteriores, incorporando una arquitectura basada en microservicios y/o servicios sin servidor (Serverless) sobre Amazon Web Services (AWS).
+
+Cada equipo deberá aplicar las mejoras y observaciones recibidas durante el desarrollo del proyecto, revisar la arquitectura implementada y realizar los ajustes necesarios para construir una solución escalable, modular y funcional.
+
+La implementación deberá demostrar cómo los componentes de EcoRAEE Cloud pueden distribuirse en servicios independientes o ejecutarse mediante servicios administrados de AWS, manteniendo la integración y trazabilidad de los dispositivos RAEE desde su registro hasta su destino final.
+
+Parte 1. Diseño de la arquitectura final
+Actualizar el diseño de arquitectura de EcoRAEE Cloud, considerando la evolución desde la aplicación desarrollada en la Parte II y desplegada en la Parte III.
+
+Se deberá:
+
+Identificar los módulos y funcionalidades que pueden separarse en servicios independientes.
+
+Definir las responsabilidades de cada microservicio o función sin servidor.
+
+Representar la comunicación entre los componentes.
+
+Identificar los servicios AWS que se utilizarán para ejecutar y comunicar los componentes.
+
+Definir cómo se gestionará el acceso a la base de datos y al almacenamiento de archivos.
+
+Considerar mecanismos de seguridad, escalabilidad y monitorización.
+
+La arquitectura deberá representarse mediante un diagrama actualizado en Lucidchart, utilizando los íconos oficiales de AWS.
+
+Parte 2. Implementación de microservicios y/o arquitectura Serverless
+Cada equipo deberá seleccionar e implementar una de las siguientes alternativas, de acuerdo con las características de EcoRAEE Cloud.
+
+Alternativa A. Arquitectura basada en microservicios
+Separar las funcionalidades de EcoRAEE Cloud en servicios independientes, de acuerdo con las responsabilidades de cada módulo.
+
+Se deberá:
+
+Identificar e implementar al menos tres microservicios independientes.
+
+Definir una responsabilidad específica para cada microservicio.
+
+Implementar una API para exponer las funcionalidades de cada servicio.
+
+Crear un Dockerfile para cada microservicio.
+
+Construir las imágenes de los microservicios y almacenarlas en Amazon ECR.
+
+Desplegar los microservicios utilizando Amazon ECS con AWS Fargate.
+
+Configurar la comunicación entre los servicios y el frontend.
+
+Implementar mecanismos de configuración y gestión de variables de entorno.
+
+Garantizar que cada servicio pueda ejecutarse y actualizarse de manera independiente.
+
+Los microservicios deberán corresponder a funcionalidades reales del sistema. Por ejemplo:
+
+Usuarios y autenticación.
+
+Gestión de dispositivos y lotes RAEE.
+
+Trazabilidad y movimientos.
+
+Evaluaciones y clasificación.
+
+Centros de acopio y destinos finales.
+
+Gestión de archivos y evidencias.
+
+Los equipos podrán seleccionar y organizar los servicios según las necesidades de su aplicación.
+
+Alternativa B. Arquitectura Serverless
+Evolucionar las funcionalidades del backend utilizando servicios administrados de AWS que permitan ejecutar operaciones sin administrar servidores.
+
+Se deberá:
+
+Implementar funciones AWS Lambda para ejecutar la lógica de negocio.
+
+Utilizar Amazon API Gateway para exponer los endpoints de la aplicación.
+
+Configurar la integración entre API Gateway y las funciones Lambda.
+
+Conectar las funciones con Amazon RDS o Amazon DynamoDB, según el modelo de datos implementado.
+
+Utilizar Amazon S3 para almacenar archivos y evidencias de los dispositivos o lotes RAEE.
+
+Configurar roles y permisos IAM para la ejecución de las funciones.
+
+Implementar mecanismos de validación y manejo de errores.
+
+Demostrar el funcionamiento de las operaciones principales mediante las APIs desplegadas.
+
+Las funciones deberán corresponder a operaciones reales de EcoRAEE Cloud, como registrar dispositivos, consultar lotes, actualizar movimientos o gestionar evidencias.
+
+Consideraciones para ambas alternativas
+Se podrá implementar una arquitectura de microservicios, Serverless o una combinación de ambas.
+
+La solución deberá mantener las funcionalidades principales desarrolladas en las partes anteriores.
+
+No es suficiente crear servicios o funciones sin integrarlos con la aplicación.
+
+Los componentes deberán comunicarse mediante APIs o mecanismos de mensajería cuando corresponda.
+
+Se deberán reutilizar los servicios AWS de almacenamiento y bases de datos cuando resulte adecuado para la arquitectura seleccionada.
+
+Las decisiones de arquitectura deberán justificarse mediante el diagrama y la implementación.
+
+Parte 3. Integración y comunicación entre servicios
+Integrar los microservicios o funciones sin servidor para garantizar el funcionamiento de EcoRAEE Cloud como una solución completa.
+
+Se deberá comprobar que:
+
+El frontend pueda comunicarse con los servicios desplegados.
+
+Los servicios permitan ejecutar las operaciones correspondientes a sus responsabilidades.
+
+La información se almacene y consulte correctamente en RDS o DynamoDB.
+
+Los archivos y evidencias puedan almacenarse y recuperarse desde S3.
+
+Los componentes puedan intercambiar información cuando un proceso requiera la participación de varios servicios.
+
+Los errores de comunicación o procesamiento se gestionen adecuadamente.
+
+La aplicación mantenga la trazabilidad de los dispositivos RAEE.
+
+Cuando la arquitectura lo requiera, se podrán incorporar mecanismos de comunicación desacoplada mediante Amazon SQS o Amazon SNS.
+
+Parte 4. Seguridad, monitoreo y optimización
+Aplicar buenas prácticas para garantizar la seguridad y el funcionamiento de la arquitectura implementada.
+
+Se deberá:
+
+Configurar roles y políticas IAM con el principio de mínimo privilegio.
+
+Evitar almacenar credenciales directamente en el código fuente.
+
+Configurar los permisos necesarios para la comunicación entre los servicios AWS.
+
+Implementar mecanismos de monitoreo mediante Amazon CloudWatch.
+
+Revisar los registros de ejecución de los microservicios o funciones Lambda.
+
+Identificar errores de ejecución y comunicación.
+
+Revisar el consumo de recursos y las posibilidades de escalabilidad.
+
+Aplicar las mejoras necesarias a partir de las observaciones recibidas durante el desarrollo del proyecto.
+
+Parte 5. Actualización, integración y validación final
+Actualizar EcoRAEE Cloud considerando las mejoras recibidas durante las diferentes semanas de trabajo y validar el funcionamiento de la arquitectura final.
+
+Se deberá comprobar que:
+
+La aplicación web se encuentre accesible desde internet.
+
+Los microservicios o funciones Serverless se encuentren desplegados y operativos.
+
+Las funcionalidades principales permitan registrar, consultar, actualizar y eliminar información según corresponda.
+
+Los servicios se comuniquen correctamente.
+
+La información se almacene y recupere desde los servicios de persistencia utilizados.
+
+Los archivos y evidencias se gestionen mediante Amazon S3.
+
+Los permisos IAM permitan operar los servicios de forma segura.
+
+Los mecanismos de monitoreo permitan revisar la ejecución y detectar errores.
+
+La arquitectura implementada corresponda al diseño actualizado.
+
+Se evidencien las mejoras incorporadas respecto a las entregas anteriores.
+
+Entrega
+Cada equipo deberá entregar:
+
+Código fuente actualizado: frontend, backend, microservicios o funciones Serverless implementadas.
+
+Diagrama de arquitectura final: archivo o enlace de Lucidchart con los componentes y sus relaciones.
+
+Evidencias de AWS: recursos desplegados y configuraciones principales de los servicios utilizados.
+
+Video de demostración: máximo 10 minutos en total, mostrando la arquitectura y el funcionamiento de EcoRAEE Cloud.
+
+El video deberá incluir:
+Aplicación funcional: acceso a EcoRAEE Cloud y demostración de sus principales operaciones.
+
+Arquitectura: explicación del diseño implementado y de los servicios AWS utilizados.
+
+Microservicios o Serverless: demostración de los servicios independientes o funciones desplegadas.
+
+Integración: evidencia de la comunicación entre los componentes y la persistencia de información.
+
+Seguridad y monitoreo: evidencia de las configuraciones IAM y los mecanismos de monitoreo implementados.
+
+Explicación individual: cada integrante deberá explicar brevemente su aporte al desarrollo, actualización o despliegue de la solución.
+
+Consideraciones importantes
+El video no podrá superar los 10 minutos, incluyendo las intervenciones de todos los integrantes.
+
+Todos los integrantes deben participar y explicar su contribución.
+
+La aplicación debe encontrarse desplegada y funcional al momento de realizar la grabación.
+
+Se deberá demostrar la ejecución real de los microservicios o funciones Serverless; no es suficiente presentar diagramas o capturas de pantalla.
+
+Se deberán aplicar las mejoras recibidas durante las entregas anteriores.
+
+Se deberá evitar mantener recursos AWS activos innecesariamente una vez finalizadas las pruebas, para controlar los costos.
+
+Resultado esperado
+Una versión final de EcoRAEE Cloud desplegada y funcional en AWS, que incorpore una arquitectura basada en microservicios, Serverless o una combinación de ambas.
+
+La solución deberá demostrar la evolución de una aplicación desarrollada localmente hacia una arquitectura distribuida o administrada en la nube, integrando frontend, servicios de negocio, persistencia de datos, almacenamiento, seguridad y monitoreo.
+
+Con esta entrega se completa el proyecto integrador, evidenciando la aplicación de los conocimientos de arquitectura en la nube, servicios AWS, integración, despliegue, seguridad, escalabilidad y optimización de recursos.

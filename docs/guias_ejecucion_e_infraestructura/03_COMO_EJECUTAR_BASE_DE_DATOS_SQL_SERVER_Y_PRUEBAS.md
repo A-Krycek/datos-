@@ -7,7 +7,7 @@ Esta guía detalla paso a paso cómo recrear y demostrar los entregables académ
 ## Parte 3.1 — Aclaración de Alcance (Modelo Académico vs. MVP FastAPI)
 Antes de ejecutar, revisa [`MATRIZ_CORRESPONDENCIA_DATOS.md`](../memoria_tecnica/MATRIZ_CORRESPONDENCIA_DATOS.md):
 * **Modelo Académico SQL Server (Fase 3):** Contiene **51 tablas**, vistas analíticas, procedimientos almacenados, función escalar, triggers de auditoría y pruebas ACID completas.
-* **Cuatro servicios FastAPI.** Las [migraciones](../../produccion/microservices/shared/migrations/) definen 11 entidades funcionales más auditoria_eventos y el registro schema_migrations. [Consulta de verificación](../notebooklm/05_Datos_y_correcciones.md).
+* **Cuatro servicios FastAPI.** Las [migraciones](../../produccion/microservices/shared/migrations/) definen 16 tablas en la base limpia. A las 11 entidades iniciales se suman arista_red, movimiento, detalle_movimiento, auditoria_eventos y schema_migrations. La quinta migración conserva ese total. [Consulta de verificación](../notebooklm/05_Datos_y_correcciones.md).
 
 ---
 

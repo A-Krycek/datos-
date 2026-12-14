@@ -1,5 +1,7 @@
 # Guía de publicación AWS por estudiante · Grupo 8
 
+**Para la defensa de nube**, contrasta los pasos de despliegue con [las observaciones del portal y el caso CP-14](../notebooklm/08_Pruebas_y_brechas.md). El auditor consulta informes. Para registrar un destino se requiere administración o logística.
+
 **Usar junto a la [guía general de implementación](02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md).** Esa guía contiene el único lanzamiento completo, los controles de cuenta y la recuperación ante errores. Aquí cada integrante encuentra sus accesos, tareas y criterios de entrega.
 
 La aplicación objetivo usa cuatro microservicios en ECS Fargate, RDS PostgreSQL, frontend estático en S3 servido por CloudFront y funciones Lambda declaradas con SAM/CloudFormation. Esta guía corresponde a la carpeta produccion del repositorio A-Krycek/datos-.

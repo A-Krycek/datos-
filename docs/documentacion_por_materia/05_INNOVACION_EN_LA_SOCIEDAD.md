@@ -1,5 +1,7 @@
 # 05. INNOVACIÓN EN LA SOCIEDAD — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
+Para ensayar los [diferenciadores y los enfoques top-down y bottom-up](../notebooklm/07_Innovacion_y_diferenciadores.md), distingue las reglas implementadas de las propuestas de participación y seguimiento.
+
 **Asignatura:** Innovación en la Sociedad  
 **Requisitos Asociados:** `RF-IN-01` a `RF-IN-05`, `RNF-07`, `RNF-10`, `CP-15`, `Criterio Global 10`  
 **Artefactos en el Repositorio:**
@@ -38,7 +40,7 @@ La vista previa, el alto contraste y el texto ampliable ya existen. Demuestran a
 
 ### 1.2 ¿Por qué el análisis ético modificó directamente el código y las reglas de negocio del software (Criterio de Aceptación #10)?
 * **Decisión:** El análisis social/ético **produjo 3 cambios concretos** exigidos en la arquitectura técnica del producto:
-  1. **Minimización de Datos y Privacidad (`RNF-10`):** Eliminación total de cédulas, correos personales o teléfonos reales de ciudadanos en la base de datos y API; uso exclusivo de identificadores sintéticos anonimizados (`GEN-001`, `OP-002`) y exigencia de borrado seguro (NIST SP 800-88) antes de reasignar equipos.
+  1. **Minimización de datos y privacidad (RNF-10).** Para demostrar el flujo usa identidades de prueba y evita exponer datos personales. El perfil puede almacenar datos de contacto. La entrega de un equipo requiere además atender el riesgo de información remanente en el disco.
   2. **Bloqueo de "Dumping Tecnológico" (`RN-04`):** Implementación forzosa en SQL y backend impidiendo que equipos `NO_RECUPERABLE` sean donados a escuelas rurales como "caridad" (protegiendo la justicia ambiental de comunidades vulnerables).
   3. **Accesibilidad Digital (`RNF-07` / `CP-15`):** Incorporación de modo de alto contraste, tipografía ampliable (`large-font`), etiquetas claras sin jerga innecesaria y alertas comprensibles en el frontend SPA Vanilla.
 
@@ -51,13 +53,13 @@ La vista previa, el alto contraste y el texto ampliable ya existen. Demuestran a
 
 1. **Mapeo de Actores, Poder y Exclusión (`RF-IN-01`):**
    * Se documentó la matriz completa diferenciando **actores visibles** (Generadores institucionales, Gestores autorizados, Técnicos) y **actores poco visibles / marginados** (**Recicladores de base informales** y **Comunidades beneficiarias rurales**), analizando el riesgo de exposición a metales pesados (plomo, mercurio, cadmio) y asimetrías económicas.
-2. **Definición de Indicadores Cuantitativos de Impacto (`RF-IN-04`):**
+2. **Indicadores propuestos para el piloto (RF-IN-04).** Definir fuentes, responsables y periodo antes de anunciar resultados.
    * **Tasa de Recuperación Circular (TRC):** Porcentaje de kilogramos reacondicionados y reciclados respecto al total recibido.
    * **Brecha Digital Reducida (BDR):** Estudiantes beneficiados con hardware certificado ($\ge 2$ años de vida útil remanente).
-   * **Emisiones Evitadas ($\text{CO}_2\text{e}$):** $\text{Kg Reutilizados} \times 1.85\text{ kg CO}_2\text{e/kg}$.
+   * **Emisiones evitadas.** Comparar con un escenario de referencia, justificar el factor por tipo de equipo y documentar la vida útil adicional. El peso transportado por sí solo no permite inferir emisiones.
 3. **Escenario Futuro Crítico 2030 y Pitch Ejecutivo en Inglés (`RF-IN-05`):**
    * Proyección hacia 2030 contemplando obsolescencia de aceleradores de IA, racks y dispositivos IoT urbanos.
-   * Elaboración del guion estructurado cronometrado de 5 minutos en inglés en [`executive_pitch_en.md`](../../archivo_academico/innovation/executive_pitch_en.md), cubriendo problema global ($>53$ millones de toneladas/año, $<3\%$ trazado formalmente en Ecuador), solución MVP, rigor de ingeniería, ética y visión.
+   * Para practicar los cinco minutos en inglés, usa el [guion por integrante](../notebooklm/07_Pitch_ingles.md). El [guion anterior](../../archivo_academico/innovation/executive_pitch_en.md) se conserva como entrega de su fase.
 
 ---
 
@@ -73,7 +75,7 @@ La vista previa, el alto contraste y el texto ampliable ya existen. Demuestran a
    * **Respuesta:** Mediante una interfaz web progresiva muy limpia (`frontend/vanilla/`), navegación simple en barra lateral fija, autocompletado con `<datalist>` en categorías/modelos para evitar errores de tipeo, botones con alto contraste UIDE y lectura ágil mediante códigos QR en lugar de formularios complejos de códigos internos.
 
 4. **¿Qué riesgo de privacidad existe al donar una computadora usada y cómo lo resuelve su arquitectura?**  
-   * **Respuesta:** Un equipo donado puede contener datos personales sensibles o credenciales corporativas en su disco duro. Por ello, dentro del flujo de evaluación técnica y orden de trabajo (`ORDEN_TRABAJO` / `TRATAMIENTO`), se exige registrar la certificación de borrado seguro (sanitización NIST SP 800-88) antes de autorizar el cambio de estado hacia `LISTO_DONACION`.
+   * **Respuesta.** Un disco puede conservar datos del propietario. Proponemos exigir evidencia de saneamiento antes de entregar el equipo. El dictamen y la foto del portal no acreditan por sí solos el borrado. Falta verificar ese control con el responsable institucional.
 
 5. **¿Cómo diferencian una innovación puramente comercial de una "innovación responsable" en este proyecto?**  
    * **Respuesta:** Una app comercial buscaría solo maximizar el margen por tonelada de cobre/oro recuperado enviando todo a trituración industrial. EcoRAEE prioriza la **jerarquía circular**: primero evalúa si es reutilizable o reparable para reducir la brecha digital educativa (`BDR`), y solo envía a reciclaje o celda segura lo que técnicamente no es viable recuperar, transparentando todo con evidencia en S3.
@@ -82,7 +84,7 @@ La vista previa, el alto contraste y el texto ampliable ya existen. Demuestran a
    * **Respuesta:** Garantizar que las cargas tóxicas del consumo tecnológico (plomo, mercurio, cadmio de monitores y baterías) no sean trasladadas ni abandonadas en barrios periféricos o comunidades rurales vulnerables sin capacidad de tratamiento seguro.
 
 7. *(En Inglés - Pitch Check)* **Could you summarize the social and technical value proposition of EcoRAEE Cloud in 60 seconds?**  
-   * **Respuesta modelo:** *"Every year, less than 3% of electronic waste in Ecuador is formally traced, creating severe toxic pollution while rural schools lack basic computers. EcoRAEE Cloud solves both problems with an end-to-end circular economy platform built on AWS Free Tier. Every device gets a unique QR code and mandatory S3 photo evidence upon arrival. Our FastAPI backend enforces immutable custody rules and uses the Edmonds-Karp maximum flow algorithm to eliminate logistical bottlenecks across Quito. Crucially, we apply responsible innovation by enforcing strict data wiping, preventing toxic waste dumping on vulnerable communities, and integrating informal recyclers into a transparent, dignified workflow."*
+   * **Respuesta modelo.** *“A school receiving a used computer needs to know who tested it and what to do if it fails. EcoRAEE links a device code to its assessment, photographs and destination. A technician checks whether the computer can be reused. A separate role records delivery. Our next step is to follow up with recipients and check whether the equipment still meets their needs. We would use their feedback to improve the process and measure how many devices remain in use.”*
 
 8. *(En Inglés)* **What does your "Privacy by Design" approach guarantee?**  
    * **Respuesta modelo:** *"It guarantees data minimization: we never store real citizen personal data in our cloud database, using anonymized synthetic IDs instead, and we require certified data sanitization under NIST standards before any refurbished device can be donated to a school."*

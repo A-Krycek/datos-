@@ -15,4 +15,6 @@
 
 **Riesgo y gobierno.** La versión modular requiere una foto antes del traslado y del cierre. Una foto de ingreso reutilizada no prueba por sí sola la entrega. Llevar al comité la propuesta de exigir una evidencia por hito. Medir la cobertura por etapa y los reintentos en centros con conectividad irregular.
 
+**Repregunta de gobierno.** En la primera consulta de AWS, cuatro expedientes tenían acta y ninguno mostraba el cierre en el informe. ¿El indicador de conciliación es 0 % o 100 %? La concordancia fue 0 de 4 y la discrepancia 4 de 4 en ese conjunto. Propón qué medirías al repetir la consulta y quién aprobaría el resultado. Ver [ficha 08](08_Pruebas_y_brechas.md).
+
 **Orden de estudio.** Usar el glosario para desarrollar las siglas, la guía de defensa para identificar objetivo y riesgo y el banco por unidades para practicar una pregunta de cada bloque. La semana 16 reúne hoja de ruta, responsables y medición. En el expediente de esa semana D1 identifica el cronograma y D2 el proceso de gobierno. Citar siempre la entrega junto al número de diagrama.
