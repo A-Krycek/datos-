@@ -57,6 +57,7 @@ Pop-Location
 $QueueUrl = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $SamStackName --query "Stacks[0].Outputs[?OutputKey=='RAEEEventsQueueUrl'].OutputValue" --output text).Trim()
 $QueueArn = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $SamStackName --query "Stacks[0].Outputs[?OutputKey=='RAEEEventsQueueArn'].OutputValue" --output text).Trim()
 $ServerlessApi = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $SamStackName --query "Stacks[0].Outputs[?OutputKey=='ServerlessApiUrl'].OutputValue" --output text).Trim()
+$AlertsTopicArn = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $SamStackName --query "Stacks[0].Outputs[?OutputKey=='AlertsTopicArn'].OutputValue" --output text).Trim()
 
 $ValidatorArn = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $SamStackName --query "Stacks[0].Outputs[?OutputKey=='EvidenceValidatorFunctionArn'].OutputValue" --output text).Trim()
 $ReportApiId = ([uri]$ServerlessApi).Host.Split('.')[0]
@@ -82,7 +83,7 @@ aws cloudformation deploy `
     --stack-name $EcsStackName `
     --template-file "infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml" `
     --capabilities CAPABILITY_NAMED_IAM `
-    --parameter-overrides EnvironmentName=$EnvironmentName DeployServices=true ImageTag=$ImageTag SQSQueueUrl=$QueueUrl SQSQueueArn=$QueueArn CorsOrigins=$FrontendUrl ValidatorArn=$ValidatorArn ReportApiId=$ReportApiId @OriginParams
+    --parameter-overrides EnvironmentName=$EnvironmentName DeployServices=true ImageTag=$ImageTag SQSQueueUrl=$QueueUrl SQSQueueArn=$QueueArn AlertsTopicArn=$AlertsTopicArn CorsOrigins=$FrontendUrl ValidatorArn=$ValidatorArn ReportApiId=$ReportApiId @OriginParams
 
 $AlbUrl = (aws cloudformation describe-stacks --region $AwsRegion --stack-name $EcsStackName --query "Stacks[0].Outputs[?OutputKey=='ALBDnsName'].OutputValue" --output text).Trim()
 $FrontendBucket = "ecoraee-frontend-spa-$EnvironmentName-$AccountId"

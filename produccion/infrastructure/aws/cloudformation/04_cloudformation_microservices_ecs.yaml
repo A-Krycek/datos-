@@ -66,6 +66,11 @@ Parameters:
     MaxValue: 10
     Description: Capacidad maxima de tareas ECS Fargate por microservicio (1 por recomendacion docente para evitar costos extra; escalable en produccion)
 
+  AlertsTopicArn:
+    Type: String
+    Default: ""
+    Description: ARN del topico SNS de alertas exportado por el stack Serverless (opcional)
+
 Rules:
   OriginSettings:
     Assertions:
@@ -84,6 +89,7 @@ Conditions:
   HasReportApi: !Not [!Equals [!Ref ReportApiId, '']]
   ShouldDeployServices: !Equals [!Ref DeployServices, "true"]
   HasSQSArn: !Not [!Equals [!Ref SQSQueueArn, ""]]
+  HasAlertsTopic: !Not [!Equals [!Ref AlertsTopicArn, ""]]
 
 Resources:
   # ============================================================================
@@ -352,6 +358,20 @@ Resources:
         RestrictPublicBuckets: true
       VersioningConfiguration:
         Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: EvidenciasTieringAndCleanup
+            Status: Enabled
+            Prefix: evidencias/
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 30
+              - StorageClass: GLACIER_IR
+                TransitionInDays: 90
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
 
   FrontendS3Bucket:
     Type: AWS::S3::Bucket
@@ -1206,6 +1226,36 @@ Resources:
                 ],
                 "period": 60, "stat": "Average"
               }
+            },
+            {
+              "type": "metric",
+              "x": 0, "y": 6, "width": 12, "height": 6,
+              "properties": {
+                "title": "ECS Fargate CPU Utilization (%)",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  ["AWS/ECS", "CPUUtilization", "ClusterName", "${EcoRAEEECSCluster}", "ServiceName", "auth-service"],
+                  [".", ".", ".", ".", ".", "devices-service"],
+                  [".", ".", ".", ".", ".", "evidences-service"],
+                  [".", ".", ".", ".", ".", "network-service"]
+                ],
+                "period": 60, "stat": "Average"
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12, "y": 6, "width": 12, "height": 6,
+              "properties": {
+                "title": "ECS Fargate Memory Utilization (%)",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  ["AWS/ECS", "MemoryUtilization", "ClusterName", "${EcoRAEEECSCluster}", "ServiceName", "auth-service"],
+                  [".", ".", ".", ".", ".", "devices-service"],
+                  [".", ".", ".", ".", ".", "evidences-service"],
+                  [".", ".", ".", ".", ".", "network-service"]
+                ],
+                "period": 60, "stat": "Average"
+              }
             }
           ]
         }
@@ -1225,6 +1275,10 @@ Resources:
       Threshold: 5
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
+      AlarmActions: !If
+        - HasAlertsTopic
+        - - !Ref AlertsTopicArn
+        - !Ref AWS::NoValue
 
   RDSCpuAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -1240,6 +1294,10 @@ Resources:
       EvaluationPeriods: 2
       Threshold: 80
       ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: !If
+        - HasAlertsTopic
+        - - !Ref AlertsTopicArn
+        - !Ref AWS::NoValue
 
 Outputs:
   ALBDnsName:

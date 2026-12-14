@@ -48,6 +48,7 @@ FRONTEND_URL="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --st
 QUEUE_URL="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${SAM_STACK}" --query "Stacks[0].Outputs[?OutputKey=='RAEEEventsQueueUrl'].OutputValue" --output text)"
 QUEUE_ARN="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${SAM_STACK}" --query "Stacks[0].Outputs[?OutputKey=='RAEEEventsQueueArn'].OutputValue" --output text)"
 SERVERLESS_API="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${SAM_STACK}" --query "Stacks[0].Outputs[?OutputKey=='ServerlessApiUrl'].OutputValue" --output text)"
+ALERTS_TOPIC_ARN="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${SAM_STACK}" --query "Stacks[0].Outputs[?OutputKey=='AlertsTopicArn'].OutputValue" --output text)"
 
 validator_arn=$(aws cloudformation describe-stacks --region "$AWS_REGION" --stack-name "$SAM_STACK" --query "Stacks[0].Outputs[?OutputKey=='EvidenceValidatorFunctionArn'].OutputValue" --output text)
 api_host=${SERVERLESS_API#https://}
@@ -70,7 +71,7 @@ aws cloudformation deploy \
   --stack-name "${ECS_STACK}" \
   --template-file "infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml" \
   --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides "EnvironmentName=${ENVIRONMENT_NAME}" "DeployServices=true" "ImageTag=$IMAGE_TAG" "SQSQueueUrl=${QUEUE_URL}" "SQSQueueArn=${QUEUE_ARN}" "CorsOrigins=${FRONTEND_URL}" "ValidatorArn=$validator_arn" "ReportApiId=$api_id" "${origin_params[@]}"
+  --parameter-overrides "EnvironmentName=${ENVIRONMENT_NAME}" "DeployServices=true" "ImageTag=$IMAGE_TAG" "SQSQueueUrl=${QUEUE_URL}" "SQSQueueArn=${QUEUE_ARN}" "AlertsTopicArn=${ALERTS_TOPIC_ARN}" "CorsOrigins=${FRONTEND_URL}" "ValidatorArn=$validator_arn" "ReportApiId=$api_id" "${origin_params[@]}"
 
 ALB_URL="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${ECS_STACK}" --query "Stacks[0].Outputs[?OutputKey=='ALBDnsName'].OutputValue" --output text)"
 FRONTEND_BUCKET="ecoraee-frontend-spa-${ENVIRONMENT_NAME}-${ACCOUNT_ID}"

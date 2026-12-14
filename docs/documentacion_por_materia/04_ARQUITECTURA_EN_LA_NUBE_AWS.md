@@ -1,6 +1,7 @@
 # 04. ARQUITECTURA EN LA NUBE (AWS) — DOCUMENTACIÓN DE DECISIONES, EJECUCIÓN Y DEFENSA
 
-Para la entrega modular usa [nube, costos y disponibilidad](../notebooklm/06_Nube_costos_y_disponibilidad.md), [plantillas vigentes](../../produccion/infrastructure/aws/) y [operación por estudiante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md). La arquitectura objetivo emplea CloudFront, cuatro servicios ECS Fargate, RDS y Lambda. Los costos requieren estimación por región y uso.
+> [!NOTE]
+> **Vigencia de las cifras:** El escenario **`$0.00 USD/mes`** con `EC2 t3.micro + PM2` que se detalla más abajo corresponde exclusivamente a la **etapa histórica anterior (Parte II)**. Para la **arquitectura final híbrida vigente** (CloudFront + ALB + 4 microservicios ECS Fargate + RDS PostgreSQL 16.16 + Lambda + SQS/SNS + DynamoDB PITR + S3 Lifecycle + roles IAM por integrante), consulta la documentación actualizada en [arquitectura final híbrida](../arquitectura_cloud_parte3/01_ARQUITECTURA_FINAL_HIBRIDA_AWS.md), [nube, costos y disponibilidad](../notebooklm/06_Nube_costos_y_disponibilidad.md), [plantillas vigentes](../../produccion/infrastructure/aws/) y [operación por estudiante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md).
 
 ## Archivo de la etapa EC2 y PM2
 

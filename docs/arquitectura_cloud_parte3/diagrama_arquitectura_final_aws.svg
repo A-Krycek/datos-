@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 900" width="1320" height="900" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c2410c"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="1320" height="900" fill="#f8fafc"/>
+  <rect x="18" y="14" width="1284" height="872" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Encabezado -->
+  <rect x="18" y="14" width="1284" height="58" rx="12" fill="#0f172a"/>
+  <rect x="18" y="50" width="1284" height="22" fill="#0f172a"/>
+  <text x="40" y="42" font-size="20" font-weight="700" fill="#ffffff">EcoRAEE Cloud — Arquitectura Integral Hibrida en AWS (Microservicios ECS Fargate + Serverless)</text>
+  <text x="40" y="62" font-size="12" fill="#cbd5e1">Plantillas: 04_cloudformation_microservices_ecs.yaml + serverless/template.yaml + 05_roles_equipo.yaml | Region: us-east-1</text>
+
+  <!-- Usuarios -->
+  <rect x="40" y="96" width="170" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="125" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#0c4a6e">Usuarios / Roles</text>
+  <text x="125" y="142" text-anchor="middle" font-size="11" fill="#0369a1">Admin, Logistica,</text>
+  <text x="125" y="157" text-anchor="middle" font-size="11" fill="#0369a1">Tecnico, Auditor (HTTPS)</text>
+
+  <!-- Capa de Borde -->
+  <rect x="245" y="88" width="1035" height="92" rx="10" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="260" y="106" font-size="12" font-weight="700" fill="#0369a1">CAPA DE BORDE, CDN Y ENRUTAMIENTO</text>
+
+  <rect x="265" y="116" width="240" height="54" rx="7" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+  <text x="385" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">Amazon CloudFront + OAC</text>
+  <text x="385" y="155" text-anchor="middle" font-size="10.5" fill="#5b21b6">TLS 1.2+ | Cache 60s web | Sin cache /api/*</text>
+
+  <rect x="545" y="116" width="225" height="54" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="657" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532d">Amazon S3 (Frontend Privado)</text>
+  <text x="657" y="155" text-anchor="middle" font-size="10.5" fill="#166534">SPA Vanilla + Etiquetas QR | Acceso solo OAC</text>
+
+  <rect x="810" y="116" width="235" height="54" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+  <text x="927" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7c2d12">Application Load Balancer (ALB)</text>
+  <text x="927" y="155" text-anchor="middle" font-size="10.5" fill="#9a3412">SG PrefixList + Header X-Eco-Origin (403)</text>
+
+  <rect x="1080" y="116" width="185" height="54" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+  <text x="1172" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">API Gateway HTTP API</text>
+  <text x="1172" y="155" text-anchor="middle" font-size="10.5" fill="#92400e">Auth AWS_IAM (SigV4) | Logs 14d</text>
+
+  <!-- Flechas borde -->
+  <line x1="210" y1="138" x2="265" y2="138" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="505" y1="143" x2="545" y2="143" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 385 170 L 385 186 L 927 186 L 927 170" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <text x="655" y="183" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">/api/v1/* + X-Eco-Origin</text>
+
+  <!-- VPC -->
+  <rect x="40" y="200" width="760" height="455" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="2"/>
+  <text x="58" y="222" font-size="13" font-weight="700" fill="#115e59">AMAZON VPC (10.0.0.0/16) — 2 Availability Zones + Internet Gateway (Sin NAT Gateway)</text>
+
+  <!-- Subredes Publicas -->
+  <rect x="58" y="236" width="724" height="248" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+  <text x="74" y="256" font-size="12" font-weight="700" fill="#155e75">Subredes Publicas: 10.0.1.0/24 (AZ-a) y 10.0.2.0/24 (AZ-b) — Amazon ECS Cluster + AWS Fargate</text>
+
+  <rect x="74" y="270" width="164" height="106" rx="7" fill="#ffffff" stroke="#ea580c" stroke-width="1.8"/>
+  <text x="156" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">auth-service :8001</text>
+  <text x="156" y="308" text-anchor="middle" font-size="10.5" fill="#334155">0.25 vCPU / 512 MiB</text>
+  <text x="156" y="324" text-anchor="middle" font-size="10.5" fill="#334155">JWT + bcrypt + RBAC</text>
+  <text x="156" y="340" text-anchor="middle" font-size="10.5" fill="#334155">Logout + Rate Limit</text>
+  <text x="156" y="362" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1">Role: AuthServiceTaskRole</text>
+
+  <rect x="252" y="270" width="164" height="106" rx="7" fill="#ffffff" stroke="#ea580c" stroke-width="1.8"/>
+  <text x="334" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">devices-service :8002</text>
+  <text x="334" y="308" text-anchor="middle" font-size="10.5" fill="#334155">0.25 vCPU / 512 MiB</text>
+  <text x="334" y="324" text-anchor="middle" font-size="10.5" fill="#334155">CRUD, Lotes, Custodia,</text>
+  <text x="334" y="340" text-anchor="middle" font-size="10.5" fill="#334155">Evaluacion y Destino</text>
+  <text x="334" y="362" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1">Role: DevicesServiceTaskRole</text>
+
+  <rect x="430" y="270" width="164" height="106" rx="7" fill="#ffffff" stroke="#ea580c" stroke-width="1.8"/>
+  <text x="512" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">evidences-service :8003</text>
+  <text x="512" y="308" text-anchor="middle" font-size="10.5" fill="#334155">0.25 vCPU / 512 MiB</text>
+  <text x="512" y="324" text-anchor="middle" font-size="10.5" fill="#334155">SHA-256, PDF seguro,</text>
+  <text x="512" y="340" text-anchor="middle" font-size="10.5" fill="#334155">Presigned URLs 15 min</text>
+  <text x="512" y="362" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1">Role: EvidencesServiceTaskRole</text>
+
+  <rect x="608" y="270" width="158" height="106" rx="7" fill="#ffffff" stroke="#ea580c" stroke-width="1.8"/>
+  <text x="687" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">network-service :8004</text>
+  <text x="687" y="308" text-anchor="middle" font-size="10.5" fill="#334155">0.25 vCPU / 512 MiB</text>
+  <text x="687" y="324" text-anchor="middle" font-size="10.5" fill="#334155">Edmonds-Karp O(V*E^2)</text>
+  <text x="687" y="340" text-anchor="middle" font-size="10.5" fill="#334155">Flujo Max / Corte Min</text>
+  <text x="687" y="362" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369a1">Role: NetworkServiceTaskRole</text>
+
+  <!-- Cloud Map & Auto Scaling -->
+  <rect x="74" y="394" width="692" height="74" rx="7" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.4"/>
+  <text x="420" y="416" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">Seguridad y Elasticidad ECS: SG ECSTasksSecurityGroup (8001-8004 desde ALB + self-ingress)</text>
+  <text x="420" y="434" text-anchor="middle" font-size="11" fill="#134e4a">AWS Cloud Map (ecoraee.local): devices &lt;-&gt; evidences &amp; network | ECS Container Insights habilitado</text>
+  <text x="420" y="452" text-anchor="middle" font-size="11" fill="#134e4a">ECS Auto Scaling (TargetTracking CPU 70%): Min=1, Max=1 en laboratorio (escalable a Max=4+ en produccion)</text>
+
+  <!-- Subredes Privadas -->
+  <rect x="58" y="498" width="724" height="140" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="74" y="518" font-size="12" font-weight="700" fill="#1e40af">Subredes Privadas Aisladas: 10.0.11.0/24 (AZ-a) y 10.0.12.0/24 (AZ-b) — Sin ruta a Internet</text>
+
+  <rect x="130" y="532" width="580" height="90" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="420" y="556" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">Amazon RDS PostgreSQL 16.16 (db.t3.micro | 20 GB gp3 | StorageEncrypted: true)</text>
+  <text x="420" y="576" text-anchor="middle" font-size="11" fill="#334155">PubliclyAccessible: false | SG DatabaseSecurityGroup: TCP :5432 solo desde ECSTasksSecurityGroup</text>
+  <text x="420" y="594" text-anchor="middle" font-size="11" fill="#334155">IAM DB Auth (eco_auth, eco_devices, eco_evidences, eco_network) | Backup automatico (1d) + Snapshots</text>
+  <text x="420" y="611" text-anchor="middle" font-size="10.5" fill="#1d4ed8">16 tablas operativas (v001-v005) | Datos: dispositivo, historial_estado, evaluacion, destino_final, evidencia, arista_red</text>
+
+  <!-- Flecha ECS -> RDS -->
+  <line x1="420" y1="468" x2="420" y2="532" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="492" y="492" font-size="10.5" font-weight="600" fill="#1e40af">TCP :5432 (TLS + IAM Auth)</text>
+
+  <!-- Flecha ALB -> ECS -->
+  <path d="M 927 170 L 927 215 L 420 215 L 420 270" fill="none" stroke="#c2410c" stroke-width="1.8" marker-end="url(#arrow-orange)"/>
+
+  <!-- Capa Serverless -->
+  <rect x="820" y="200" width="460" height="455" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="838" y="222" font-size="13" font-weight="700" fill="#9a3412">CAPA SERVERLESS Y MENSAJERIA DESACOPLADA (AWS SAM)</text>
+
+  <rect x="842" y="242" width="195" height="72" rx="7" fill="#ffffff" stroke="#db2777" stroke-width="1.8"/>
+  <text x="939" y="264" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">Amazon SQS + DLQ</text>
+  <text x="939" y="281" text-anchor="middle" font-size="10.5" fill="#334155">ecoraee-events-queue</text>
+  <text x="939" y="297" text-anchor="middle" font-size="10" fill="#9d174d">SSE | maxReceiveCount=3 -&gt; DLQ</text>
+
+  <rect x="1062" y="242" width="198" height="72" rx="7" fill="#ffffff" stroke="#db2777" stroke-width="1.8"/>
+  <text x="1161" y="264" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">Amazon SNS</text>
+  <text x="1161" y="281" text-anchor="middle" font-size="10.5" fill="#334155">ecoraee-alerts-{env}</text>
+  <text x="1161" y="297" text-anchor="middle" font-size="10" fill="#9d174d">Cierres, rechazos y Alarmas CW</text>
+
+  <rect x="842" y="338" width="418" height="66" rx="7" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="1051" y="359" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">AWS Lambda: TraceabilityAuditFunction</text>
+  <text x="1051" y="376" text-anchor="middle" font-size="10.5" fill="#334155">Consume SQS (ReportBatchItemFailures) + GET /traceability-audit/{qr}</text>
+  <text x="1051" y="392" text-anchor="middle" font-size="10" fill="#b45309">Registra eventos en DynamoDB y publica eventos criticos en SNS</text>
+
+  <rect x="842" y="420" width="418" height="66" rx="7" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="1051" y="441" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">AWS Lambda: ComplianceCertificateFunction</text>
+  <text x="1051" y="458" text-anchor="middle" font-size="10.5" fill="#334155">GET /compliance-report/{qr} (SigV4 desde devices-service)</text>
+  <text x="1051" y="474" text-anchor="middle" font-size="10" fill="#b45309">Consolida DynamoDB + S3 -> CERRADO_CERTIFICADO / EN_SEGUIMIENTO</text>
+
+  <rect x="842" y="502" width="418" height="62" rx="7" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="1051" y="523" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">AWS Lambda: EvidenceValidatorFunction</text>
+  <text x="1051" y="540" text-anchor="middle" font-size="10.5" fill="#334155">Trigger S3 s3:ObjectCreated:* (evidencias/) | Valida SHA-256 y extension</text>
+  <text x="1051" y="555" text-anchor="middle" font-size="10" fill="#b45309">Escribe VERIFIED / REJECTED en DynamoDB + alerta SNS</text>
+
+  <rect x="842" y="578" width="418" height="62" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="1051" y="600" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Amazon DynamoDB: ecoraee-audit-events-{env}</text>
+  <text x="1051" y="617" text-anchor="middle" font-size="10.5" fill="#334155">PK: codigo_qr | SK: event_timestamp_id | PAY_PER_REQUEST</text>
+  <text x="1051" y="632" text-anchor="middle" font-size="10" fill="#1d4ed8">SSEEnabled: true + Point-in-Time Recovery (PITR) habilitado</text>
+
+  <!-- Flechas Serverless -->
+  <line x1="766" y1="305" x2="842" y2="278" stroke="#c2410c" stroke-width="1.7" marker-end="url(#arrow-orange)"/>
+  <line x1="939" y1="314" x2="939" y2="338" stroke="#c2410c" stroke-width="1.7" marker-end="url(#arrow-orange)"/>
+  <line x1="1172" y1="170" x2="1172" y2="338" stroke="#334155" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <line x1="1051" y1="564" x2="1051" y2="578" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- Banda inferior: Almacenamiento, Seguridad y Observabilidad -->
+  <rect x="40" y="672" width="1240" height="196" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+  <text x="58" y="694" font-size="12.5" font-weight="700" fill="#1e293b">ALMACENAMIENTO, GOBERNANZA, SEGURIDAD Y MONITORIZACION</text>
+
+  <rect x="58" y="708" width="235" height="142" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="175" y="730" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Amazon S3 Evidencias Privado</text>
+  <text x="175" y="748" text-anchor="middle" font-size="10.5" fill="#334155">BlockPublicAccess: ALL true</text>
+  <text x="175" y="764" text-anchor="middle" font-size="10.5" fill="#334155">Cifrado SSE-AES256 + Versionado</text>
+  <text x="175" y="782" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">LifecycleConfiguration:</text>
+  <text x="175" y="798" text-anchor="middle" font-size="10" fill="#334155">- 30d -&gt; STANDARD_IA</text>
+  <text x="175" y="813" text-anchor="middle" font-size="10" fill="#334155">- 90d -&gt; GLACIER_IR</text>
+  <text x="175" y="828" text-anchor="middle" font-size="10" fill="#334155">- 90d expirar versiones previas</text>
+  <text x="175" y="843" text-anchor="middle" font-size="10" fill="#334155">- 7d abortar multipartes</text>
+
+  <rect x="308" y="708" width="220" height="142" rx="8" fill="#ffffff" stroke="#ea580c" stroke-width="1.8"/>
+  <text x="418" y="730" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">Amazon ECR &amp; Secrets Manager</text>
+  <text x="418" y="750" text-anchor="middle" font-size="10.5" fill="#334155">4 Repositorios ECR:</text>
+  <text x="418" y="766" text-anchor="middle" font-size="10" fill="#334155">auth, devices, evidences, network</text>
+  <text x="418" y="782" text-anchor="middle" font-size="10" fill="#334155">ScanOnPush + max 5 imagenes</text>
+  <text x="418" y="804" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9a3412">AWS Secrets Manager:</text>
+  <text x="418" y="820" text-anchor="middle" font-size="10" fill="#334155">DBMasterSecret | JWTSecret</text>
+  <text x="418" y="836" text-anchor="middle" font-size="10" fill="#334155">OriginSecret (sin claves en codigo)</text>
+
+  <rect x="543" y="708" width="365" height="142" rx="8" fill="#ffffff" stroke="#db2777" stroke-width="1.8"/>
+  <text x="725" y="730" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">Amazon CloudWatch + AWS X-Ray</text>
+  <text x="725" y="750" text-anchor="middle" font-size="10.5" fill="#334155">Logs JSON estructurados (14 dias): /ecs/ecoraee/*, /aws/lambda/*, /aws/apigateway/*</text>
+  <text x="725" y="768" text-anchor="middle" font-size="10.5" fill="#334155">Dashboard EcoRAEE-Cloud-Parte3-{env}: ALB, RDS y CPU/RAM ECS</text>
+  <text x="725" y="788" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9d174d">4 Alarmas conectadas a SNS (AlarmActions -&gt; EcoRAEEAlertsTopic):</text>
+  <text x="725" y="805" text-anchor="middle" font-size="10" fill="#334155">1) ALB HTTP 5XX &gt;= 5 (60s)   2) RDS CPU &gt;= 80% (2x300s)</text>
+  <text x="725" y="821" text-anchor="middle" font-size="10" fill="#334155">3) SQS DLQ Mensajes &gt;= 1     4) Lambda Audit Errors &gt;= 1</text>
+  <text x="725" y="838" text-anchor="middle" font-size="10" fill="#334155">ECS Container Insights habilitado + X-Ray Tracing activo en Lambdas</text>
+
+  <rect x="923" y="708" width="337" height="142" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="1091" y="730" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">AWS IAM + AWS CloudTrail</text>
+  <text x="1091" y="750" text-anchor="middle" font-size="10.5" fill="#334155">Roles Equipo (05_roles_equipo.yaml):</text>
+  <text x="1091" y="766" text-anchor="middle" font-size="10" fill="#334155">EcoRAEE-Frontend-Daniel | Backend-Ihair | Data-Matias</text>
+  <text x="1091" y="784" text-anchor="middle" font-size="10" fill="#334155">Customer Managed Policies + AWS Managed Policies</text>
+  <text x="1091" y="802" text-anchor="middle" font-size="10.5" fill="#334155">Task Roles ECS aislados + Roles Lambda acotados</text>
+  <text x="1091" y="822" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">AWS CloudTrail Event History:</text>
+  <text x="1091" y="838" text-anchor="middle" font-size="10" fill="#334155">Auditoria de eventos IAM, STS, ECS, S3 y RDS (90 dias)</text>
+
+  <!-- Conexion Evidencias ECS -> S3 Evidencias -->
+  <path d="M 512 376 L 512 484 L 105 484 L 105 708" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+</svg>

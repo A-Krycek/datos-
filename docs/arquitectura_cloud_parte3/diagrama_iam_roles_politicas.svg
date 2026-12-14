@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 820" width="1320" height="820" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+
+  <rect width="1320" height="820" fill="#f8fafc"/>
+  <rect x="18" y="14" width="1284" height="792" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="18" y="14" width="1284" height="58" rx="12" fill="#1e293b"/>
+  <rect x="18" y="50" width="1284" height="22" fill="#1e293b"/>
+  <text x="40" y="42" font-size="20" font-weight="700" fill="#ffffff">EcoRAEE Cloud — Matriz de Seguridad IAM, Roles, Politicas y Minimo Privilegio</text>
+  <text x="40" y="62" font-size="12" fill="#cbd5e1">05_roles_equipo.yaml + 04_cloudformation_microservices_ecs.yaml + serverless/template.yaml | Sin usuarios nuevos (respeta identidades previas)</text>
+
+  <!-- Titulos de columnas -->
+  <rect x="38" y="88" width="230" height="32" rx="6" fill="#e2e8f0"/>
+  <text x="153" y="109" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. IDENTIDADES / SERVICIOS</text>
+
+  <rect x="308" y="88" width="285" height="32" rx="6" fill="#fee2e2"/>
+  <text x="450" y="109" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">2. ROLES IAM (AssumeRole)</text>
+
+  <rect x="633" y="88" width="350" height="32" rx="6" fill="#fef3c7"/>
+  <text x="808" y="109" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">3. POLITICAS (AWS vs Customer Managed)</text>
+
+  <rect x="1023" y="88" width="258" height="32" rx="6" fill="#dcfce7"/>
+  <text x="1152" y="109" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532d">4. RECURSOS ACOTADOS</text>
+
+  <!-- SECCION A: ROLES DEL EQUIPO -->
+  <rect x="30" y="132" width="1260" height="275" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <text x="46" y="152" font-size="11.5" font-weight="700" fill="#334155">CAPA HUMANA — ROLES POR INTEGRANTE (05_roles_equipo.yaml)</text>
+
+  <!-- Fila 1: Daniel -->
+  <rect x="44" y="166" width="220" height="62" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="154" y="188" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">Usuario/Rol Previo</text>
+  <text x="154" y="205" text-anchor="middle" font-size="11" fill="#0369a1">Daniel Pazmino (FrontendPrincipal)</text>
+  <text x="154" y="220" text-anchor="middle" font-size="9.5" fill="#475569">Identidad existente en cuenta AWS</text>
+
+  <rect x="310" y="166" width="280" height="62" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="450" y="190" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">EcoRAEE-Frontend-Daniel-dev</text>
+  <text x="450" y="208" text-anchor="middle" font-size="10.5" fill="#334155">Publicacion web e invalidacion CDN</text>
+  <text x="450" y="222" text-anchor="middle" font-size="9.5" fill="#b91c1c">Sin acceso a RDS, Secrets ni S3 evidencias</text>
+
+  <rect x="635" y="166" width="346" height="62" rx="7" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="808" y="186" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">[Customer Managed] EcoRAEE-Frontend-Daniel-Policy-dev</text>
+  <text x="808" y="203" text-anchor="middle" font-size="10" fill="#334155">s3:PutObject, GetObject, ListBucket (FrontendBucket)</text>
+  <text x="808" y="218" text-anchor="middle" font-size="10" fill="#334155">cloudfront:CreateInvalidation, GetInvalidation (DistributionId)</text>
+
+  <rect x="1025" y="166" width="252" height="62" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">S3 Frontend SPA</text>
+  <text x="1151" y="210" text-anchor="middle" font-size="10.5" fill="#334155">+ Distribucion CloudFront</text>
+
+  <!-- Fila 2: Ihair -->
+  <rect x="44" y="244" width="220" height="72" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="154" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">Usuario/Rol Previo</text>
+  <text x="154" y="285" text-anchor="middle" font-size="11" fill="#0369a1">Ihair Llamuca (BackendPrincipal)</text>
+  <text x="154" y="302" text-anchor="middle" font-size="9.5" fill="#475569">Identidad existente en cuenta AWS</text>
+
+  <rect x="310" y="244" width="280" height="72" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="450" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">EcoRAEE-Backend-Ihair-dev</text>
+  <text x="450" y="286" text-anchor="middle" font-size="10.5" fill="#334155">Diagnostico backend y observabilidad</text>
+  <text x="450" y="303" text-anchor="middle" font-size="9.5" fill="#b91c1c">Solo lectura de logs y metricas CloudWatch</text>
+
+  <rect x="635" y="240" width="346" height="40" rx="6" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="808" y="257" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">[Customer Managed] EcoRAEE-Backend-Ihair-Policy-dev</text>
+  <text x="808" y="272" text-anchor="middle" font-size="9.5" fill="#334155">logs:FilterLogEvents, GetLogEvents sobre BackendLogGroup</text>
+
+  <rect x="635" y="284" width="346" height="36" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="808" y="300" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">[AWS Managed] CloudWatchReadOnlyAccess</text>
+  <text x="808" y="314" text-anchor="middle" font-size="9.5" fill="#334155">Lectura de metricas, dashboard y alarmas sin privilegio admin</text>
+
+  <rect x="1025" y="244" width="252" height="72" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="273" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">CloudWatch Logs &amp; Metric</text>
+  <text x="1151" y="292" text-anchor="middle" font-size="10.5" fill="#334155">/ecs/ecoraee/* y Dashboard</text>
+
+  <!-- Fila 3: Matias -->
+  <rect x="44" y="330" width="220" height="62" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="154" y="352" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">Usuario/Rol Previo</text>
+  <text x="154" y="369" text-anchor="middle" font-size="11" fill="#0369a1">Matias Herrera (DataPrincipal)</text>
+  <text x="154" y="384" text-anchor="middle" font-size="9.5" fill="#475569">Identidad existente en cuenta AWS</text>
+
+  <rect x="310" y="330" width="280" height="62" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="450" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">EcoRAEE-Data-Matias-dev</text>
+  <text x="450" y="372" text-anchor="middle" font-size="10.5" fill="#334155">Autenticacion IAM hacia PostgreSQL</text>
+  <text x="450" y="386" text-anchor="middle" font-size="9.5" fill="#b91c1c">Acotado a DatabaseResourceId / DatabaseUser</text>
+
+  <rect x="635" y="330" width="346" height="62" rx="7" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="808" y="352" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">[Customer Managed] EcoRAEE-Data-Matias-Policy-dev</text>
+  <text x="808" y="370" text-anchor="middle" font-size="10" fill="#334155">rds-db:connect -&gt; dbuser:${DatabaseResourceId}/${DatabaseUser}</text>
+  <text x="808" y="384" text-anchor="middle" font-size="9.5" fill="#475569">Complementado con GRANT SQL de minimo privilegio en RDS</text>
+
+  <rect x="1025" y="330" width="252" height="62" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="355" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">Amazon RDS PostgreSQL</text>
+  <text x="1151" y="374" text-anchor="middle" font-size="10.5" fill="#334155">ecoraee-db-dev (privada)</text>
+
+  <!-- Flechas seccion A -->
+  <line x1="264" y1="197" x2="310" y2="197" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="590" y1="197" x2="635" y2="197" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="981" y1="197" x2="1025" y2="197" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <line x1="264" y1="280" x2="310" y2="280" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="590" y1="262" x2="635" y2="262" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="590" y1="300" x2="635" y2="300" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="981" y1="280" x2="1025" y2="280" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <line x1="264" y1="361" x2="310" y2="361" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="590" y1="361" x2="635" y2="361" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="981" y1="361" x2="1025" y2="361" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <!-- SECCION B: ROLES DE SERVICIOS -->
+  <rect x="30" y="422" width="1260" height="364" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <text x="46" y="442" font-size="11.5" font-weight="700" fill="#334155">CAPA DE COMPUTO — ROLES DE SERVICIO ECS FARGATE Y LAMBDA (04_cloudformation_microservices_ecs.yaml + serverless/template.yaml)</text>
+
+  <!-- Fila 4: ECS Execution -->
+  <rect x="44" y="456" width="220" height="62" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="154" y="483" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">ecs-tasks.amazonaws.com</text>
+  <text x="154" y="502" text-anchor="middle" font-size="10.5" fill="#9a3412">Agente de ejecucion Fargate</text>
+
+  <rect x="310" y="456" width="280" height="62" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="450" y="480" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">EcoRAEE-ECS-ExecutionRole-dev</text>
+  <text x="450" y="498" text-anchor="middle" font-size="10.5" fill="#334155">+ EcoRAEE-Migration-dev</text>
+
+  <rect x="635" y="456" width="346" height="62" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="808" y="476" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">[AWS Managed] AmazonECSTaskExecutionRolePolicy</text>
+  <text x="808" y="493" text-anchor="middle" font-size="10" fill="#334155">+ ReadEcoRAEESecretsOnly (secretsmanager:GetSecretValue</text>
+  <text x="808" y="508" text-anchor="middle" font-size="10" fill="#334155">unicamente sobre JWTSecret / DBMasterSecret)</text>
+
+  <rect x="1025" y="456" width="252" height="62" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="481" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">ECR + CloudWatch Logs</text>
+  <text x="1151" y="499" text-anchor="middle" font-size="10.5" fill="#334155">+ AWS Secrets Manager</text>
+
+  <!-- Fila 5: Auth & Network Task Roles -->
+  <rect x="44" y="532" width="220" height="58" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="154" y="556" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Contenedores Auth &amp; Network</text>
+  <text x="154" y="574" text-anchor="middle" font-size="10.5" fill="#9a3412">Sin acceso a S3 ni SQS</text>
+
+  <rect x="310" y="532" width="280" height="58" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="450" y="555" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">AuthTaskRole &amp; NetworkTaskRole</text>
+  <text x="450" y="573" text-anchor="middle" font-size="10" fill="#334155">Identidad aislada por microservicio</text>
+
+  <rect x="635" y="532" width="346" height="58" rx="7" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="808" y="554" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">ConnectRds (rds-db:connect)</text>
+  <text x="808" y="571" text-anchor="middle" font-size="10" fill="#334155">Solo dbuser: eco_auth / eco_network</text>
+
+  <rect x="1025" y="532" width="252" height="58" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="555" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">RDS PostgreSQL</text>
+  <text x="1151" y="573" text-anchor="middle" font-size="10.5" fill="#334155">Usuarios SQL separados</text>
+
+  <!-- Fila 6: Devices & Evidences Task Roles -->
+  <rect x="44" y="604" width="220" height="76" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="154" y="632" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">Contenedores Devices &amp; Evidences</text>
+  <text x="154" y="650" text-anchor="middle" font-size="10.5" fill="#9a3412">Operacion y carga S3/SQS</text>
+
+  <rect x="310" y="604" width="280" height="76" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="450" y="627" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">DevicesServiceTaskRole</text>
+  <text x="450" y="644" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">&amp; EvidencesServiceTaskRole</text>
+  <text x="450" y="663" text-anchor="middle" font-size="10" fill="#334155">Permisos segmentados entre ambos</text>
+
+  <rect x="635" y="604" width="346" height="76" rx="7" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="808" y="624" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">Devices: rds-db:connect (eco_devices) + sqs:SendMessage + execute-api:Invoke</text>
+  <text x="808" y="642" text-anchor="middle" font-size="10" fill="#334155">Evidences: rds-db:connect (eco_evidences) + sqs:SendMessage</text>
+  <text x="808" y="659" text-anchor="middle" font-size="10" fill="#334155">+ s3:PutObject, GetObject, DeleteObject solo en /evidencias/*</text>
+
+  <rect x="1025" y="604" width="252" height="76" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="628" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">RDS + S3 /evidencias/*</text>
+  <text x="1151" y="647" text-anchor="middle" font-size="10.5" fill="#334155">+ SQS RAEEEventsQueue</text>
+  <text x="1151" y="664" text-anchor="middle" font-size="10" fill="#334155">+ API Gateway (Compliance)</text>
+
+  <!-- Fila 7: Lambdas -->
+  <rect x="44" y="694" width="220" height="76" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="154" y="722" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">lambda.amazonaws.com</text>
+  <text x="154" y="741" text-anchor="middle" font-size="10.5" fill="#b45309">3 Funciones SAM Serverless</text>
+
+  <rect x="310" y="694" width="280" height="76" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="450" y="716" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">TraceabilityAuditRole</text>
+  <text x="450" y="734" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">ComplianceCertificateRole</text>
+  <text x="450" y="752" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">EvidenceValidatorRole</text>
+
+  <rect x="635" y="694" width="346" height="76" rx="7" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="808" y="716" text-anchor="middle" font-size="10" fill="#334155">Audit: dynamodb:PutItem/Query + SNSPublishMessagePolicy</text>
+  <text x="808" y="734" text-anchor="middle" font-size="10" fill="#334155">Compliance: DynamoDBRead + s3:List(evidencias/*) + Get/Put(reportes/*)</text>
+  <text x="808" y="752" text-anchor="middle" font-size="10" fill="#334155">Validator: DynamoDBWrite + SNS + s3:GetObject(evidencias/*)</text>
+
+  <rect x="1025" y="694" width="252" height="76" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1151" y="720" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">DynamoDB + SNS</text>
+  <text x="1151" y="739" text-anchor="middle" font-size="10.5" fill="#334155">+ S3 /evidencias/* &amp; /reportes/*</text>
+  <text x="1151" y="756" text-anchor="middle" font-size="10" fill="#334155">Registro de auditoria CloudTrail</text>
+
+  <!-- Flechas seccion B -->
+  <line x1="264" y1="487" x2="310" y2="487" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="590" y1="487" x2="635" y2="487" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="981" y1="487" x2="1025" y2="487" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <line x1="264" y1="561" x2="310" y2="561" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="590" y1="561" x2="635" y2="561" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <line x1="981" y1="561" x2="1025" y2="561" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+
+  <line x1="264" y1="642" x2="310" y2="642" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="590" y1="642" x2="635" y2="642" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <line x1="981" y1="642" x2="1025" y2="642" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+
+  <line x1="264" y1="732" x2="310" y2="732" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="590" y1="732" x2="635" y2="732" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <line x1="981" y1="732" x2="1025" y2="732" stroke="#15803d" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+</svg>
