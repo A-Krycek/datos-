@@ -100,6 +100,51 @@ async function apiError(response) {
     return "No se pudo completar la operación. Código " + response.status;
 }
 
+const SESSION_TOKEN_KEY = "ecoraee_session_token";
+
+function saveSessionToken(token) {
+    try {
+        if (token) sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+        else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch {}
+}
+
+function readSessionToken() {
+    try {
+        return sessionStorage.getItem(SESSION_TOKEN_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function clearSessionToken() {
+    try {
+        sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch {}
+}
+
+function isPageReload() {
+    try {
+        const navEntry = performance.getEntriesByType?.("navigation")?.[0];
+        if (navEntry && navEntry.type) return navEntry.type === "reload";
+        return performance.navigation?.type === 1;
+    } catch {
+        return false;
+    }
+}
+
+function buildUserFromProfile(username, role, profile) {
+    const foundUser = {
+        username, nombres: username, apellidos: "",
+        rol: role, rolTitulo: role, permisos: [], restricciones: [],
+        cargo: role, departamento: "EcoRAEE"
+    };
+    for (const key of ["nombres", "apellidos", "correo", "telefono", "direccion"]) {
+        if (profile && profile[key]) foundUser[key] = profile[key];
+    }
+    return foundUser;
+}
+
 const ApiService = {
     async account(path, data) {
         const response = await fetch(API_BASE_URL + "/auth/" + path, {
@@ -353,9 +398,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     initAccessibility();
     initTestCases();
     await ApiService.checkHealth();
-    // La sesion solo se crea despues de un login explicito del usuario.
+    const restored = await restoreSessionOnReload();
     applyLeastPrivilege();
     renderAllViews();
+    if (restored) DeviceQR.resume();
 });
 
 // ==============================================================================
@@ -417,12 +463,36 @@ function bindKeyboardButton(element, action) {
     });
 }
 
+async function restoreSessionOnReload() {
+    const storedToken = readSessionToken();
+    if (!storedToken) return false;
+    if (!isPageReload()) {
+        clearSessionToken();
+        return false;
+    }
+    if (!appState.apiAvailable) return false;
+    ApiService.token = storedToken;
+    try {
+        const profile = await ApiService.account("me");
+        await ApiService.refresh();
+        appState.currentUser = buildUserFromProfile(profile.username, profile.role, profile);
+        updateSessionUI();
+        closeModal("modalLogin", true);
+        return true;
+    } catch {
+        ApiService.token = null;
+        clearSessionToken();
+        return false;
+    }
+}
+
 function initSessionAndAuth() {
     byId("btnLogout").onclick = async () => {
         if (ApiService.token) {
             await ApiService.account("logout", {}).catch(() => {});
         }
         ApiService.token = null;
+        clearSessionToken();
         location.reload();
     };
     byId("menuToggle").onclick = event => {
@@ -462,15 +532,9 @@ function initSessionAndAuth() {
             resetSessionForms();
             appState.trackedQr = null;
             document.getElementById("traceabilityDetails").classList.add("d-none");
-            const foundUser = {
-                username: authResult.username, nombres: authResult.username, apellidos: "",
-                rol: authResult.role, rolTitulo: authResult.role, permisos: [], restricciones: [],
-                cargo: authResult.role, departamento: "EcoRAEE"
-            };
-            for (const key of ["nombres","apellidos","correo","telefono","direccion"]) {
-                if (profile[key]) foundUser[key] = profile[key];
-            }
+            const foundUser = buildUserFromProfile(authResult.username, authResult.role, profile);
             appState.currentUser = foundUser;
+            saveSessionToken(ApiService.token);
             updateSessionUI();
             applyLeastPrivilege();
             closeModal("modalLogin", true);
@@ -485,6 +549,7 @@ function initSessionAndAuth() {
             renderAllViews();
         } catch (err) {
             ApiService.token = previousToken;
+            saveSessionToken(previousToken);
             appState.data = previousData;
             alertBox.className = "alert-box alert-error";
             alertBox.textContent = err.message || "Error al autenticar credenciales.";
@@ -591,6 +656,8 @@ function initUserProfile() {
         if (nueva !== byId("pwdConfirm").value) throw new Error("Las contraseñas nuevas no coinciden.");
         await ApiService.account("password", {actual: byId("pwdCurrent").value, nueva});
         password.reset();
+        clearSessionToken();
+        ApiService.token = null;
         window.alert("Contraseña actualizada. Inicia sesión con tu nueva contraseña.");
         location.reload();
         return "Contraseña actualizada.";
