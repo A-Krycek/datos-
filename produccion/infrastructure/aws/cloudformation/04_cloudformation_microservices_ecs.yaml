@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   EcoRAEE Cloud Parte III - Infraestructura AWS de Microservicios (VPC + ECR + ALB + ECS Fargate +
-  RDS PostgreSQL + S3 + Secrets Manager + IAM Minimo Privilegio + CloudWatch Dashboard y Alarmas).
+  ECS Auto Scaling + RDS PostgreSQL + S3 + Secrets Manager + IAM Minimo Privilegio + CloudWatch Dashboard y Alarmas).
 
 Parameters:
   CloudFrontPrefixList:
@@ -51,6 +51,20 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
     Description: Cambiar a true despues de subir las imagenes a Amazon ECR
+
+  MinServiceCapacity:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 10
+    Description: Capacidad minima de tareas ECS Fargate por microservicio (1 para control de costos en laboratorio)
+
+  MaxServiceCapacity:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 10
+    Description: Capacidad maxima de tareas ECS Fargate por microservicio (1 por recomendacion docente para evitar costos extra; escalable en produccion)
 
 Rules:
   OriginSettings:
@@ -1055,6 +1069,109 @@ Resources:
           TargetGroupArn: !Ref NetworkTargetGroup
 
   # ============================================================================
+  # 7B. AUTO SCALING DE SERVICIOS ECS FARGATE (MIN=1, MAX=1 POR DEFECTO)
+  # ============================================================================
+  AuthScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: ShouldDeployServices
+    Properties:
+      MinCapacity: !Ref MinServiceCapacity
+      MaxCapacity: !Ref MaxServiceCapacity
+      ResourceId: !Sub "service/${EcoRAEEECSCluster}/${AuthECSService.Name}"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService"
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  AuthCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: ShouldDeployServices
+    Properties:
+      PolicyName: !Sub "ecoraee-auth-cpu-scaling-${EnvironmentName}"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref AuthScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleInCooldown: 60
+        ScaleOutCooldown: 60
+
+  DevicesScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: ShouldDeployServices
+    Properties:
+      MinCapacity: !Ref MinServiceCapacity
+      MaxCapacity: !Ref MaxServiceCapacity
+      ResourceId: !Sub "service/${EcoRAEEECSCluster}/${DevicesECSService.Name}"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService"
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  DevicesCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: ShouldDeployServices
+    Properties:
+      PolicyName: !Sub "ecoraee-devices-cpu-scaling-${EnvironmentName}"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref DevicesScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleInCooldown: 60
+        ScaleOutCooldown: 60
+
+  EvidencesScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: ShouldDeployServices
+    Properties:
+      MinCapacity: !Ref MinServiceCapacity
+      MaxCapacity: !Ref MaxServiceCapacity
+      ResourceId: !Sub "service/${EcoRAEEECSCluster}/${EvidencesECSService.Name}"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService"
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  EvidencesCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: ShouldDeployServices
+    Properties:
+      PolicyName: !Sub "ecoraee-evidences-cpu-scaling-${EnvironmentName}"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref EvidencesScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleInCooldown: 60
+        ScaleOutCooldown: 60
+
+  NetworkScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Condition: ShouldDeployServices
+    Properties:
+      MinCapacity: !Ref MinServiceCapacity
+      MaxCapacity: !Ref MaxServiceCapacity
+      ResourceId: !Sub "service/${EcoRAEEECSCluster}/${NetworkECSService.Name}"
+      RoleARN: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService"
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  NetworkCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Condition: ShouldDeployServices
+    Properties:
+      PolicyName: !Sub "ecoraee-network-cpu-scaling-${EnvironmentName}"
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref NetworkScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleInCooldown: 60
+        ScaleOutCooldown: 60
+
+  # ============================================================================
   # 8. CLOUDWATCH DASHBOARD Y ALARMAS OPERATIVAS
   # ============================================================================
   EcoRAEECloudWatchDashboard:
@@ -1143,3 +1260,6 @@ Outputs:
   ECRRepositories:
     Description: URIs de repositorios ECR separados por coma
     Value: !Sub "${AuthECRRepository.RepositoryUri},${DevicesECRRepository.RepositoryUri},${EvidencesECRRepository.RepositoryUri},${NetworkECRRepository.RepositoryUri}"
+  ECSAutoScalingLimits:
+    Description: Rango configurado de Auto Scaling (Min-Max tareas por microservicio)
+    Value: !Sub "Min=${MinServiceCapacity},Max=${MaxServiceCapacity},TargetCPU=70%"
