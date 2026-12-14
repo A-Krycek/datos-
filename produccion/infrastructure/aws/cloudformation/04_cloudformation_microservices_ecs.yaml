@@ -297,7 +297,7 @@ Resources:
       DBInstanceIdentifier: !Sub ecoraee-db-${EnvironmentName}
       Engine: postgres
       EnableIAMDatabaseAuthentication: true
-      EngineVersion: '16.3'
+      EngineVersion: '16.16'
       DBInstanceClass: db.t3.micro
       AllocatedStorage: '20'
       StorageType: gp3
@@ -309,7 +309,7 @@ Resources:
         - !Ref DatabaseSecurityGroup
       PubliclyAccessible: false
       MultiAZ: false
-      BackupRetentionPeriod: 7
+      BackupRetentionPeriod: 1
       StorageEncrypted: true
 
   EvidenciasS3Bucket:
