@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 import os
 import sys
 from pathlib import Path
@@ -290,7 +290,13 @@ def registrar_destino_final(
     allowed = {1: {1} if evaluation["aprobado_reutilizacion"] else set(), 2: set(), 3: {2}, 4: {2, 3}}
     if kind not in allowed.get(evaluation["id_clasificacion"], set()):
         raise HTTPException(409, "Destino incompatible con el dictamen técnico.")
-    if not date.fromisoformat(str(disp["fecha_registro"])[:10]) <= dest_in.fecha_entrega <= date.today():
+    raw_reg = disp["fecha_registro"]
+    reg_dt = raw_reg if isinstance(raw_reg, datetime) else datetime.fromisoformat(str(raw_reg).replace("Z", "+00:00"))
+    if reg_dt.tzinfo is None:
+        reg_dt = reg_dt.replace(tzinfo=timezone.utc)
+    min_date = min(reg_dt.date(), reg_dt.astimezone(timezone(timedelta(hours=-5))).date())
+    max_date = max(date.today(), datetime.now(timezone.utc).date())
+    if not min_date <= dest_in.fecha_entrega <= max_date:
         raise HTTPException(422, "La fecha debe estar entre el registro y hoy.")
     if kind == 1 and evaluation["encendido"] != "OK":
         raise HTTPException(409, "Se requiere un nuevo dictamen con encendido comprobado.")

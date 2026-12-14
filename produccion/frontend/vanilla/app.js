@@ -784,8 +784,8 @@ async function renderDashboard() {
             <td>${escapeHtml(d.modelo)}</td>
             <td>${escapeHtml(d.centro)}</td>
             <td>${parseFloat(d.peso_kg).toFixed(2)}</td>
-            <td><span class="badge badge-gray">${d.condicion}</span></td>
-            <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${d.estado_actual}</span></td>
+            <td><span class="badge badge-gray">${escapeHtml(d.condicion)}</span></td>
+            <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${escapeHtml(d.estado_actual)}</span></td>
             <td>
                 <button class="btn btn-secondary btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="trackFromAnywhere(this.dataset.qr)">
                     Trazabilidad
@@ -1125,8 +1125,8 @@ function renderDevicesTable() {
             </td>
             <td>${escapeHtml(d.centro)}</td>
             <td class="font-mono">${parseFloat(d.peso_kg).toFixed(2)}</td>
-            <td><span class="badge badge-gray">${d.condicion}</span></td>
-            <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${d.estado_actual}</span></td>
+            <td><span class="badge badge-gray">${escapeHtml(d.condicion)}</span></td>
+            <td><span class="badge ${getStatusBadgeClass(d.estado_actual)}">${escapeHtml(d.estado_actual)}</span></td>
             <td>
                 <div class="action-btn-group">
                     <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openViewModal(this.dataset.qr)">Detalle</button>
@@ -1156,8 +1156,8 @@ function openViewModal(qr) {
                     <p><strong>Lote de Procedencia:</strong> <span class="font-mono">${escapeHtml(dev.lote || 'LOT-2026-001')}</span></p>
                     <p><strong>Ubicación Actual:</strong> ${escapeHtml(dev.centro)}</p>
                     <p><strong>Peso Físico:</strong> ${parseFloat(dev.peso_kg).toFixed(2)} kg</p>
-                    <p><strong>Condición Física:</strong> ${dev.condicion}</p>
-                    <p><strong>Clasificación Ambiental:</strong> ${dev.clasificacion || 'Pendiente de Evaluación'}</p>
+                    <p><strong>Condición Física:</strong> ${escapeHtml(dev.condicion)}</p>
+                    <p><strong>Clasificación Ambiental:</strong> ${escapeHtml(dev.clasificacion || 'Pendiente de Evaluación')}</p>
                     <p><strong>Detalle Hardware:</strong> ${escapeHtml(dev.specs || 'Estándar')}</p>
                     <p><strong>Observaciones:</strong> ${escapeHtml(dev.observaciones || 'Sin novedades')}</p>
                 </div>
@@ -1332,14 +1332,14 @@ function renderBatches() {
         card.innerHTML = `
             <div class="batch-header">
                 <span class="batch-code">${escapeHtml(b.code)}</span>
-                <span class="badge ${b.status === 'PROCESADO' ? 'badge-green' : 'badge-amber'}">${b.status}</span>
+                <span class="badge ${b.status === 'PROCESADO' ? 'badge-green' : 'badge-amber'}">${escapeHtml(b.status)}</span>
             </div>
             <p><strong>Generador:</strong> ${escapeHtml(b.generator)}</p>
-            <p class="text-muted font-12"><strong>Centro:</strong> ${escapeHtml(b.center)} | <strong>Fecha:</strong> ${b.date}</p>
+            <p class="text-muted font-12"><strong>Centro:</strong> ${escapeHtml(b.center)} | <strong>Fecha:</strong> ${escapeHtml(b.date)}</p>
             
             <div class="mt-3">
                 <div class="flex-between font-12">
-                    <span>Equipos ingresados: <strong>${devs.length}</strong> / ${b.declaredUnits}</span>
+                    <span>Equipos ingresados: <strong>${devs.length}</strong> / ${Number(b.declaredUnits)}</span>
                     <span>${progressPct}%</span>
                 </div>
                 <div class="chart-bar-track mt-1">
@@ -1352,12 +1352,12 @@ function renderBatches() {
                 <span>Peso medido: <strong>${actualKg.toFixed(2)} kg</strong></span>
             </div>
 
-            ${excess.length ? `<p class="alert-box alert-error">Revisar lote. Exceso de ${excess.join(" y ")}.</p>` : ""}
+            ${excess.length ? `<p class="alert-box alert-error">Revisar lote. Exceso de ${escapeHtml(excess.join(" y "))}.</p>` : ""}
             <p class="mt-2 text-muted font-12"><em>${escapeHtml(b.notes || '')}</em></p>
 
             <div class="mt-3 flex-between">
-                <button class="btn btn-outline btn-sm" data-batch="${b.id}" onclick="filterByBatch(this.dataset.batch)">Ver ${devs.length} Equipos</button>
-                <button class="btn btn-secondary btn-sm" onclick="openRegistration(${b.id})" ${canRegister()?"":"disabled"}>Agregar Ítem</button>
+                <button class="btn btn-outline btn-sm" data-batch="${Number(b.id)}" onclick="filterByBatch(this.dataset.batch)">Ver ${devs.length} Equipos</button>
+                <button class="btn btn-secondary btn-sm" onclick="openRegistration(${Number(b.id)})" ${canRegister()?"":"disabled"}>Agregar Ítem</button>
             </div>
         `;
         container.appendChild(card);
@@ -1501,9 +1501,9 @@ function renderTechnicalView() {
         item.innerHTML = `
             <div class="flex-between">
                 <span class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong> (${escapeHtml(d.modelo)})</span>
-                <span class="badge ${d.clasificacion === 'REUTILIZABLE' ? 'badge-green' : d.clasificacion === 'REPARABLE' ? 'badge-amber' : 'badge-red'}">${d.clasificacion}</span>
+                <span class="badge ${d.clasificacion === 'REUTILIZABLE' ? 'badge-green' : d.clasificacion === 'REPARABLE' ? 'badge-amber' : 'badge-red'}">${escapeHtml(d.clasificacion)}</span>
             </div>
-            <p class="font-12 text-muted mt-1">Ubicación: ${escapeHtml(d.centro)} | Estado: ${d.estado_actual}</p>
+            <p class="font-12 text-muted mt-1">Ubicación: ${escapeHtml(d.centro)} | Estado: ${escapeHtml(d.estado_actual)}</p>
             <p class="font-12 mt-1">${escapeHtml(d.evaluacion.diagnostico_funcional)}</p>
             ${d.evaluacion.pieza ? `<p>Pieza recuperada · ${escapeHtml(d.evaluacion.pieza)} (${escapeHtml(d.evaluacion.estado_pieza)})</p>` : ""}
         `;
@@ -1533,9 +1533,9 @@ function initLogistics() {
             const div = document.createElement("div");
             div.className = "device-selector-item";
             div.innerHTML = `
-                <input type="checkbox" value="${escapeHtml(d.codigo_qr)}" data-weight="${d.peso_kg}" id="chk_${escapeHtml(d.codigo_qr)}">
+                <input type="checkbox" value="${escapeHtml(d.codigo_qr)}" data-weight="${Number(d.peso_kg)}" id="chk_${escapeHtml(d.codigo_qr)}">
                 <label for="chk_${escapeHtml(d.codigo_qr)}" class="font-mono">
-                    <strong>${escapeHtml(d.codigo_qr)}</strong> — ${escapeHtml(d.modelo)} (${d.peso_kg} kg) [${d.estado_actual}]
+                    <strong>${escapeHtml(d.codigo_qr)}</strong> — ${escapeHtml(d.modelo)} (${Number(d.peso_kg)} kg) [${escapeHtml(d.estado_actual)}]
                 </label>
             `;
             checklist.appendChild(div);
@@ -1587,12 +1587,12 @@ function renderMovements() {
             <td>${escapeHtml(m.origin)}</td>
             <td>${escapeHtml(m.destination)}</td>
             <td>${escapeHtml(m.carrier)}</td>
-            <td>${m.devicesCount} equipos</td>
+            <td>${Number(m.devicesCount)} equipos</td>
             <td class="font-mono">${m.weightKg.toFixed(2)}</td>
-            <td><span class="badge ${m.status === 'ENTREGADO' ? 'badge-green' : 'badge-amber'}">${m.status}</span></td>
+            <td><span class="badge ${m.status === 'ENTREGADO' ? 'badge-green' : 'badge-amber'}">${escapeHtml(m.status)}</span></td>
             <td>
                 ${m.status === 'EN_TRANSITO' && canMove() ? `
-                    <button class="btn btn-primary btn-sm" onclick="confirmMovementDelivery(${m.id})">
+                    <button class="btn btn-primary btn-sm" onclick="confirmMovementDelivery(${Number(m.id)})">
                         Confirmar Entrega
                     </button>
                 ` : `
@@ -1723,26 +1723,39 @@ async function renderTraceEvidences(qr) {
                 if (request !== galleryRequest || qr !== appState.trackedQr) return;
                 fileUrl = URL.createObjectURL(blob);
             }
-            const fileName = escapeHtml(ev.file_name || ev.filename || `EVID-${qr}.jpg`);
+            const rawName = ev.file_name || ev.filename || `EVID-${qr}.jpg`;
             const s3Badge = ev.is_local ? "Almacenamiento Local" : "Amazon S3 (bucket configurado)";
-            
-            card.innerHTML = `
-                <a href="${fileUrl}" target="_blank" title="Ver imagen en tamaño completo">
-                    <img src="${escapeHtml(fileUrl)}" alt="Evidencia ${fileName}">
-                </a>
-                <div class="evidence-info">
-                    <strong style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${fileName}</strong>
-                    <div class="mt-1">
-                        <span class="badge ${ev.is_local ? 'badge-amber' : 'badge-green'}">${escapeHtml(s3Badge)}</span>
-                    </div>
-                        <div class="text-muted font-12 mt-1">${escapeHtml((ev.fecha || ev.ultima_modificacion || '').substring(0, 16))}</div>
-                </div>
-            `;
-            const evidenceLink = card.querySelector("a");
-            if (evidenceLink) {
-                evidenceLink.rel = "noopener noreferrer";
-                evidenceLink.href = fileUrl;
-            }
+
+            const link = document.createElement("a");
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.title = "Ver imagen en tamaño completo";
+            if (fileUrl) link.href = fileUrl;
+
+            const img = document.createElement("img");
+            if (fileUrl) img.src = fileUrl;
+            img.alt = `Evidencia ${rawName}`;
+            link.appendChild(img);
+
+            const info = document.createElement("div");
+            info.className = "evidence-info";
+            const nameEl = document.createElement("strong");
+            nameEl.style.cssText = "display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+            nameEl.textContent = rawName;
+
+            const badgeWrap = document.createElement("div");
+            badgeWrap.className = "mt-1";
+            const badge = document.createElement("span");
+            badge.className = `badge ${ev.is_local ? "badge-amber" : "badge-green"}`;
+            badge.textContent = s3Badge;
+            badgeWrap.appendChild(badge);
+
+            const dateEl = document.createElement("div");
+            dateEl.className = "text-muted font-12 mt-1";
+            dateEl.textContent = String(ev.fecha || ev.ultima_modificacion || "").substring(0, 16);
+
+            info.append(nameEl, badgeWrap, dateEl);
+            card.append(link, info);
             galleryEl.appendChild(card);
         }
     } catch {
@@ -1780,8 +1793,8 @@ function trackDevice(qr) {
         <p><strong>Lote de Origen:</strong> <span class="font-mono">${escapeHtml(found.lote || 'Sin lote')}</span></p>
         <p><strong>Ubicación Actual:</strong> ${escapeHtml(found.centro)}</p>
         <p><strong>Peso Físico:</strong> ${parseFloat(found.peso_kg).toFixed(2)} kg</p>
-        <p><strong>Condición:</strong> ${found.condicion}</p>
-        <p><strong>Clasificación Ambiental:</strong> ${found.clasificacion || 'Pendiente'}</p>
+        <p><strong>Condición:</strong> ${escapeHtml(found.condicion)}</p>
+        <p><strong>Clasificación Ambiental:</strong> ${escapeHtml(found.clasificacion || 'Pendiente')}</p>
         <p><strong>Especificaciones:</strong> ${escapeHtml(found.specs || 'N/A')}</p>
         <p><strong>Encendido:</strong> ${escapeHtml(found.evaluacion?.encendido || "Sin verificar")}</p>
         <p><strong>Pieza recuperada:</strong> ${found.evaluacion?.pieza
@@ -1795,17 +1808,37 @@ function trackDevice(qr) {
     found.historial.forEach(h => {
         const item = document.createElement("div");
         item.className = "timeline-item";
-        item.innerHTML = `
-            <div class="timeline-dot">${h.sec}</div>
-            <div class="timeline-content">
-                <div class="timeline-header">
-                    <span class="timeline-title">${h.estado}</span>
-                    <span class="timeline-date">${h.fecha}</span>
-                </div>
-                <p class="text-secondary">${escapeHtml(h.obs)}</p>
-                <div class="timeline-user">Responsable: <strong>${h.user}</strong></div>
-            </div>
-        `;
+
+        const dot = document.createElement("div");
+        dot.className = "timeline-dot";
+        dot.textContent = String(h.sec);
+
+        const content = document.createElement("div");
+        content.className = "timeline-content";
+
+        const header = document.createElement("div");
+        header.className = "timeline-header";
+        const title = document.createElement("span");
+        title.className = "timeline-title";
+        title.textContent = h.estado || "";
+        const dateSpan = document.createElement("span");
+        dateSpan.className = "timeline-date";
+        dateSpan.textContent = h.fecha || "";
+        header.append(title, dateSpan);
+
+        const obsP = document.createElement("p");
+        obsP.className = "text-secondary";
+        obsP.textContent = h.obs || "";
+
+        const userDiv = document.createElement("div");
+        userDiv.className = "timeline-user";
+        userDiv.append("Responsable: ");
+        const userStrong = document.createElement("strong");
+        userStrong.textContent = h.user || "";
+        userDiv.appendChild(userStrong);
+
+        content.append(header, obsP, userDiv);
+        item.append(dot, content);
         timeline.appendChild(item);
     });
 
@@ -1833,20 +1866,27 @@ async function renderHybridCloudStatus(qr) {
     box.id = "hybridCloudStatusBox";
     box.className = "subcard mt-3";
     const statusMap = dossier && dossier.service_status
-        ? Object.entries(dossier.service_status).map(([svc, st]) => `${escapeHtml(svc)}: ${escapeHtml(st)}`).join(" | ")
+        ? Object.entries(dossier.service_status).map(([svc, st]) => `${svc}: ${st}`).join(" | ")
         : "Modo local";
     const netText = dossier && dossier.red_logistica
-        ? `Flujo base ${Number(dossier.red_logistica.flujo_maximo_base_kg).toFixed(2)} kg/sem · ${escapeHtml(dossier.red_logistica.origen_datos || "origen pendiente")}`
+        ? `Flujo base ${Number(dossier.red_logistica.flujo_maximo_base_kg).toFixed(2)} kg/sem · ${dossier.red_logistica.origen_datos || "origen pendiente"}`
         : "N/D";
     const slsText = serverlessReport
-        ? `${escapeHtml(serverlessReport.estado_cumplimiento || "ACTIVO")} (${Number(serverlessReport.total_eventos_auditados || 0)} eventos DynamoDB)`
+        ? `${serverlessReport.estado_cumplimiento || "ACTIVO"} (${Number(serverlessReport.total_eventos_auditados || 0)} eventos DynamoDB)`
         : "Endpoint Serverless no configurado";
 
-    box.innerHTML = `
-        <p class="font-12"><strong>Integración Microservicios (Dossier):</strong> ${statusMap}</p>
-        <p class="font-12"><strong>Red Logística (network-service):</strong> ${escapeHtml(netText)}</p>
-        <p class="font-12"><strong>Auditoría Serverless (Lambda + DynamoDB):</strong> ${slsText}</p>
-    `;
+    for (const [label, value] of [
+        ["Integración Microservicios (Dossier): ", statusMap],
+        ["Red Logística (network-service): ", netText],
+        ["Auditoría Serverless (Lambda + DynamoDB): ", slsText],
+    ]) {
+        const p = document.createElement("p");
+        p.className = "font-12";
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        p.append(strong, value);
+        box.appendChild(p);
+    }
     summary.appendChild(box);
 }
 
@@ -1938,7 +1978,7 @@ function renderFinalDestinationView() {
                 <span class="font-mono"><strong>${escapeHtml(d.codigo_qr)}</strong></span>
                 <span class="badge badge-purple">TRAZABILIDAD CERRADA</span>
             </div>
-            <p class="font-12 mt-1"><strong>Equipo:</strong> ${escapeHtml(d.modelo)} (${d.peso_kg} kg)</p>
+            <p class="font-12 mt-1"><strong>Equipo:</strong> ${escapeHtml(d.modelo)} (${Number(d.peso_kg)} kg)</p>
             <p class="font-12 text-muted"><strong>Dictamen:</strong> ${escapeHtml(lastHist.obs)}</p>
             <div class="mt-2 text-right">
                 <button class="btn btn-outline btn-sm" data-qr="${escapeHtml(d.codigo_qr)}" onclick="openPrintCertificateModal(this.dataset.qr)">Ver Certificado</button>
@@ -2229,15 +2269,19 @@ function showToast(msg, type = "info") {
     const container = document.getElementById("toastContainer");
     if (!container) return;
 
+    const tags = { info: "INFO", success: "EXITO", error: "ERROR", warning: "AVISO" };
+    const safeType = Object.prototype.hasOwnProperty.call(tags, type) ? type : "info";
     const toast = document.createElement("div");
     toast.className = "toast";
-    
-    let tag = "INFO";
-    if (type === "success") tag = "EXITO";
-    if (type === "error") tag = "ERROR";
-    if (type === "warning") tag = "AVISO";
 
-    toast.innerHTML = `<span class="toast-badge ${type}">[${tag}]</span> <span>${escapeHtml(msg)}</span>`;
+    const badge = document.createElement("span");
+    badge.className = `toast-badge ${safeType}`;
+    badge.textContent = `[${tags[safeType]}]`;
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = String(msg ?? "");
+
+    toast.append(badge, " ", textSpan);
     container.replaceChildren(toast);
 
     setTimeout(() => {
