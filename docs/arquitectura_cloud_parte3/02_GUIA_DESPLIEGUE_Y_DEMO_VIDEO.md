@@ -2,6 +2,8 @@
 
 Antes de grabar, completar el paso 7 de la [guía general](../guias_ejecucion_e_infraestructura/02_COMO_LEVANTAR_INFRAESTRUCTURA_AWS_DESDE_CERO.md) y la bitácora de la [guía por integrante](../guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md). Abrir las consolas necesarias con sesiones personales, ocultar secretos y preparar un equipo ficticio. La aplicación debe estar en línea durante la grabación.
 
+**Hallazgo de la primera consulta en AWS.** Cuatro actas figuraban en el portal con el informe todavía en seguimiento. Repetir el caso con la [ficha 08](../notebooklm/08_Pruebas_y_brechas.md). Si la discrepancia continúa, mostrar el resultado real y explicar la comprobación pendiente.
+
 **Antes de presentar el cierre como funcional**, comprobar que la evaluación y el destino se guardan en sus tablas, que llega FINAL_DESTINATION_RECORDED y que el informe del mismo QR indica CERRADO_CERTIFICADO. Cambiar de administrador a técnico para el dictamen y volver al administrador para registrar el destino. Mostrar el resultado tras recargar.
 
 | Tiempo | Quién | Qué demostrar en vivo |

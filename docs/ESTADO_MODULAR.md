@@ -1,5 +1,7 @@
 # EcoRAEE Cloud · Versión modular v005
 
+**Para estudiar**, empieza por el [repaso de 45 minutos](notebooklm/00_Empezar_aqui.md). Base de código a6441c0. La revisión 17 cambió permisos y validaciones sin añadir una sexta migración.
+
 Revisión del 13 de diciembre de 2026. Estas instrucciones corresponden a [produccion](../produccion/README.md). El monolito de Parte II y el modelo de 51 tablas de SQL Server se conservan como entregables independientes.
 
 La [migración v005](../produccion/microservices/shared/migrations/v005_web.py) incorpora control de edición simultánea, datos del perfil, versión de sesión y campos del dictamen. El total sigue en 16 tablas. Consulta las [correcciones web y pruebas](historial/CORRECCIONES_WEB_V005.md) antes de actualizar una instalación existente.
@@ -13,9 +15,9 @@ Usa la [guía local](guias_ejecucion_e_infraestructura/01_COMO_LEVANTAR_PROYECTO
 | Registrar | Administración u operación | Crear un QR único y subir una foto. Recargar y comprobar que se recupera. El alta y la carga son peticiones separadas. Si falla la segunda, reintentar la foto sobre el mismo equipo. |
 | Evaluar | Técnico | POST /evaluations requiere encendido, diagnóstico e identificador de operación. Para donar, seleccionar clase 1, encendido correcto y marcar la autorización. Probar también con administrador y esperar 403. |
 | Trasladar | Administración o logística | POST /movements guarda la salida. GET /movements recupera el manifiesto. POST /movements/{id}/deliver confirma la recepción. |
-| Cerrar | Administración, logística o auditoría | POST /final-destination con fecha entre registro y hoy, receptor, certificado y observaciones. El servicio verifica al menos una fotografía legible y su hash. Reingresar y verificar el mismo QR, centro, último dictamen y destino. |
+| Cerrar | Administración o logística | POST /final-destination con fecha entre registro y hoy, receptor, certificado y observaciones. El servicio verifica al menos una fotografía legible y su hash. Reingresar y verificar el mismo QR, centro, último dictamen y destino. |
 
-La transición genérica solo permite pasar de registrado a recolectado. El cierre requiere evidencia, dictamen compatible y ausencia de un traslado abierto. Volver a cerrar debe dar 409. En esta versión se conserva el permiso de cierre del auditor. Si la institución exige auditoría de solo lectura, el comité debe revisar esa separación de funciones.
+La transición genérica solo permite pasar de registrado a recolectado. El cierre requiere evidencia, dictamen compatible y ausencia de un traslado abierto. Volver a cerrar debe dar 409. Desde la [revisión 17](historial/AUDITORIA_Y_CORRECCIONES_SEGURIDAD_2026-12-13.md), auditoría consulta los expedientes y los informes. El rol carece de permisos de cierre y eliminación de evidencias.
 
 **Criterio adoptado para el piloto.** La clasificación 1 con encendido correcto y reutilización aprobada admite donación (destino 1). La 2 exige reevaluar después de reparar. La 3 admite reciclaje (2). La 4 admite reciclaje o destrucción (3). Confirmar el catálogo con el docente antes de usarlo como política institucional. Los registros históricos sin dictamen formal requieren revisión humana.
 
@@ -59,4 +61,4 @@ En dos recorridos de Chrome con PostgreSQL aislado se observó una donación ent
 2. Matias confirma migraciones 1 a 5, rutas y permisos de eco_auth, eco_devices, eco_evidences y eco_network. Verificar que cada tarea use su usuario y denegar lecturas ajenas en el laboratorio. Revisar privilegios heredados si ya existían esos usuarios. [Usuarios IAM de RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.DBAccounts.html).
 3. Daniel publica la versión web compatible y repite el recorrido por CloudFront. El backend firma el informe. Comprobar un rechazo sin firma y la respuesta autorizada. Verificar en DynamoDB los eventos de foto y destino del mismo QR. SHA-256 detecta discrepancias con el metadato. Para confirmar procedencia conservar también el hash original por un canal independiente. [Autorización de la API](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-httpapi-httpapiauth.html).
 
-**Evidencia pendiente.** La validación local de plantillas, los permisos ensayados en PostgreSQL con un rol simulado y las pruebas de Lambda con dobles de prueba cubren partes del diseño. Falta ejecutar en una cuenta autorizada, verificar los permisos efectivos, el cifrado, la entrega de eventos y el informe. Registrar los resultados en la [guía por estudiante](guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md).
+**Evidencia pendiente.** La validación local de plantillas, los permisos ensayados en PostgreSQL con un rol simulado y las pruebas de Lambda con dobles de prueba cubren partes del diseño. Se observó el portal en AWS. Falta confirmar los permisos efectivos, el cifrado y la conciliación de los cuatro informes con acta. Ver [pruebas en AWS y límites](notebooklm/08_Pruebas_y_brechas.md). Registrar los resultados en la [guía por estudiante](guias_ejecucion_e_infraestructura/04_GUIA_AWS_POR_ESTUDIANTE.md).

@@ -1,5 +1,7 @@
 # BANCO EXHAUSTIVO DE PREGUNTAS Y DILEMAS DE DEFENSA — ARQUITECTURA EMPRESARIAL E INDUSTRIAL (SEMANAS 1–16)
 
+**Banco complementario de 27 preguntas.** Para seguir el temario de las 16 semanas y evaluar tus respuestas usa también las [31 preguntas por unidades](../arquitectura_empresarial/ESTUDIO_POR_UNIDADES.md). Las menciones a EC2 y PM2 explican las decisiones de una etapa anterior.
+
 **Asignatura:** Arquitectura Empresarial e Industrial (`05-SIN-A`)  
 **Docente:** Ing. Iván Galo Reyes Chacón  
 **Proyecto Base de Aplicación:** EcoRAEE Cloud (UIDE / ASU — Quinto Semestre)  
@@ -95,7 +97,7 @@
 
 **P13. ¿Qué consideraciones de Arquitectura de Información aplican si un dispositivo pasa de estar "En Inventario" a "Transferido a Reciclaje" (Consistencia y Retención)?**  
 > **Respuesta Modelo:**  
-> Aplicamos **trazabilidad histórica sin sobrescritura**: el registro en `INVENTARIO` actualiza atómicamente su ubicación mediante transacción (`RN-06` / `SP_TRANSFERIR_DISPOSITIVO`), mientras `HISTORIAL_ESTADO` cierra el intervalo previo (`fecha_fin = NOW()`) e inserta una nueva secuencia con usuario responsable y evidencia obligatoria en S3 (`RN-03`). La información histórica se retiene indefinidamente para auditorías ambientales.
+> En el modelo académico, el procedimiento de transferencia conserva el historial. En el servicio modular se registran la salida y la recepción por separado. La secuencia permite saber qué ocurrió entre ellas. El plazo de conservación debe definirse con la institución.
 
 ---
 
@@ -103,11 +105,11 @@
 
 ### Tema 1: Application Architecture (Monolito vs Microservicios y Principios)
 
-**P14. Dilema Arquitectónico Clásico: ¿Por qué implementaron EcoRAEE Cloud como un "Monolito Modular" en FastAPI en lugar de dividirlo en 5 microservicios independientes (Docker/Kubernetes)?**  
+**P14. ¿Por qué empezaron con un monolito y qué cambió al adoptar microservicios?**
 > **Respuesta Modelo:**  
-> Esta es una decisión consciente guiada por el contexto del negocio y costo cero (`RNF-08`):
-> * **Por qué NO microservicios distribuidos aún:** Dividir en 5 microservicios implicaría latencia de red entre servicios, complejidad de transacciones distribuidas (Patrón Saga en lugar de transacciones ACID locales), orquestadores pesados (EKS/ECS) y costos de nube fuera de Free Tier, además de sobreingeniería para un equipo de 3 desarrolladores (*Conway's Law* y *YAGNI*).
-> * **Por qué Monolito Modular en FastAPI (`D4`):** Separamos lógicamente la aplicación en módulos desacoplados con fronteras claras (`routers/auth.py`, `routers/devices.py`, `routers/evidences.py`, `routers/network.py` y `algorithms/edmonds_karp.py`). Esto nos da simplicidad de despliegue (un solo proceso bajo PM2 y transacciones ACID directas en RDS), pero si en el futuro el módulo matemático o de evidencias requiere escalar por separado, ya está desacoplado para extraerse como microservicio o AWS Lambda sin reescribir el núcleo.
+> La Parte II reunió las funciones en una aplicación FastAPI para probar el recorrido local con un solo proceso.
+> En la versión final, autenticación, dispositivos, evidencias y red tienen imágenes y rutas diferentes. Se pueden actualizar por separado si se mantiene el contrato de la API y del esquema compartido.
+> El costo de esa separación se ve en el cierre. La transacción de destino puede quedar confirmada mientras el evento de auditoría sigue pendiente. La prueba exige comparar ambos resultados por QR.
 
 **P15. ¿Qué principios de Arquitectura de Software aplicaron en su backend y frontend?**  
 > **Respuesta Modelo:**  
@@ -126,20 +128,20 @@
 
 **P17. ¿Cómo aplican la defensa en profundidad (Defense in Depth) en su infraestructura tecnológica en AWS?**  
 > **Respuesta Modelo:**  
-> Aplicamos múltiples capas de seguridad independientes:
+> Explicaría los controles declarados en las plantillas y mostraría su configuración efectiva antes de darlos por verificados.
 > 1. **Capa Perimetral y de Red (VPC):** RDS aislado en subredes privadas sin IP pública (`PubliclyAccessible: false`).
-> 2. **Capa de Firewall (Security Groups encadenados):** `DatabaseSecurityGroup` solo acepta tráfico al puerto `5432` proveniente del `BackendSecurityGroup`.
-> 3. **Capa de Identidad Cloud (IAM):** Service Role con mínimo privilegio en EC2 sin llaves secretas en el código ni en Git.
-> 4. **Capa de Almacenamiento (S3):** Bloqueo público total + versionamiento + Presigned URLs temporales (1 hora).
-> 5. **Capa de Aplicación (RBAC & JWT):** Autenticación Bearer JWT con hash + `RoleChecker` verificando permisos por endpoint.
+> 2. **Grupos de seguridad.** Revisar el origen permitido hacia PostgreSQL y la comunicación entre las tareas ECS.
+> 3. **Identidad.** Cada servicio debe usar su rol de tarea y su usuario SQL con permisos limitados.
+> 4. **Almacenamiento.** Mantener privadas las fotos y limitar la vigencia de los enlaces de lectura.
+> 5. **Aplicación.** Verificar el token, la vigencia de sesión y el rol. Un auditor consulta el informe y carece de permiso para cerrar.
 
 **P18. ¿Qué es ArchiMate y cómo se diferencia o complementa con TOGAF y BPMN en herramientas de Arquitectura?**  
 > **Respuesta Modelo:**  
 > **TOGAF** es el *método/proceso* (el qué hacer), **BPMN** es el lenguaje detallado para *flujos de procesos de negocio*, y **ArchiMate** (también de The Open Group) es el lenguaje de modelado visual estándar para representar *todas las capas de la arquitectura empresarial* (Motivación, Estrategia, Negocio, Aplicación, Tecnología e Implementación/Migración) en diagramas trazables entre sí. En nuestro proyecto utilizamos diagramas `D1` a `D6` alineados a esas mismas capas y mantenemos equivalencia editable en Mermaid y BPMN 2.0.
 
-**P19. ¿Por qué la Infraestructura como Código (`02_PLANTILLA_IAC_CLOUDFORMATION_ECORAEE.yaml`) y herramientas ágiles como PM2 representan la evolución moderna ("Agile Architecture Revolution")?**  
+**P19. ¿Cómo ayuda la infraestructura como código a controlar un cambio de arquitectura?**
 > **Respuesta Modelo:**  
-> Porque eliminan el "efecto caja negra" manual (*ClickOps*). Con CloudFormation definimos redes, subredes, RDS, S3 e IAM en código declarativo versionado en Git (reproducibilidad `RNF-09` / `CP-12`), y con **PM2** + **GitHub Actions (`.github/workflows/ci.yml`)** automatizamos pruebas (`16/16 PASS`) y reinicios limpios en producción, permitiendo evolucionar la arquitectura en iteraciones rápidas sin perder gobierno ni estabilidad.
+> CloudFormation conserva la definición de recursos y Git registra el cambio. GitHub Actions ejecuta pruebas y comprueba el arranque con Compose. Para demostrar lo desplegado hay que identificar la revisión de la tarea, validar las rutas en AWS y contrastar el resultado con el diseño.
 
 ---
 
@@ -163,11 +165,11 @@
 
 **P22. ¿Cómo realizan el monitoreo, evaluación y mejora continua (`Monitoring & Continuous Improvement`) sobre la arquitectura desplegada?**  
 > **Respuesta Modelo:**  
-> A través de 4 mecanismos integrados:
-> 1. **Salud en Tiempo Real:** Endpoint `/health` verificado por el frontend cada sesión y alertas proactivas en UI.
-> 2. **Gestión de Procesos en Producción:** `pm2 status` y `pm2 logs ecoraee` en la instancia EC2 para detectar consumo de memoria/CPU o excepciones al instante.
-> 3. **Observabilidad Cloud:** Permisos hacia Amazon CloudWatch Logs (`/aws/ecoraee/*`) definidos en el rol IAM.
-> 4. **Auditoría en Base de Datos y Mejora Continua:** Tabla `AUDITORIA` + vista `VW_INVENTARIO_CENTRO_ESTADO` + bitácora documentada de errores y remediaciones (`HISTORIAL_CAMBIOS_Y_ERRORES.md`).
+> Para analizar un incidente de cierre compararía cuatro fuentes de evidencia.
+> 1. **Salud.** Consultar los cuatro prefijos. La cabecera de la web solo resume autenticación.
+> 2. **Operación.** Verificar tareas de ECS y grupos de destino del balanceador.
+> 3. **Observabilidad.** Buscar el evento en los registros de CloudWatch y comparar el intervalo con las métricas de Lambda y la cola de fallos.
+> 4. **Datos.** Contrastar destino_final, auditoria_eventos y el informe de DynamoDB por QR. Conservar la fecha y repetir la consulta después del tratamiento.
 
 ---
 
@@ -190,11 +192,11 @@
 **P26. ¿Cómo demuestra que EcoRAEE Cloud aplica el principio de Sostenibilidad y Green IT desde su propia arquitectura tecnológica?**  
 > **Respuesta Modelo:**  
 > Aplicamos **Green IT** en dos niveles:
-> 1. **Green *by* IT (Propósito del sistema):** Optimiza rutas y maximiza la reutilización/reacondicionamiento ($3,100\text{ kg/sem}$), evitando contaminación tóxica y reduciendo emisiones de $\text{CO}_2\text{e}$ al extender la vida útil de computadores.
+> 1. **Green by IT.** La trazabilidad ayuda a decidir si conviene reparar, donar o reciclar. El flujo máximo de 3100 kg por semana representa capacidad logística de ejemplo. Para demostrar reutilización o emisiones evitadas se requieren seguimiento del uso, una línea base y un método de cálculo.
 > 2. **Green *in* IT (Eficiencia del propio software):** En lugar de aprovisionar clústeres sobredimensionados que desperdician energía y dinero, ejecutamos un backend ligero en FastAPI sobre una sola instancia `t3.micro` (arquitectura Burstable de bajo consumo), un frontend SPA Vanilla sin frameworks pesados (`0 build overhead`) y **zero idle resources** (sin NAT Gateways ociosos), logrando máxima eficiencia computacional con mínimo impacto energético y costo **\$0.00 USD/mes**.
 
 **P27. Pregunta de Cierre (Semana 16 — Hoja de Ruta y Defensa): Si el Rector o el Comité Directivo aprueba pasar EcoRAEE Cloud a fase institucional completa mañana, ¿cuál es su Hoja de Ruta (Roadmap) en 3 horizontes?**  
 > **Respuesta Modelo:**  
-> * **Corto Plazo (Mes 1–2 — Consolidación Producción):** Configurar dominio institucional con certificado SSL/TLS mediante ALB o CloudFront + Nginx frente a EC2 (eliminando por completo el riesgo de Mixed Content en HTTP), habilitar backups automáticos verificados en RDS y capacitación a operadores en campus Matriz y Granados.
-> * **Mediano Plazo (Mes 3–6 — Escalamiento y Observabilidad):** Alta disponibilidad Multi-AZ en EC2 + RDS, dashboards de alarmas activas en CloudWatch, integración con escáneres móviles de bodega y pruebas de carga (`RNF-01`).
+> * **Meses 1 y 2.** Verificar el origen privado, los permisos por rol, los respaldos y la conciliación de informes. Aprobar un piloto con responsables y criterios de salida.
+> * **Meses 3 a 6.** Medir tiempos de recuperación, uso y costo. Evaluar más tareas por servicio y RDS en varias zonas según el riesgo y presupuesto aprobados.
 > * **Largo Plazo (Mes 6–12 — Ecosistema Inteligente e Industrial):** Despliegue de Edge Gateways en puntos externos, modelos de IA sobre S3 para clasificación visual asistida e integración API con gestores certificados por el Ministerio del Ambiente a nivel ciudad.

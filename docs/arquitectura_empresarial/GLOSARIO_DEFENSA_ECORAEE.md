@@ -126,7 +126,20 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | INI-03 | B-03 (Información) | Digitalización vinculada de evidencias S3 (SHA-256/RBAC) y automatización de KPIs ejecutivos reales desde BD (sin valores fijos) | Alto | Medio | 5 · Alta (Auditoría y analítica) |
 | INI-05 | B-05 (Negocio / Apps) | Conexión dinámica del motor matemático Edmonds-Karp (CAP-09 / MOD-07) a tablas nodo_red/arista_red en RDS | Medio-Alto | Bajo-Medio | 6 · Media (Optimización) |
 
+## Conceptos para explicar el caso del cierre
+
+| Término | Cómo explicarlo en la defensa |
+|---|---|
+| SoD · Segregation of Duties | Separación de funciones. El técnico emite el dictamen, administración o logística formaliza la entrega y auditoría revisa el expediente. |
+| Evento de dominio | Hecho ya ocurrido. FINAL_DESTINATION_RECORDED comunica que se registró un destino. Una fotografía verificada acredita otro hecho. |
+| Consistencia eventual | Los sistemas pueden reflejar un cambio en instantes distintos. Una diferencia sostenida exige investigar la entrega del evento. |
+| Idempotencia | Repetir la misma operación conserva el efecto de negocio. Por ejemplo, un reintento con el mismo identificador y datos no debe duplicar el dictamen. |
+| Conciliación | Comparar el destino, el evento y el informe del mismo equipo para identificar diferencias y documentar su resolución. |
+| HTTP · Hypertext Transfer Protocol | Protocolo de transferencia de hipertexto. 200 indica una petición satisfactoria, 401 exige autenticación válida, 403 indica acceso denegado y 409 señala un conflicto con el estado actual. |
+
 ## Decisiones formales del expediente AEI-03
+
+Los argumentos que siguen describen decisiones de su época. Para la versión modular cuenta 16 tablas en v005, con cuatro servicios y un tablero calculado desde los registros activos. El prototipo inicial operaba sobre 11 entidades. La [matriz de datos](../memoria_tecnica/MATRIZ_CORRESPONDENCIA_DATOS.md) distingue la versión modular del modelo académico de 51 tablas.
 
 ### Adopción de adaptador SQL nativo dual (sqlite3 / psycopg2) sin ORM y delimitación de 11 tablas MVP frente a 51 tablas académicas · Estado: Aprobada e implementada en MVP (ADR-001).
 
@@ -137,7 +150,7 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | Alternativas consideradas | 1) Mantener SQLAlchemy ORM con dialectos personalizados; 2) Exigir PostgreSQL local mediante Docker para todo desarrollador; 3) Implementar adaptador SQL nativo dual (AdaptableConnection/AdaptableCursor) con matriz de correspondencia explícita. |
 | Decisión adoptada | Se eliminó SQLAlchemy y se implementó database.py con soporte nativo para SQLite (PRAGMA foreign_keys=ON) y PostgreSQL (psycopg2), formalizando en MATRIZ_CORRESPONDENCIA_DATOS.md qué 11 tablas están en el MVP y cuáles 40 permanecen como modelo académico futuro. |
 | Justificación de negocio | Permite arranque local en < 1 s, reduce consumo de memoria en instancias Free Tier y evita presentar ante la institución funcionalidades no implementadas como si estuvieran en producción. |
-| Consecuencias y riesgos | La versión modular ya ejecuta migraciones hasta v004. Comprobar por separado restricciones, transacciones y permisos en SQLite y PostgreSQL. |
+| Consecuencias y riesgos | La versión modular ya ejecuta migraciones hasta v005. Comprobar por separado restricciones, transacciones y permisos en SQLite y PostgreSQL. |
 
 ### Almacenamiento privado de evidencias digitales en Amazon S3 con validación previa, tabla relacional evidencia y URLs prefirmadas · Estado: Aprobada e implementada en código (ADR-002 + remediación C-06).
 
@@ -158,8 +171,8 @@ Estudia una fila por vez. Tapa la última columna y explica de memoria qué fall
 | Contexto y problema | El sistema debía detectar cuellos de botella logísticos semanales (CAP-09, RN-05) con latencia mínima. Además, la auditoría reveló contraseñas demo en código, API expuesta por HTTP:8000 y bloqueo de Contenido Mixto desde S3 HTTPS (ADR-005). |
 | Alternativas consideradas | 1) Desplegar el algoritmo en un microservicio aparte y contratar AWS ALB pago para TLS; 2) Ejecutar el grafo solo en scripts offline y mantener HTTP plano; 3) Integrar Edmonds-Karp en FastAPI + reverse proxy Nginx TLS en EC2 + bcrypt/CORS. |
 | Decisión adoptada | Se integró EdmondsKarpFlowNetwork en GET /api/v1/network/optimize-flow, se endureció auth.py/security.py con bcrypt estricto y seed_dev.py separado, y se definió 04_CONFIGURACION_REVERSE_PROXY_NGINX_HTTPS.conf para terminar TLS en EC2 cerrando el puerto 8000 público. |
-| Justificación de negocio | Brinda soporte cuantitativo inmediato (3,100 kg/sem base; 2,000 kg/sem contingencia) a costo $0/mes y elimina brechas críticas de seguridad antes de abrir el sistema a usuarios del campus. |
-| Consecuencias / riesgos | Positiva: Latencia mínima y cero credenciales hardcodeadas. Riesgo: En la Parte II se usó una topología de respaldo. En la versión modular v003 el cálculo depende de las rutas activas en arista_red. En el diseño anterior, HTTPS productivo requiere registrar un dominio real con certificado Let's Encrypt. |
+| Justificación de negocio | Estimar el límite de transporte en cada escenario antes de planificar un despacho. El costo de operar la arquitectura requiere un presupuesto de infraestructura y consumo. |
+| Consecuencias y riesgos | El cálculo modular lee las rutas activas de arista_red desde v003. Una red de ejemplo permite enseñar el algoritmo. El despacho requiere capacidades vigentes y autorizadas. |
 
 ## Vocabulario para responder sin memorizar frases
 

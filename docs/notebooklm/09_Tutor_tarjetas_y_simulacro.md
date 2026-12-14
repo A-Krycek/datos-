@@ -24,7 +24,9 @@
 
 ## Pregunta de control sobre la entrega
 
-**Si el portal dice «cerrado» y el informe dice «en seguimiento», ¿cómo lo explico?** Busca el mismo QR en el historial, la evaluación, el destino y los eventos. Si solo aparece STATE_CHANGED, falta acreditar el cierre formal. Si existe FINAL_DESTINATION_RECORDED en la aplicación, comprueba su entrega a DynamoDB y vuelve a consultar el informe. Contrasta las fichas 02 y 08.
+**Pregunta corta. ¿Puede el auditor resolver la discrepancia cerrando otra vez el expediente?** Solo puede consultarlo. Volver a registrar el destino duplicaría una decisión de negocio. Primero se identifica el evento y se comprueba si se entregó.
+
+**Si el portal dice «cerrado» y el informe dice «en seguimiento», ¿cómo lo explico?** Busca el mismo QR en el historial, la evaluación, el destino y los eventos. Un cambio de estado aislado o los eventos de fotografía no acreditan el destino. La primera consulta en AWS mostró dos eventos fotográficos en cada uno de cuatro informes discrepantes. Si existe FINAL_DESTINATION_RECORDED en la aplicación, comprueba su entrega a DynamoDB y vuelve a consultar el informe. Contrasta las fichas 02 y 08.
 
 ## Simulacro interdisciplinario
 
@@ -48,4 +50,4 @@ El expediente de G8-001 muestra cero fotografías. El equipo de logística neces
 
 **Auditoría de fuentes**
 
-> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 de las correcciones v004 y v005 y que explique por qué un informe de AWS requiere otra prueba.
+> Haz una tabla con requisito, entrega histórica, código actual, comprobación y pendiente. Busca especialmente la versión EC2, las 51 tablas, los movimientos, el cálculo desde RDS, los datos del tablero y la participación comunitaria. Si falta evidencia marca pendiente y cita el apartado pertinente. Pide que separe la revisión inicial 2966ca3 de las correcciones v004, v005 y la revisión 17 y que explique por qué un informe de AWS requiere otra prueba.

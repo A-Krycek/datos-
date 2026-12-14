@@ -1,0 +1,386 @@
+Week 1
+Página
+Welcome to Unit 1 - Foundations of Enterprise and Industrial Architecture
+Página
+TOPIC 1 - Introduction to Enterprise Architecture
+Página
+1.1 Definition and Key Concepts of Enterprise Architecture
+Página
+1.2 Importance of Aligning Technology and Business
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - Cloud - Enabled Smart Enterprises
+Página
+Video - Arquitectura Empresarial
+Examen
+Syllabus Follow-up: Week 1
+Week 2
+ Week 2
+Página
+1.3 Benefits and Challenges of Implementing Enterprise Architecture
+Página
+1.4 Considerations in Industrial Environments and Differences with Enterprise Environments
+Subencabezado del módulo de contexto
+Resources
+Archivo adjunto
+Six Types of Enterprise Architecture Artifacts.pdf
+Página
+Reading - Cloud-Inspired Enterprise Transformations
+Página
+Video - ¿Por qué es importante la Arquitectura Empresarial?
+Página
+Unit 1 In-depth Video
+Examen
+Syllabus Follow-up: Week 2
+Subencabezado del módulo de contexto
+Learning Activities
+Tarea
+Assignment 1 - Six Artifacts of EA
+13 de sep
+3 ptos.
+Examen
+Quiz 1
+11 de sep
+3 ptos.
+Week 3
+ Week 3
+Página
+TOPIC 2 - Enterprise Architecture Frameworks
+Página
+2. Introduction
+Página
+2.1 The Open Group Architecture Framework (TOGAF)
+Página
+2.2 Zachman Framework
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - RAMI 4.0 Reference Architectural Model for Industrie 4.0
+Página
+Video - TOGAF
+Archivo adjunto
+Designing EA based on Togaf 9.1.pdf
+Examen
+Syllabus Follow-up: Week 3
+Subencabezado del módulo de contexto
+Learning Activities
+Tarea
+Assignment 2 TOGAF
+20 de sep
+3 ptos.
+Tarea
+Assignment EA Frameworks
+27 de sep
+3 ptos.
+Tarea
+CamPusLab -Case
+Week 4
+ Week 4
+Página
+2.3 Industrial Environments 1: IEC 61499 y RAMI 4.0
+Página
+2.4 Industrial environments 2: ISA-95
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - IEC 61499
+Página
+Video - Zachman
+Subencabezado del módulo de contexto
+Learning Activities
+Examen
+Quiz 2
+23 de sep
+3 ptos.
+Tarea
+Assignment 3 Zachman
+27 de sep
+3 ptos.
+Examen
+Syllabus Follow-up: Week 4
+Week 5
+ Week 5
+Examen
+1st Term Grade Clarification Form
+Examen
+Syllabus Follow-up: Week 5
+Examen
+Examen P1
+30 de sep
+6 ptos.
+Week 6
+ Week 6
+Página
+Welcome to UNIT 2 - ARCHITECTURE COMPONENTS
+Página
+TOPIC 1 - Business Architecture
+Página
+1.1 Definition and structure of business architecture
+Página
+1.2 Business Process Modeling
+Página
+1.3 Business Modeling Tools (BPMN)
+Página
+1.4 Strategic alignment between business and technology
+Subencabezado del módulo de contexto
+Resources
+Archivo adjunto
+BPMN.Overview.pdf
+Página
+Readings
+Página
+Videos
+Página
+Unit 2 In-depth Video
+Subencabezado del módulo de contexto
+Learning Activities
+Examen
+Syllabus Follow-up: Week 6
+Tarea
+Fase 1 - Proyecto Integrador - Diagnóstico y Arquitectura Empresarial AS-IS
+6 de oct
+6 ptos.
+Tarea
+Assignment BPMN
+18 de oct
+3 ptos.
+Tarea
+Modelado BPMN
+18 de oct
+3 ptos.
+Examen
+Quiz EA BA and BPMN
+28 de oct
+2 ptos.
+Week 7
+ Week 7
+Página
+TOPIC 2 - Information Architecture
+Página
+2.1 Definition and role of Information Architecture
+Página
+2.2 Data and information management in the enterprise
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - Arquitectura de la información
+Página
+Video - Arquitectura de la información
+Examen
+Syllabus Follow-up: Week 7
+Subencabezado del módulo de contexto
+Learning Activities
+Tarea
+Informe Técnico Visita Tecnica
+18 de oct
+3 ptos.
+Tarea
+Master Class - ASU
+14 de oct
+3 ptos.
+Week 8
+ Week 8
+Página
+2.3 Information Model Design
+Página
+2.4 Considerations in Industrial Environments
+Subencabezado del módulo de contexto
+Resources
+Página
+U2. Lecturas Tema 2 - SEMANA 4
+Página
+U2. Videos Tema 2 - SEMANA 4
+Subencabezado del módulo de contexto
+Learning Activities
+Tarea
+BUSINESS CASE: "PROYECTO SINERGIA 2026: EL RETO DEL HIDRÓGENO VERDE"
+21 de oct
+3 ptos.
+Examen
+Syllabus Follow-up: Week 8
+Week 9
+ Week 9
+Página
+Welcome to UNIT 3 - Application and Technology Architecture
+Página
+TOPIC 1 - Application Architecture
+Página
+1.1 Software Architecture Principles
+Página
+1.2 Integration and management of business and industrial applications
+Página
+1.3 Microservices and monolithic architectures
+Página
+1.4 Examples of application architectures in companies
+Subencabezado del módulo de contexto
+Resources
+Archivo adjunto
+Align AA to business concept.pdf
+Página
+Readings - Microservices
+Página
+Videos - Microservices
+Página
+Unit 3 In-depth Video
+Subencabezado del módulo de contexto
+Learning Activities
+Examen
+Syllabus Follow-up: Week 9
+Tarea
+Assignment EA & BA
+30 de oct
+3 ptos.
+Examen
+Quiz IA
+28 de oct
+2 ptos.
+Week 10
+ Week 10
+Examen
+2nd Term Grade Clarification Form
+Examen
+Syllabus Follow-up: Week 10
+Examen
+Exam P2
+4 de nov
+3 ptos.
+Tarea
+Arquitectura Empresarial TO-BE y análisis de brechas - Fase 2 Integrador
+7 de nov
+5 ptos.
+Week 11
+ Week 11
+Página
+TOPIC 2 - Technological Architecture
+Página
+2.1 Technological infrastructure (servers, networks, storage)
+Página
+2.2 Virtualization and cloud computing in enterprise architecture
+Página
+2.3 Cybersecurity in the technological infrastructure: differences between business and industrial environments
+Página
+2.4 Emerging tools and technologies in technological architecture
+Subencabezado del módulo de contexto
+Resources
+Página
+Readings - The Agile Architecture Revolution
+Página
+Videos - TOGAF
+Subencabezado del módulo de contexto
+Learning Activities
+Tarea
+ArchiMate Research
+15 de nov
+3 ptos.
+Examen
+Syllabus Follow-up: Week 11
+Examen
+QUIZ Tech Arch
+18 de nov
+3 ptos.
+Tarea
+Infographic Emerging tools and technologies in technological architecture
+22 de nov
+4 ptos.
+Week 12
+ Week 12
+Página
+Welcome to UNIT 4 - Governance and Management of Enterprise and Industrial Architecture
+Página
+TOPIC 1 - Governance and management of architecture
+Página
+1.1 Governance structures
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - Cloud Enterprise Architecture
+Página
+Video - TOGAF® 9 2 Certified
+Examen
+Syllabus Follow-up: Week 12
+Tarea
+Assignment Phase D TOGAF
+28 de nov
+3 ptos.
+Week 13
+ Week 13
+Página
+1.2 Organizational Change Management
+Página
+1.3 Evaluation and continuous improvement
+Página
+1.4 Monitoring and control tools
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - Cloud Management Architecture
+Página
+Video - MEJORA CONTINUA
+Página
+Video de profundización Unidad 4
+Subencabezado del módulo de contexto
+Learning Activities
+Examen
+Syllabus Follow-up: Week 13
+Examen
+Quiz Gobernance
+27 de nov
+4 ptos.
+Tarea
+Assignment Governance
+5 de dic
+4 ptos.
+Week 14
+ Week 14
+Página
+TOPIC 2 - Trends and future of enterprise and industrial architecture
+Página
+2.1 Impact of AI and machine learning
+Página
+2.2 Architectures in the era of Big Data
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - IBM
+Página
+Video - El tridente digital
+Examen
+Syllabus Follow-up: Week 14
+Week 15
+ Week 15
+Página
+2.3 Edge computing and its relationship with architecture
+Página
+2.4 Sustainability and responsibility (Green IT)
+Subencabezado del módulo de contexto
+Resources
+Página
+Reading - Edge Computing
+Página
+Video - Edge Computing
+Subencabezado del módulo de contexto
+Learning Activities
+Examen
+Syllabus Follow-up: Week 15
+Tarea
+Enterprise and Industrial Architecture of the Future
+13 de dic
+3 ptos.
+Summative Evaluation
+ Summative Evaluation
+Tarea
+Descubriendo el Emprendimiento–Certificate
+30 de dic
+3 ptos.
+Tarea
+Involucrando a los Actores para el éxito- Certificate
+30 de dic
+2 ptos.
+Tarea
+Semana 16: Hoja de ruta, gobierno y validación de la Arquitectura Empresarial
+14 de dic
+5 ptos.
+Tarea
+Proyecto Integrador - Defensa Proyecto
+6 ptos.

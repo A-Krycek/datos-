@@ -1,6 +1,12 @@
 # Arquitectura en la nube · Decisiones que debe demostrar el grupo
 
-**Recorrido.** El navegador obtiene el portal de CloudFront con origen S3 privado. Las rutas de las cuatro APIs llegan al balanceador de aplicaciones (ALB) que selecciona un grupo de destino por prefijo. Cada servicio ECS Fargate tiene una imagen en ECR y usa PostgreSQL en RDS. Las fotos se guardan en otro bucket S3. Las funciones de informe y auditoría tienen rutas separadas en API Gateway. SQS encola eventos para Lambda y DynamoDB conserva registros de auditoría. La plantilla 04 enlaza el validador S3 al recibir su ARN desde SAM. Verificar el evento en la cuenta.
+**Recorrido según las plantillas.** El navegador obtiene el portal de CloudFront con origen S3 privado. Las rutas de las cuatro APIs llegan al balanceador de aplicaciones (ALB) que selecciona un grupo de destino por prefijo. Cada servicio ECS Fargate tiene una imagen en ECR y usa PostgreSQL en RDS. Las fotos se guardan en otro bucket S3. Las funciones de informe y auditoría tienen rutas separadas en API Gateway. SQS encola eventos para Lambda y DynamoDB conserva registros de auditoría. La plantilla 04 enlaza el validador S3 al recibir su ARN desde SAM. Verificar el evento en la cuenta.
+
+## Cómo explicar el despliegue observado
+
+En [CloudFront](https://d1h1oapukkaurm.cloudfront.net/) se verificaron la página, el código JavaScript, los estilos y los cuatro prefijos de salud. La ruta pública de cada servicio sigue el patrón `/api/v1/{servicio}/health`. Para atribuir el enrutamiento al balanceador de aplicaciones (ALB), enseña además sus reglas, sus cuatro grupos de destino y el estado de las tareas. Una respuesta correcta por sí sola no acredita la topología interna.
+
+La web solicita el informe en `GET /api/v1/devices/reports/{qr}`. Dispositivos hace la llamada firmada al servicio del informe. Es una ruta distinta de la escritura del destino en PostgreSQL. Si hay acta y el informe indica `EN_SEGUIMIENTO`, aplica la comprobación de la [ficha 08](08_Pruebas_y_brechas.md).
 
 ## Preguntas de defensa
 

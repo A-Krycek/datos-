@@ -78,7 +78,7 @@ Las referencias a EC2 y PM2 describen el trabajo anterior. Para la demostración
 ## 3. Guía Rápida de Qué Debe Saber Defender Cada Integrante Sobre las Partes del Otro
 
 * **Si te preguntan a ti (Ihair) sobre Base de Datos o Matemática:**  
-  Recuerda que el DDL académico completo tiene **51 tablas** (`01_DDL.sql`), mientras el MVP backend usa **11 tablas operativas iniciales más arista_red** (`MATRIZ_CORRESPONDENCIA_DATOS.md`), que corregimos `DETALLE_MOVIMIENTO` añadiendo clave parcial `numero_linea`, y que tu router `/network/optimize-flow` consume directamente `edmonds_karp.py` con $O(V \cdot E^2)$ obteniendo **3,100 kg/sem** (base) y **2,000 kg/sem** (contingencia).
+  Recuerda que el DDL académico completo tiene **51 tablas** (`01_DDL.sql`), mientras el MVP backend usa **16 tablas en v005, incluidas las 11 iniciales, arista_red, movimiento, detalle_movimiento y dos tablas técnicas** (`MATRIZ_CORRESPONDENCIA_DATOS.md`), que corregimos `DETALLE_MOVIMIENTO` añadiendo clave parcial `numero_linea`, y que tu router `/network/optimize-flow` consume directamente `edmonds_karp.py` con $O(V \cdot E^2)$ obteniendo **3,100 kg/sem** (base) y **2,000 kg/sem** (contingencia).
 * **Si le preguntan a Daniel sobre Cloud o Backend:**  
   El formulario exige una foto. Comprobar la subida y la lectura posterior. Compose usa almacenamiento local y la plantilla AWS prevé S3 privado. CloudFront sirve el portal y remite las rutas de las cuatro API al balanceador que distribuye hacia ECS Fargate.
 * **Si le preguntan a Matias sobre Cloud o Arquitectura Empresarial:**  
