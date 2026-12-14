@@ -340,15 +340,15 @@ Anota la cuenta, región, entorno y fecha junto a cada evidencia. Los secretos s
 
 | Campo | Resultado del equipo |
 |---|---|
-| Fecha, hora, responsable, entorno, cuenta enmascarada y región | Pendiente |
-| Commit e ImageTag, stacks y revisión anterior | Pendiente |
-| Migración, centro y origen del grafo | Pendiente |
-| Cuatro destinos ALB y cuatro conexiones a RDS | Pendiente |
-| URL CloudFront, QR ficticio y consulta posterior | Pendiente |
-| Foto en S3, evento en DynamoDB y registro de Lambda | Pendiente |
-| CP-14 · Daniel identifica las peticiones, Matias comprueba evaluacion_tecnica y destino_final e Ihair contrasta FINAL_DESTINATION_RECORDED con el informe del mismo QR | Pendiente |
-| Error observado, corrección y nueva prueba | Pendiente |
-| Evidencias guardadas, decisión de cierre y responsable de costos | Pendiente |
+| Fecha, hora, responsable, entorno, cuenta enmascarada y región | `2026-12-14 15:10 (-05:00)` · Equipo Grupo 8 · `dev` · cuenta `1885****0842` · `us-east-1` (detalle en [auditoría 2026-12-14](../historial/AUDITORIA_NUBE_Y_DESPLIEGUE_2026-12-14.md)) |
+| Commit e ImageTag, stacks y revisión anterior | Base `08bcea2` + PR #23 (`a6c5dca`) · `ImageTag=release-20261213222500-10684` · `ecoraee-ecs-parte3`, `ecoraee-serverless-parte3` y `ecoraee-roles-equipo` en `UPDATE_COMPLETE` (sin reemplazos en RDS/S3/ECS) |
+| Migración, centro y origen del grafo | Endpoints `/api/v1/{auth,devices,evidences,network}/health` con `"database":"connected"` (pendiente validar filas específicas de catálogo/red en `psql` durante defensa) |
+| Cuatro destinos ALB y cuatro conexiones a RDS | 4 servicios ECS Fargate (`auth`, `devices`, `evidences`, `network`) con `Desired=1 / Running=1`, revisión `:2` activa y conexión `healthy` a RDS |
+| URL CloudFront, QR ficticio y consulta posterior | `https://d1h1oapukkaurm.cloudfront.net` · `qr.js` y `vendor/qr-codec.min.js` publicados en S3 (`2026-12-14`); recorrido interactivo en navegador pendiente para la defensa en vivo |
+| Foto en S3, evento en DynamoDB y registro de Lambda | S3 `EvidenciasTieringAndCleanup` activo · DynamoDB `ecoraee-audit-events-dev` con PITR `ENABLED` (`35` días) y `37` eventos (`EVIDENCE_UPLOADED` + `EVIDENCE_VERIFIED`) · SQS/DLQ con `0` mensajes |
+| CP-14 · Daniel identifica las peticiones, Matias comprueba evaluacion_tecnica y destino_final e Ihair contrasta FINAL_DESTINATION_RECORDED con el informe del mismo QR | `FINAL_DESTINATION_RECORDED` verificado en DynamoDB para `QR-UIDA-PC-001`, `QR-UIDA-PC-009`, `QR-UIDA-MO-004` y `QR-UIDA-SW-003`; comprobación en vivo del informe `CERRADO_CERTIFICADO` durante la defensa |
+| Error observado, corrección y nueva prueba | Se cerraron brechas de rúbrica: S3 Lifecycle, DynamoDB PITR, 4 alarmas CloudWatch conectadas a SNS, 4 widgets en Dashboard y roles IAM nombrados por integrante (`EcoRAEE-*-dev`) sin tocar usuarios/grupos previos |
+| Evidencias guardadas, decisión de cierre y responsable de costos | Entorno activo en `dev` para la defensa; `teardown_aws_parte3` reservado para después de la evaluación (responsable: Ihair / equipo) |
 
 Para grabar, usar el [guion del equipo](../arquitectura_cloud_parte3/02_GUIA_DESPLIEGUE_Y_DEMO_VIDEO.md). Mantener contraseñas, tokens, enlaces firmados y datos personales fuera de la grabación.
 
