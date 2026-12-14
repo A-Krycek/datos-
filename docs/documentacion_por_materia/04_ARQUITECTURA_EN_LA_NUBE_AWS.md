@@ -44,7 +44,7 @@ Las instrucciones, direcciones y estimaciones siguientes documentan el diseño a
    * **Security Groups Encadenados (`CP-10`):**
      * `BackendSecurityGroup`: Permite entrada TCP `80`, `443` y `8000` desde `0.0.0.0/0`.
      * `DatabaseSecurityGroup`: Permite entrada TCP `5432` **exclusivamente** desde `SourceSecurityGroupId: !Ref BackendSecurityGroup`.
-   * **Base de Datos (`PostgreSQLRDSInstance`):** Motor PostgreSQL `16.3`, clase `db.t3.micro`, 20 GB `gp3`, backups automáticos 7 días, `PubliclyAccessible: false`.
+   * **Base de Datos (`PostgreSQLRDSInstance`):** Motor PostgreSQL `16.16` (evolución desde `16.3`), clase `db.t3.micro`, 20 GB `gp3`, backups automáticos (`1` día en laboratorio AWS Free Tier; `7` días recomendados en producción), `PubliclyAccessible: false`.
    * **Almacenamiento e IAM:** Bucket `EvidenciasS3Bucket` privado con versionado + `EC2ExecutionRole` limitado al ARN del bucket y grupo de logs `/aws/ecoraee/*`.
 2. **Despliegue Real y Gestión PM2 en EC2 (`32.200.238.44`):**
    * Sincronización vía `git pull origin main` en `~/datos-`.

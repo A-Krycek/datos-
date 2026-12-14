@@ -98,11 +98,11 @@ $Template = 'infrastructure/aws/cloudformation/04_cloudformation_microservices_e
 aws cloudformation validate-template --template-body "file://$Template" --region $Region
 sam validate --template-file serverless/template.yaml --region $Region
 aws cloudformation list-stacks --region $Region --query "StackSummaries[?StackName=='$EcsStack' || StackName=='$SamStack'].[StackName,StackStatus]" --output table
-$Options = aws rds describe-orderable-db-instance-options --engine postgres --engine-version 16.3 --db-instance-class db.t3.micro --region $Region --query "OrderableDBInstanceOptions[?StorageType=='gp3' && Vpc]" --output json | ConvertFrom-Json
+$Options = aws rds describe-orderable-db-instance-options --engine postgres --engine-version 16.16 --db-instance-class db.t3.micro --region $Region --query "OrderableDBInstanceOptions[?StorageType=='gp3' && Vpc]" --output json | ConvertFrom-Json
 if (-not $Options) { throw 'Revisar versión PostgreSQL, clase y almacenamiento en la plantilla antes de crear RDS' }
 ```
 
-La consulta comprueba la combinación fijada en la [plantilla principal](../../produccion/infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml). Si la región ya no la ofrece, seleccionar una versión compatible con el equipo, actualizar la plantilla y repetir la validación. Para RDS existente revisar primero la versión instalada y el plan de actualización. [Opciones de RDS](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-orderable-db-instance-options.html).
+La consulta comprueba la combinación fijada en la [plantilla principal](../../produccion/infrastructure/aws/cloudformation/04_cloudformation_microservices_ecs.yaml) (PostgreSQL `16.16` y `BackupRetentionPeriod: 1` por restricción observada en cuentas de laboratorio AWS Free Tier; en producción se recomiendan 7 días). Si la región ya no la ofrece, seleccionar una versión compatible con el equipo, actualizar la plantilla y repetir la validación. Para RDS existente revisar primero la versión instalada y el plan de actualización. [Opciones de RDS](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-orderable-db-instance-options.html).
 
 **Antes de publicar, resolver estos puntos con quien administra la cuenta.**
 

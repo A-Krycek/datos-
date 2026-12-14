@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Literal, Optional, Union
 from urllib.parse import quote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from fastapi import Body, APIRouter, Depends, FastAPI, HTTPException, Path as ApiPath, Query, Request, Response, status
@@ -40,6 +41,24 @@ from microservices.shared.security import RoleChecker, build_forward_headers, ge
 settings = load_settings("devices-service", 8002)
 _is_prod = settings.ENVIRONMENT.lower() == "production"
 event_publisher = EventPublisher("devices-service")
+
+try:
+    BUSINESS_TZ = ZoneInfo("America/Guayaquil")
+except ZoneInfoNotFoundError:
+    BUSINESS_TZ = timezone(timedelta(hours=-5))
+
+
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _business_date(value=None) -> date:
+    if value is None:
+        return _now_utc().astimezone(BUSINESS_TZ).date()
+    dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(BUSINESS_TZ).date()
 
 
 app = FastAPI(
@@ -290,13 +309,7 @@ def registrar_destino_final(
     allowed = {1: {1} if evaluation["aprobado_reutilizacion"] else set(), 2: set(), 3: {2}, 4: {2, 3}}
     if kind not in allowed.get(evaluation["id_clasificacion"], set()):
         raise HTTPException(409, "Destino incompatible con el dictamen técnico.")
-    raw_reg = disp["fecha_registro"]
-    reg_dt = raw_reg if isinstance(raw_reg, datetime) else datetime.fromisoformat(str(raw_reg).replace("Z", "+00:00"))
-    if reg_dt.tzinfo is None:
-        reg_dt = reg_dt.replace(tzinfo=timezone.utc)
-    min_date = min(reg_dt.date(), reg_dt.astimezone(timezone(timedelta(hours=-5))).date())
-    max_date = max(date.today(), datetime.now(timezone.utc).date())
-    if not min_date <= dest_in.fecha_entrega <= max_date:
+    if not _business_date(disp["fecha_registro"]) <= dest_in.fecha_entrega <= _business_date():
         raise HTTPException(422, "La fecha debe estar entre el registro y hoy.")
     if kind == 1 and evaluation["encendido"] != "OK":
         raise HTTPException(409, "Se requiere un nuevo dictamen con encendido comprobado.")

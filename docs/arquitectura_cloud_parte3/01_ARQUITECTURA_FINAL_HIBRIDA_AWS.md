@@ -202,7 +202,7 @@ Para cumplir exactamente con el requisito de la Parte 1 (*"diagrama actualizado 
      * `devices-service (:8002)`
      * `evidences-service (:8003)`
      * `network-service (:8004)`
-   * **Centro Inferior (Subredes Privadas dentro de VPC):** `Amazon RDS` (`PostgreSQL 16.3 - db.t3.micro`).
+   * **Centro Inferior (Subredes Privadas dentro de VPC):** `Amazon RDS` (`PostgreSQL 16.16 - db.t3.micro`).
    * **Derecha Superior (Capa Serverless & Mensajería):** `Amazon SQS` (+ `DLQ`) → `AWS Lambda` (`TraceabilityAudit`), `AWS Lambda` (`ComplianceCertificate`), `AWS Lambda` (`EvidenceValidator`), `Amazon DynamoDB` (`ecoraee-audit-events`), `Amazon SNS` (`ecoraee-alerts`).
    * **Derecha Inferior / Banda Transversal (Gobernanza y Almacenamiento):** `Amazon S3` (`ecoraee-evidencias-storage`, privado), `Amazon ECR` (4 repositorios), `AWS Secrets Manager`, `AWS IAM`, `Amazon CloudWatch`.
 4. Dibujar las flechas etiquetadas con protocolo/puerto:
